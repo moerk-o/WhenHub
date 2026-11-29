@@ -11,10 +11,11 @@ filterwarnings = [
 ]
 
 [tool.ruff]
-line-length = 120
-target-version = "py312"
-select = ["E", "F", "W"]
-ignore = ["E501"]
+target-version = "py314"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 
 [tool.coverage.run]
 source = ["custom_components/whenhub"]
