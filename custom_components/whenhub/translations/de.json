@@ -645,7 +645,8 @@
         "milestone": "Meilenstein",
         "anniversary": "Jahrestag",
         "special": "Besonderes Ereignis",
-        "dst": "Zeitumstellung"
+        "dst": "Zeitumstellung",
+        "custom_pattern": "Wiederholungsmuster"
       }
     },
     "calendar_scope": {
@@ -842,7 +843,7 @@
   "services": {
     "create_event": {
       "name": "Ereignis anlegen",
-      "description": "Legt ein WhenHub-Ereignis an. Ereignisse mit eigenem Wiederholungsmuster lassen sich nur über die Oberfläche anlegen.",
+      "description": "Legt ein WhenHub-Ereignis an, auch Ereignisse mit eigenem Wiederholungsmuster.",
       "fields": {
         "event_type": {
           "name": "Ereignistyp",
@@ -892,6 +893,54 @@
           "name": "Wechsel",
           "description": "Welche Zeitumstellung verfolgt wird."
         },
+        "cp_freq": {
+          "name": "Muster: Häufigkeit",
+          "description": "Nur Wiederholungsmuster, Pflicht: wie oft sich das Muster wiederholt."
+        },
+        "cp_interval": {
+          "name": "Muster: Intervall",
+          "description": "Nur Wiederholungsmuster: alle N Zeiträume wiederholen, zum Beispiel 2 für jede zweite Woche. Standard 1."
+        },
+        "cp_dtstart": {
+          "name": "Muster: Ankerdatum",
+          "description": "Nur Wiederholungsmuster, Pflicht: frühestes Datum im Format JJJJ-MM-TT. Ab hier werden die Vorkommen gezählt."
+        },
+        "cp_day_rule": {
+          "name": "Muster: Tagesregel",
+          "description": "Jährliche und monatliche Muster, Pflicht: auf welchen Tag des Monats das Muster fällt."
+        },
+        "cp_bymonth": {
+          "name": "Muster: Monat",
+          "description": "Jährliche Muster, Pflicht: Monat des Jahres (1-12)."
+        },
+        "cp_byday_pos": {
+          "name": "Muster: Vorkommen",
+          "description": "Tagesregel nth_weekday, Pflicht: 1. bis 4. Wochentag des Monats."
+        },
+        "cp_byday_weekday": {
+          "name": "Muster: Wochentag",
+          "description": "Tagesregeln nth_weekday und last_weekday, Pflicht: 0 = Montag ... 6 = Sonntag oder ein englischer Name wie thu."
+        },
+        "cp_bymonthday": {
+          "name": "Muster: Tag des Monats",
+          "description": "Tagesregel fixed_day, Pflicht: Tag des Monats (1-31)."
+        },
+        "cp_byday_list": {
+          "name": "Muster: Wochentage",
+          "description": "Wöchentliche Muster, Pflicht: ein oder mehrere Wochentage, als Liste oder mit Komma getrennt (zum Beispiel mon, wed)."
+        },
+        "cp_end_type": {
+          "name": "Muster: Ende",
+          "description": "Nur Wiederholungsmuster: none (endlos, Standard), until (bis zu einem Datum) oder count (nach einer Anzahl Vorkommen)."
+        },
+        "cp_until": {
+          "name": "Muster: letztes Datum",
+          "description": "Ende until, Pflicht: spätestes Datum im Format JJJJ-MM-TT, nicht vor dem Ankerdatum."
+        },
+        "cp_count": {
+          "name": "Muster: Anzahl Vorkommen",
+          "description": "Ende count, Pflicht: Gesamtzahl der Vorkommen (mindestens 1)."
+        },
         "image_path": {
           "name": "Bildpfad",
           "description": "Pfad oder URL eines Bildes für dieses Ereignis."
@@ -906,7 +955,7 @@
         },
         "notify_on_expiry": {
           "name": "Bei Ablauf benachrichtigen",
-          "description": "Meldet ein abgelaufenes Ereignis über Reparaturen. Nur für Reisen und Meilensteine."
+          "description": "Meldet ein abgelaufenes Ereignis über Reparaturen. Nur für Reisen, Meilensteine und Wiederholungsmuster mit Ende."
         }
       }
     },
@@ -961,6 +1010,54 @@
         "dst_type": {
           "name": "Wechsel",
           "description": "Neuer Wechsel, den das Zeitumstellungs-Ereignis verfolgt."
+        },
+        "cp_freq": {
+          "name": "Muster: Häufigkeit",
+          "description": "Neue Häufigkeit eines Wiederholungsmusters. Felder der bisherigen Häufigkeit, die nicht mehr passen, entfallen."
+        },
+        "cp_interval": {
+          "name": "Muster: Intervall",
+          "description": "Neues Intervall eines Wiederholungsmusters: alle N Zeiträume wiederholen."
+        },
+        "cp_dtstart": {
+          "name": "Muster: Ankerdatum",
+          "description": "Neues Ankerdatum eines Wiederholungsmusters im Format JJJJ-MM-TT."
+        },
+        "cp_day_rule": {
+          "name": "Muster: Tagesregel",
+          "description": "Neue Tagesregel eines jährlichen oder monatlichen Musters. Felder der bisherigen Regel entfallen."
+        },
+        "cp_bymonth": {
+          "name": "Muster: Monat",
+          "description": "Neuer Monat eines jährlichen Musters (1-12)."
+        },
+        "cp_byday_pos": {
+          "name": "Muster: Vorkommen",
+          "description": "Neues Vorkommen für die Tagesregel nth_weekday (1. bis 4.)."
+        },
+        "cp_byday_weekday": {
+          "name": "Muster: Wochentag",
+          "description": "Neuer Wochentag für die Tagesregeln nth_weekday und last_weekday: 0 = Montag ... 6 = Sonntag oder ein englischer Name wie thu."
+        },
+        "cp_bymonthday": {
+          "name": "Muster: Tag des Monats",
+          "description": "Neuer Tag des Monats für die Tagesregel fixed_day (1-31)."
+        },
+        "cp_byday_list": {
+          "name": "Muster: Wochentage",
+          "description": "Neue Wochentage eines wöchentlichen Musters, als Liste oder mit Komma getrennt (zum Beispiel mon, wed)."
+        },
+        "cp_end_type": {
+          "name": "Muster: Ende",
+          "description": "Neue Endbedingung eines Wiederholungsmusters: none, until oder count."
+        },
+        "cp_until": {
+          "name": "Muster: letztes Datum",
+          "description": "Neues letztes Datum für das Ende until, im Format JJJJ-MM-TT."
+        },
+        "cp_count": {
+          "name": "Muster: Anzahl Vorkommen",
+          "description": "Neue Anzahl Vorkommen für das Ende count."
         },
         "image_path": {
           "name": "Bildpfad",
@@ -1030,6 +1127,48 @@
     },
     "notify_not_supported": {
       "message": "notify_on_expiry gibt es für den Ereignistyp {event_type} nicht. Nur Reisen, Meilensteine und Wiederholungsmuster mit Ende können ablaufen."
+    },
+    "cp_invalid_freq": {
+      "message": "{value} ist keine gültige Häufigkeit für cp_freq. Verwende yearly, monthly, weekly oder daily."
+    },
+    "cp_invalid_interval": {
+      "message": "{value} ist kein gültiges Intervall für cp_interval. Verwende eine ganze Zahl ab 1."
+    },
+    "cp_invalid_dtstart": {
+      "message": "{value} ist kein gültiges Ankerdatum für cp_dtstart. Das Feld ist Pflicht; verwende das Format JJJJ-MM-TT."
+    },
+    "cp_invalid_month": {
+      "message": "{value} ist kein gültiger Monat für cp_bymonth. Ein jährliches Muster braucht einen Monat von 1 bis 12."
+    },
+    "cp_invalid_day_rule": {
+      "message": "{value} ist keine gültige Tagesregel für cp_day_rule. Jährliche und monatliche Muster brauchen nth_weekday, last_weekday oder fixed_day."
+    },
+    "cp_invalid_byday_pos": {
+      "message": "{value} ist kein gültiges Vorkommen für cp_byday_pos. Die Tagesregel nth_weekday braucht eine Zahl von 1 bis 4."
+    },
+    "cp_invalid_weekday": {
+      "message": "{value} ist kein gültiger Wochentag für cp_byday_weekday. Verwende 0 (Montag) bis 6 (Sonntag) oder einen englischen Namen wie mon."
+    },
+    "cp_invalid_monthday": {
+      "message": "{value} ist kein gültiger Tag des Monats für cp_bymonthday. Die Tagesregel fixed_day braucht eine Zahl von 1 bis 31."
+    },
+    "cp_invalid_byday_list": {
+      "message": "{value} ist keine gültige Liste von Wochentagen für cp_byday_list. Ein wöchentliches Muster braucht mindestens einen Wochentag, 0 (Montag) bis 6 (Sonntag) oder einen englischen Namen wie mon."
+    },
+    "cp_field_not_applicable": {
+      "message": "Das Feld {field} passt nicht zu einem Muster mit {freq}. Lass es weg."
+    },
+    "cp_invalid_end_type": {
+      "message": "{value} ist keine gültige Endbedingung für cp_end_type. Verwende none, until oder count."
+    },
+    "cp_invalid_until": {
+      "message": "{value} ist kein gültiges letztes Datum für cp_until. Die Endbedingung until braucht ein Datum im Format JJJJ-MM-TT, das nicht vor cp_dtstart liegt."
+    },
+    "cp_invalid_count": {
+      "message": "{value} ist keine gültige Anzahl Vorkommen für cp_count. Die Endbedingung count braucht eine ganze Zahl ab 1."
+    },
+    "cp_no_occurrences": {
+      "message": "Dieses Muster tritt nie ein. Prüfe Ankerdatum, Tagesregel und Endbedingung."
     }
   }
 }

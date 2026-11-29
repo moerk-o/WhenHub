@@ -566,14 +566,17 @@ SERVICE_CREATE_EVENT = "create_event"
 SERVICE_UPDATE_EVENT = "update_event"
 SERVICE_DELETE_EVENT = "delete_event"
 
-# Service-only event type value: internally special + special_category "dst"
+# Service-only event type values: internally special + special_category "dst"
+# or "custom_pattern"
 SERVICE_EVENT_TYPE_DST = "dst"
+SERVICE_EVENT_TYPE_CP = "custom_pattern"
 SERVICE_EVENT_TYPES = [
     EVENT_TYPE_TRIP,
     EVENT_TYPE_MILESTONE,
     EVENT_TYPE_ANNIVERSARY,
     EVENT_TYPE_SPECIAL,
     SERVICE_EVENT_TYPE_DST,
+    SERVICE_EVENT_TYPE_CP,
 ]
 
 # Service parameter names that have no matching CONF_ key

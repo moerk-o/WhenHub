@@ -2,8 +2,15 @@
 # Names and descriptions live in translations/en.json and translations/de.json
 # under the "services" key — hassfest checks that both stay in sync.
 #
-# Date fields use a text selector on purpose: the point of these services is to
-# paste an ISO date such as 1983-04-17 instead of scrolling a date picker.
+# Date fields of trips, milestones and anniversaries use a text selector on
+# purpose: the point of these services is to paste an ISO date such as
+# 1983-04-17 instead of scrolling a date picker. The custom pattern dates
+# (cp_dtstart, cp_until) use a date selector; in YAML both accept the same
+# YYYY-MM-DD string.
+#
+# The cp_* fields are plain fields, not a collapsed section, because the file
+# uses no sections elsewhere. Their select options are the values the config
+# flow stores; the service additionally accepts weekday names (mon .. sun).
 
 create_event:
   fields:
@@ -19,6 +26,7 @@ create_event:
             - anniversary
             - special
             - dst
+            - custom_pattern
     name:
       required: true
       example: "Denmark 2026"
@@ -100,6 +108,118 @@ create_event:
             - next_change
             - next_summer
             - next_winter
+    cp_freq:
+      example: "yearly"
+      selector:
+        select:
+          translation_key: cp_freq
+          options:
+            - yearly
+            - monthly
+            - weekly
+            - daily
+    cp_interval:
+      example: 1
+      selector:
+        number:
+          min: 1
+          max: 99
+          mode: box
+    cp_dtstart:
+      example: "2024-11-28"
+      selector:
+        date:
+    cp_day_rule:
+      example: "nth_weekday"
+      selector:
+        select:
+          translation_key: cp_day_rule
+          options:
+            - nth_weekday
+            - last_weekday
+            - fixed_day
+    cp_bymonth:
+      example: 11
+      selector:
+        select:
+          translation_key: cp_bymonth
+          options:
+            - "1"
+            - "2"
+            - "3"
+            - "4"
+            - "5"
+            - "6"
+            - "7"
+            - "8"
+            - "9"
+            - "10"
+            - "11"
+            - "12"
+    cp_byday_pos:
+      example: 4
+      selector:
+        select:
+          translation_key: cp_byday_pos
+          options:
+            - "1"
+            - "2"
+            - "3"
+            - "4"
+    cp_byday_weekday:
+      example: "thu"
+      selector:
+        select:
+          translation_key: cp_byday_weekday
+          options:
+            - "0"
+            - "1"
+            - "2"
+            - "3"
+            - "4"
+            - "5"
+            - "6"
+    cp_bymonthday:
+      example: 15
+      selector:
+        number:
+          min: 1
+          max: 31
+          mode: box
+    cp_byday_list:
+      example: "[mon, wed]"
+      selector:
+        select:
+          translation_key: cp_byday_weekday
+          multiple: true
+          options:
+            - "0"
+            - "1"
+            - "2"
+            - "3"
+            - "4"
+            - "5"
+            - "6"
+    cp_end_type:
+      example: "none"
+      selector:
+        select:
+          translation_key: cp_end_type
+          options:
+            - none
+            - until
+            - count
+    cp_until:
+      example: "2027-12-31"
+      selector:
+        date:
+    cp_count:
+      example: 10
+      selector:
+        number:
+          min: 1
+          max: 9999
+          mode: box
     image_path:
       example: "/local/whenhub/denmark.png"
       selector:
@@ -204,6 +324,118 @@ update_event:
             - next_change
             - next_summer
             - next_winter
+    cp_freq:
+      example: "yearly"
+      selector:
+        select:
+          translation_key: cp_freq
+          options:
+            - yearly
+            - monthly
+            - weekly
+            - daily
+    cp_interval:
+      example: 1
+      selector:
+        number:
+          min: 1
+          max: 99
+          mode: box
+    cp_dtstart:
+      example: "2024-11-28"
+      selector:
+        date:
+    cp_day_rule:
+      example: "nth_weekday"
+      selector:
+        select:
+          translation_key: cp_day_rule
+          options:
+            - nth_weekday
+            - last_weekday
+            - fixed_day
+    cp_bymonth:
+      example: 11
+      selector:
+        select:
+          translation_key: cp_bymonth
+          options:
+            - "1"
+            - "2"
+            - "3"
+            - "4"
+            - "5"
+            - "6"
+            - "7"
+            - "8"
+            - "9"
+            - "10"
+            - "11"
+            - "12"
+    cp_byday_pos:
+      example: 4
+      selector:
+        select:
+          translation_key: cp_byday_pos
+          options:
+            - "1"
+            - "2"
+            - "3"
+            - "4"
+    cp_byday_weekday:
+      example: "thu"
+      selector:
+        select:
+          translation_key: cp_byday_weekday
+          options:
+            - "0"
+            - "1"
+            - "2"
+            - "3"
+            - "4"
+            - "5"
+            - "6"
+    cp_bymonthday:
+      example: 15
+      selector:
+        number:
+          min: 1
+          max: 31
+          mode: box
+    cp_byday_list:
+      example: "[mon, wed]"
+      selector:
+        select:
+          translation_key: cp_byday_weekday
+          multiple: true
+          options:
+            - "0"
+            - "1"
+            - "2"
+            - "3"
+            - "4"
+            - "5"
+            - "6"
+    cp_end_type:
+      example: "none"
+      selector:
+        select:
+          translation_key: cp_end_type
+          options:
+            - none
+            - until
+            - count
+    cp_until:
+      example: "2027-12-31"
+      selector:
+        date:
+    cp_count:
+      example: 10
+      selector:
+        number:
+          min: 1
+          max: 9999
+          mode: box
     image_path:
       example: "/local/whenhub/denmark.png"
       selector:
