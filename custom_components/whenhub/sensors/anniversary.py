@@ -8,17 +8,15 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from typing import Any, TYPE_CHECKING
-
-from homeassistant.util import dt as dt_util
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.util import dt as dt_util
 
 from ..const import (
     ANNIVERSARY_SENSOR_TYPES,
-    TEXT_CALCULATION_RUNNING,
-    CONF_EVENT_DATE_USE_ENTITY,
     CONF_EVENT_DATE_ENTITY_ID,
+    CONF_EVENT_DATE_USE_ENTITY,
 )
 from .base import BaseCountdownSensor
 
@@ -44,7 +42,7 @@ class AnniversarySensor(BaseCountdownSensor):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
         sensor_type: str,
@@ -54,10 +52,13 @@ class AnniversarySensor(BaseCountdownSensor):
         Args:
             coordinator: The data update coordinator for this event
             config_entry: Home Assistant config entry for this integration
-            event_data: Dictionary containing anniversary configuration (name, target_date, etc.)
+            event_data: Dictionary containing anniversary configuration
+                (name, target_date, etc.)
             sensor_type: Type of sensor to create (from ANNIVERSARY_SENSOR_TYPES)
         """
-        super().__init__(coordinator, config_entry, event_data, sensor_type, ANNIVERSARY_SENSOR_TYPES)
+        super().__init__(
+            coordinator, config_entry, event_data, sensor_type, ANNIVERSARY_SENSOR_TYPES
+        )
 
     @property
     def native_value(self) -> datetime | int | float | None:
@@ -88,7 +89,9 @@ class AnniversarySensor(BaseCountdownSensor):
     @property
     def icon(self) -> str | None:
         """Return calendar-sync icon when date comes from an entity."""
-        if self._sensor_type == "event_date" and self._event_data.get(CONF_EVENT_DATE_USE_ENTITY):
+        if self._sensor_type == "event_date" and self._event_data.get(
+            CONF_EVENT_DATE_USE_ENTITY
+        ):
             return "mdi:calendar-sync"
         return self.entity_description.icon
 
@@ -101,7 +104,11 @@ class AnniversarySensor(BaseCountdownSensor):
         Returns:
             Appropriate fallback value based on sensor type
         """
-        if self._sensor_type in ["days_until_next", "days_since_last", "occurrences_count"]:
+        if self._sensor_type in [
+            "days_until_next",
+            "days_since_last",
+            "occurrences_count",
+        ]:
             return 0
         elif self._sensor_type in ["event_date", "next_date", "last_date"]:
             return dt_util.start_of_local_day()
@@ -111,7 +118,8 @@ class AnniversarySensor(BaseCountdownSensor):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return state attributes for this sensor.
 
-        Only event_date sensors get attributes - other anniversary sensors return empty dict
+        Only event_date sensors get attributes - other anniversary sensors return
+        an empty dict
         to keep the state clean and focused.
 
         Returns:
@@ -122,12 +130,16 @@ class AnniversarySensor(BaseCountdownSensor):
             original_datetime = data.get("original_date")
             attributes = self._get_base_attributes()
             attributes.update({
-                "initial_date": original_datetime.date().isoformat() if original_datetime else None,
+                "initial_date": (
+                    original_datetime.date().isoformat() if original_datetime else None
+                ),
                 "years_on_next": data.get("years_on_next", 0),
             })
             attributes.update(self._get_countdown_attributes())
             if self._event_data.get(CONF_EVENT_DATE_USE_ENTITY):
-                attributes["date_source_entity"] = self._event_data.get(CONF_EVENT_DATE_ENTITY_ID)
+                attributes["date_source_entity"] = self._event_data.get(
+                    CONF_EVENT_DATE_ENTITY_ID
+                )
             return attributes
 
         return {}

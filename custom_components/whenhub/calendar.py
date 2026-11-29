@@ -16,30 +16,28 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .calculations import (
     anniversary_for_year,
-    next_special_event,
-    next_dst_event,
-    is_date_today,
-    is_trip_active,
     custom_pattern_occurrences,
+    next_dst_event,
+    next_special_event,
 )
 from .const import (
-    DOMAIN,
-    CONF_ENTRY_TYPE,
-    ENTRY_TYPE_CALENDAR,
+    CONF_CALENDAR_EVENT_IDS,
     CONF_CALENDAR_SCOPE,
     CONF_CALENDAR_TYPES,
-    CONF_CALENDAR_EVENT_IDS,
-    CONF_EVENT_TYPE,
-    CONF_SPECIAL_TYPE,
-    CONF_SPECIAL_CATEGORY,
-    CONF_DST_TYPE,
     CONF_DST_REGION,
-    EVENT_TYPE_TRIP,
-    EVENT_TYPE_MILESTONE,
-    EVENT_TYPE_ANNIVERSARY,
-    EVENT_TYPE_SPECIAL,
-    SPECIAL_EVENTS,
+    CONF_DST_TYPE,
+    CONF_ENTRY_TYPE,
+    CONF_EVENT_TYPE,
+    CONF_SPECIAL_CATEGORY,
+    CONF_SPECIAL_TYPE,
+    DOMAIN,
     DST_REGIONS,
+    ENTRY_TYPE_CALENDAR,
+    EVENT_TYPE_ANNIVERSARY,
+    EVENT_TYPE_MILESTONE,
+    EVENT_TYPE_SPECIAL,
+    EVENT_TYPE_TRIP,
+    SPECIAL_EVENTS,
 )
 
 
@@ -86,7 +84,8 @@ class WhenHubCalendar(CalendarEntity):
         self._hass = hass
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_calendar"
-        self._attr_name = None  # Entity is the main feature of the device; name = device name
+        # Entity is the main feature of the device; name = device name
+        self._attr_name = None
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -294,7 +293,9 @@ def _get_current_event(
                 )
         else:
             special_type = event_data.get(CONF_SPECIAL_TYPE, "christmas_eve")
-            special_info = SPECIAL_EVENTS.get(special_type, SPECIAL_EVENTS["christmas_eve"])
+            special_info = SPECIAL_EVENTS.get(
+                special_type, SPECIAL_EVENTS["christmas_eve"]
+            )
             occ = next_special_event(special_info, today)
             if occ and occ == today:
                 return CalendarEvent(
@@ -307,7 +308,9 @@ def _get_current_event(
     return None
 
 
-def _trip_events(resolved: dict, start: date, end: date, name: str) -> list[CalendarEvent]:
+def _trip_events(
+    resolved: dict, start: date, end: date, name: str
+) -> list[CalendarEvent]:
     """Return trip event if it overlaps with [start, end]."""
     trip_start = _resolved_date(resolved, "start_date")
     trip_end = _resolved_date(resolved, "end_date")
@@ -323,7 +326,9 @@ def _trip_events(resolved: dict, start: date, end: date, name: str) -> list[Cale
     return []
 
 
-def _milestone_events(resolved: dict, start: date, end: date, name: str) -> list[CalendarEvent]:
+def _milestone_events(
+    resolved: dict, start: date, end: date, name: str
+) -> list[CalendarEvent]:
     """Return milestone event if its date falls within [start, end]."""
     target = _resolved_date(resolved, "target_date")
     if target is None:
@@ -338,7 +343,9 @@ def _milestone_events(resolved: dict, start: date, end: date, name: str) -> list
     return []
 
 
-def _anniversary_events(resolved: dict, start: date, end: date, name: str) -> list[CalendarEvent]:
+def _anniversary_events(
+    resolved: dict, start: date, end: date, name: str
+) -> list[CalendarEvent]:
     """Return all anniversary occurrences within [start, end].
 
     Uses anniversary_for_year() for leap-year-safe date calculation.
@@ -362,7 +369,9 @@ def _anniversary_events(resolved: dict, start: date, end: date, name: str) -> li
     return events
 
 
-def _custom_pattern_events(data: dict, start: date, end: date, name: str) -> list[CalendarEvent]:
+def _custom_pattern_events(
+    data: dict, start: date, end: date, name: str
+) -> list[CalendarEvent]:
     """Return all custom pattern occurrences within [start, end]."""
     return [
         CalendarEvent(
@@ -375,7 +384,9 @@ def _custom_pattern_events(data: dict, start: date, end: date, name: str) -> lis
     ]
 
 
-def _special_events(data: dict, start: date, end: date, name: str) -> list[CalendarEvent]:
+def _special_events(
+    data: dict, start: date, end: date, name: str
+) -> list[CalendarEvent]:
     """Return all special event occurrences within [start, end].
 
     Iterates over each year in the range and calls the appropriate calculation
@@ -401,7 +412,9 @@ def _special_events(data: dict, start: date, end: date, name: str) -> list[Calen
                 ))
     else:
         special_type = data.get(CONF_SPECIAL_TYPE, "christmas_eve")
-        special_info = SPECIAL_EVENTS.get(special_type, SPECIAL_EVENTS["christmas_eve"])
+        special_info = SPECIAL_EVENTS.get(
+            special_type, SPECIAL_EVENTS["christmas_eve"]
+        )
 
         for year in range(start.year, end.year + 1):
             occ = next_special_event(special_info, date(year, 1, 1))

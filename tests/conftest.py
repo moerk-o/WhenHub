@@ -1,7 +1,8 @@
 """Common test fixtures for WhenHub integration tests."""
-import pytest
-import sys
 import os
+import sys
+
+import pytest
 
 # Add project root to Python path so custom_components can be found
 project_root = os.path.dirname(os.path.dirname(__file__))
@@ -45,12 +46,12 @@ def auto_enable_custom_integrations(enable_custom_integrations):
 def trip_config_entry():
     """Create a mock config entry for a trip event."""
     from pytest_homeassistant.common import MockConfigEntry
-    
+
     return MockConfigEntry(
         domain="whenhub",
         data={
             "event_name": "Dänemark 2026",
-            "event_type": "trip", 
+            "event_type": "trip",
             "start_date": "2026-07-12",
             "end_date": "2026-07-26",
             "image_path": "",
@@ -67,7 +68,7 @@ def trip_config_entry():
 def milestone_config_entry():
     """Create a mock config entry for a milestone event."""
     from pytest_homeassistant.common import MockConfigEntry
-    
+
     return MockConfigEntry(
         domain="whenhub",
         data={
@@ -88,7 +89,7 @@ def milestone_config_entry():
 def anniversary_config_entry():
     """Create a mock config entry for an anniversary event."""
     from pytest_homeassistant.common import MockConfigEntry
-    
+
     return MockConfigEntry(
         domain="whenhub",
         data={
@@ -538,12 +539,18 @@ def long_name_milestone_config_entry():
     return MockConfigEntry(
         domain="whenhub",
         data={
-            "event_name": "Dieser extrem lange Event-Name testet ob die Integration auch mit sehr langen Namen korrekt umgehen kann",
+            "event_name": (
+                "Dieser extrem lange Event-Name testet ob die Integration auch mit "
+                "sehr langen Namen korrekt umgehen kann"
+            ),
             "event_type": "milestone",
             "target_date": "2026-09-01",
             "image_path": "",
         },
-        title="Dieser extrem lange Event-Name testet ob die Integration auch mit sehr langen Namen korrekt umgehen kann",
+        title=(
+            "Dieser extrem lange Event-Name testet ob die Integration auch mit "
+            "sehr langen Namen korrekt umgehen kann"
+        ),
 
         unique_id="whenhub_long_name_test",
         version=1,

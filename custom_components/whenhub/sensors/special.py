@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 
@@ -38,7 +38,7 @@ class SpecialEventSensor(BaseCountdownSensor):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
         sensor_type: str,
@@ -51,7 +51,9 @@ class SpecialEventSensor(BaseCountdownSensor):
             event_data: Dictionary containing special event configuration
             sensor_type: Type of sensor to create (from SPECIAL_SENSOR_TYPES)
         """
-        super().__init__(coordinator, config_entry, event_data, sensor_type, SPECIAL_SENSOR_TYPES)
+        super().__init__(
+            coordinator, config_entry, event_data, sensor_type, SPECIAL_SENSOR_TYPES
+        )
 
     @property
     def native_value(self) -> datetime | int | float | None:
@@ -68,9 +70,7 @@ class SpecialEventSensor(BaseCountdownSensor):
             return data.get("days_until", 0)
         elif self._sensor_type == "days_since_last":
             return data.get("days_since_last")
-        elif self._sensor_type == "event_date":
-            return data.get("next_date")
-        elif self._sensor_type == "next_date":
+        elif self._sensor_type == "event_date" or self._sensor_type == "next_date":
             return data.get("next_date")
         elif self._sensor_type == "last_date":
             return data.get("last_date")

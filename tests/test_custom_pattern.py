@@ -4,21 +4,18 @@ Tests cover all frequency types (yearly, monthly, weekly, daily),
 day rules (nth_weekday, last_weekday, fixed_day), end conditions
 (none, until, count), EXDATE via rruleset, and occurrence counting.
 """
-import pytest
-from datetime import date
-import sys
 import os
+import sys
+from datetime import date
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from custom_components.whenhub.calculations import (
-    build_rrule_from_config,
-    next_custom_pattern,
-    last_custom_pattern,
-    occurrence_count_custom_pattern,
     custom_pattern_occurrences,
+    last_custom_pattern,
+    next_custom_pattern,
+    occurrence_count_custom_pattern,
 )
-
 
 # =============================================================================
 # Helpers
@@ -87,23 +84,32 @@ class TestYearlyNthWeekday:
         assert result == date(2026, 11, 26)
 
     def test_occurrence_count(self):
-        # dtstart 2020-01-01, today 2026-11-26 → occurrences: 2020,2021,2022,2023,2024,2025,2026 = 7
-        result = occurrence_count_custom_pattern(self._thanksgiving_cfg(), date(2026, 11, 26))
+        # dtstart 2020-01-01, today 2026-11-26 → occurrences:
+        # 2020,2021,2022,2023,2024,2025,2026 = 7
+        result = occurrence_count_custom_pattern(
+            self._thanksgiving_cfg(), date(2026, 11, 26)
+        )
         assert result == 7
 
     def test_occurrence_count_before_first(self):
         # Before first occurrence of 2020
-        result = occurrence_count_custom_pattern(self._thanksgiving_cfg(), date(2020, 1, 1))
+        result = occurrence_count_custom_pattern(
+            self._thanksgiving_cfg(), date(2020, 1, 1)
+        )
         assert result == 0
 
     def test_calendar_occurrences_in_year(self):
         cfg = self._thanksgiving_cfg()
-        occurrences = custom_pattern_occurrences(cfg, date(2026, 1, 1), date(2026, 12, 31))
+        occurrences = custom_pattern_occurrences(
+            cfg, date(2026, 1, 1), date(2026, 12, 31)
+        )
         assert occurrences == [date(2026, 11, 26)]
 
     def test_calendar_occurrences_multi_year(self):
         cfg = self._thanksgiving_cfg()
-        occurrences = custom_pattern_occurrences(cfg, date(2025, 1, 1), date(2026, 12, 31))
+        occurrences = custom_pattern_occurrences(
+            cfg, date(2025, 1, 1), date(2026, 12, 31)
+        )
         assert date(2025, 11, 27) in occurrences
         assert date(2026, 11, 26) in occurrences
         assert len(occurrences) == 2
@@ -161,7 +167,9 @@ class TestYearlyFixedDay:
 
     def test_occurrence_count_christmas(self):
         # dtstart 2020-01-01, today 2026-12-24 → 7 occurrences (2020..2026)
-        result = occurrence_count_custom_pattern(self._christmas_cfg(), date(2026, 12, 24))
+        result = occurrence_count_custom_pattern(
+            self._christmas_cfg(), date(2026, 12, 24)
+        )
         assert result == 7
 
 
@@ -204,7 +212,9 @@ class TestMonthlyNthWeekday:
 
     def test_calendar_occurrences_quarter(self):
         cfg = self._first_monday_cfg()
-        occurrences = custom_pattern_occurrences(cfg, date(2026, 1, 1), date(2026, 3, 31))
+        occurrences = custom_pattern_occurrences(
+            cfg, date(2026, 1, 1), date(2026, 3, 31)
+        )
         # Jan 5, Feb 2, Mar 2
         assert date(2026, 1, 5) in occurrences
         assert date(2026, 2, 2) in occurrences

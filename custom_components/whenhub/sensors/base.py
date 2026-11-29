@@ -7,8 +7,9 @@ text formatting that is shared across Trip, Milestone, and Anniversary sensors.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from datetime import date
-from typing import Any, Callable, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -19,19 +20,16 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from ..const import (
-    DOMAIN,
-    EVENT_TYPES,
-    EVENT_TYPE_TRIP,
-    CONF_EVENT_TYPE,
-)
 from ..calculations import (
-    parse_date,
-    format_countdown_text,
-    countdown_breakdown,
     anniversary_for_year,
+    parse_date,
 )
-
+from ..const import (
+    CONF_EVENT_TYPE,
+    DOMAIN,
+    EVENT_TYPE_TRIP,
+    EVENT_TYPES,
+)
 
 # Device class mapping from string to enum
 DEVICE_CLASS_MAP = {
@@ -40,7 +38,9 @@ DEVICE_CLASS_MAP = {
 }
 
 
-def create_sensor_description(sensor_key: str, sensor_config: dict) -> SensorEntityDescription:
+def create_sensor_description(
+    sensor_key: str, sensor_config: dict
+) -> SensorEntityDescription:
     """Create a SensorEntityDescription from sensor config dict.
 
     Args:
@@ -94,7 +94,13 @@ def get_device_info(config_entry: ConfigEntry, event_data: dict) -> DeviceInfo:
 
 
 # Re-export parse_date for backward compatibility
-__all__ = ["get_device_info", "parse_date", "BaseSensor", "BaseCountdownSensor", "create_sensor_description"]
+__all__ = [
+    "get_device_info",
+    "parse_date",
+    "BaseSensor",
+    "BaseCountdownSensor",
+    "create_sensor_description",
+]
 
 
 class BaseSensor(CoordinatorEntity["WhenHubCoordinator"], SensorEntity):
@@ -116,7 +122,7 @@ class BaseSensor(CoordinatorEntity["WhenHubCoordinator"], SensorEntity):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
         sensor_type: str,
@@ -128,8 +134,10 @@ class BaseSensor(CoordinatorEntity["WhenHubCoordinator"], SensorEntity):
             coordinator: The data update coordinator for this event
             config_entry: Home Assistant config entry for this integration
             event_data: Dictionary with event configuration (name, dates, etc.)
-            sensor_type: String identifying sensor type (e.g. 'days_until', 'countdown_text')
-            sensor_types: Dictionary mapping sensor types to their metadata (name, icon, unit)
+            sensor_type: String identifying sensor type
+                (e.g. 'days_until', 'countdown_text')
+            sensor_types: Dictionary mapping sensor types to their metadata
+                (name, icon, unit)
         """
         super().__init__(coordinator)
         self._config_entry = config_entry
@@ -208,7 +216,7 @@ class BaseCountdownSensor(BaseSensor):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
         sensor_type: str,
@@ -223,13 +231,16 @@ class BaseCountdownSensor(BaseSensor):
             sensor_type: Type of sensor being created
             sensor_types: Sensor type definitions with metadata
         """
-        super().__init__(coordinator, config_entry, event_data, sensor_type, sensor_types)
+        super().__init__(
+            coordinator, config_entry, event_data, sensor_type, sensor_types
+        )
 
     def _get_countdown_attributes(self) -> dict[str, int]:
         """Get countdown breakdown as individual attributes from coordinator data.
 
         Returns:
-            Dictionary with breakdown_years, breakdown_months, breakdown_weeks, breakdown_days keys
+            Dictionary with breakdown_years, breakdown_months, breakdown_weeks and
+            breakdown_days keys
         """
         breakdown = self.coordinator.data.get("countdown_breakdown", {})
         return {

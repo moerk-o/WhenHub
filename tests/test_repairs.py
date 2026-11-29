@@ -5,35 +5,31 @@ HA repairs functions and lightweight stubs — no HA runtime required.
 """
 from __future__ import annotations
 
-import sys
 import os
+import sys
 from datetime import date
-from unittest.mock import MagicMock, patch, call
-
-import pytest
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from custom_components.whenhub.const import (
-    DOMAIN,
-    CONF_NOTIFY_ON_EXPIRY,
-    CONF_START_DATE,
-    CONF_END_DATE,
-    CONF_TARGET_DATE,
-    CONF_CP_END_TYPE,
-    CONF_CP_UNTIL,
+    CONF_CP_BYDAY_LIST,
+    CONF_CP_DAY_RULE,
     CONF_CP_DTSTART,
+    CONF_CP_END_TYPE,
     CONF_CP_FREQ,
     CONF_CP_INTERVAL,
-    CONF_CP_DAY_RULE,
-    CONF_CP_BYDAY_LIST,
+    CONF_CP_UNTIL,
+    CONF_END_DATE,
+    CONF_NOTIFY_ON_EXPIRY,
     CONF_SPECIAL_CATEGORY,
-    EVENT_TYPE_TRIP,
-    EVENT_TYPE_MILESTONE,
+    CONF_TARGET_DATE,
+    DOMAIN,
     EVENT_TYPE_ANNIVERSARY,
+    EVENT_TYPE_MILESTONE,
     EVENT_TYPE_SPECIAL,
+    EVENT_TYPE_TRIP,
 )
-
 
 # ---------------------------------------------------------------------------
 # Stubs
@@ -234,7 +230,9 @@ class TestAnniversaryNoExpiry:
 # Custom Pattern expiry tests
 # ---------------------------------------------------------------------------
 
-def _cp_weekly_data(end_type: str, cp_until: str | None = None, cp_count: int | None = None) -> dict:
+def _cp_weekly_data(
+    end_type: str, cp_until: str | None = None, cp_count: int | None = None
+) -> dict:
     """Create minimal custom pattern event data for a weekly Monday pattern."""
     return {
         "event_type": EVENT_TYPE_SPECIAL,
@@ -276,7 +274,7 @@ class TestCustomPatternExpiry:
         data = _cp_weekly_data(end_type="until", cp_until="2024-01-01")
         coord = _make_coordinator(EVENT_TYPE_SPECIAL, data)
 
-        with patch(PATCH_CREATE) as mock_create, patch(PATCH_DELETE) as mock_delete:
+        with patch(PATCH_CREATE) as mock_create, patch(PATCH_DELETE):
             coord._check_expiry_repair(date(2026, 5, 1))
 
         mock_create.assert_called_once()
@@ -291,7 +289,7 @@ class TestCustomPatternExpiry:
         data = _cp_weekly_data(end_type="count", cp_count=3)
         coord = _make_coordinator(EVENT_TYPE_SPECIAL, data)
 
-        with patch(PATCH_CREATE) as mock_create, patch(PATCH_DELETE) as mock_delete:
+        with patch(PATCH_CREATE) as mock_create, patch(PATCH_DELETE):
             coord._check_expiry_repair(date(2026, 5, 1))
 
         mock_create.assert_called_once()

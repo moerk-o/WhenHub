@@ -14,7 +14,7 @@ DOMAIN = "whenhub"
 
 # Event Types
 EVENT_TYPE_TRIP = "trip"
-EVENT_TYPE_MILESTONE = "milestone"  
+EVENT_TYPE_MILESTONE = "milestone"
 EVENT_TYPE_ANNIVERSARY = "anniversary"
 EVENT_TYPE_SPECIAL = "special"
 
@@ -57,8 +57,10 @@ CONF_DST_TYPE = "dst_type"  # For DST Events
 CONF_DST_REGION = "dst_region"  # For DST Events
 CONF_IMAGE_PATH = "image_path"
 CONF_IMAGE_UPLOAD = "image_upload"
-CONF_IMAGE_MIME = "image_mime"      # Stored MIME type of uploaded image (e.g. "image/png")
-CONF_IMAGE_DELETE = "image_delete"  # UI-only checkbox: remove existing image in OptionsFlow
+# Stored MIME type of uploaded image (e.g. "image/png")
+CONF_IMAGE_MIME = "image_mime"
+# UI-only checkbox: remove existing image in OptionsFlow
+CONF_IMAGE_DELETE = "image_delete"
 
 # FR11: URL and Memo fields
 CONF_URL = "url"
@@ -486,8 +488,10 @@ SENSOR_TYPES = TRIP_SENSOR_TYPES
 # FR09: Custom Pattern configuration keys
 CONF_CP_FREQ = "cp_freq"                   # "yearly" | "monthly" | "weekly" | "daily"
 CONF_CP_INTERVAL = "cp_interval"           # int >= 1
-CONF_CP_DTSTART = "cp_dtstart"             # ISO date string — anchor date (always required)
-CONF_CP_DAY_RULE = "cp_day_rule"           # "nth_weekday" | "last_weekday" | "fixed_day"
+# ISO date string — anchor date (always required)
+CONF_CP_DTSTART = "cp_dtstart"
+# "nth_weekday" | "last_weekday" | "fixed_day"
+CONF_CP_DAY_RULE = "cp_day_rule"
 CONF_CP_BYMONTH = "cp_bymonth"             # 1–12 (yearly only)
 CONF_CP_BYDAY_POS = "cp_byday_pos"         # 1–4 (nth weekday)
 CONF_CP_BYDAY_WEEKDAY = "cp_byday_weekday" # 0=Mo … 6=So
