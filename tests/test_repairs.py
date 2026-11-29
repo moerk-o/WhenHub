@@ -272,7 +272,7 @@ class TestCustomPatternExpiry:
         data = _cp_weekly_data(end_type="until", cp_until="2024-01-01")
         coord = _make_coordinator(EVENT_TYPE_SPECIAL, data)
 
-        with patch(PATCH_CREATE) as mock_create, patch(PATCH_DELETE) as mock_delete:
+        with patch(PATCH_CREATE) as mock_create, patch(PATCH_DELETE):
             coord._check_expiry_repair(date(2026, 5, 1))
 
         mock_create.assert_called_once()
@@ -287,7 +287,7 @@ class TestCustomPatternExpiry:
         data = _cp_weekly_data(end_type="count", cp_count=3)
         coord = _make_coordinator(EVENT_TYPE_SPECIAL, data)
 
-        with patch(PATCH_CREATE) as mock_create, patch(PATCH_DELETE) as mock_delete:
+        with patch(PATCH_CREATE) as mock_create, patch(PATCH_DELETE):
             coord._check_expiry_repair(date(2026, 5, 1))
 
         mock_create.assert_called_once()

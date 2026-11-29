@@ -58,12 +58,12 @@ async def async_setup_entry(
 
 class WhenHubImage(ImageEntity):
     """Image entity for WhenHub events.
-    
+
     Displays visual representations of events with fallback hierarchy:
     1. User-uploaded base64 image data
     2. User-provided file path (/local/ or absolute paths)
     3. Auto-generated SVG based on event type (Trip=blue airplane, etc.)
-    
+
     Handles common image formats (JPEG, PNG, WebP, GIF, SVG) and provides
     appropriate content-type headers for browser compatibility.
 
@@ -74,7 +74,7 @@ class WhenHubImage(ImageEntity):
 
     def __init__(self, hass: HomeAssistant, config_entry: ConfigEntry, event_data: dict) -> None:
         """Initialize the image entity.
-        
+
         Args:
             hass: Home Assistant instance
             config_entry: Config entry for this integration instance
@@ -119,10 +119,10 @@ class WhenHubImage(ImageEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return state attributes describing the image source.
-        
+
         Provides metadata about where the image comes from for debugging
         and automation purposes.
-        
+
         Returns:
             Dictionary with image_type and image_path information
         """
@@ -146,11 +146,11 @@ class WhenHubImage(ImageEntity):
 
     async def async_image(self) -> bytes | None:
         """Return bytes of the image to display.
-        
+
         Implements the fallback hierarchy for image loading with comprehensive
         error handling to ensure the integration remains functional even with
         invalid image configurations.
-        
+
         Returns:
             Image data as bytes, or auto-generated SVG on failure
         """
@@ -179,13 +179,13 @@ class WhenHubImage(ImageEntity):
 
     def _load_image_from_path(self, path: str) -> bytes | None:
         """Load image from file system path.
-        
+
         Supports both Home Assistant /local/ paths (mapped to www directory)
         and absolute file system paths with appropriate security considerations.
-        
+
         Args:
             path: File path to load image from
-            
+
         Returns:
             Image data as bytes, or None if loading fails
         """
@@ -215,12 +215,12 @@ class WhenHubImage(ImageEntity):
 
     def _get_default_image(self) -> bytes:
         """Generate a default SVG image based on event type.
-        
+
         Creates colored SVG graphics with appropriate icons for each event type:
         - Trip: Blue background with airplane icon
-        - Milestone: Red background with flag icon  
+        - Milestone: Red background with flag icon
         - Anniversary: Pink background with heart icon
-        
+
         Returns:
             SVG image data as UTF-8 encoded bytes
         """

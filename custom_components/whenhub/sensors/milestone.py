@@ -91,7 +91,6 @@ class MilestoneSensor(BaseCountdownSensor):
             Dictionary with event info and countdown breakdown (for event_date only)
         """
         if self._sensor_type == "event_date":
-            data = self.coordinator.data
             attributes = self._get_base_attributes()
             attributes.update(self._get_countdown_attributes())
             if self._event_data.get(CONF_EVENT_DATE_USE_ENTITY):

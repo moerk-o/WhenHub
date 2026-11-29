@@ -31,7 +31,6 @@ class _FakeEntry:
 
 
 def _make_url_sensor(url="", memo=""):
-    coord = _FakeCoordinator()
     entry = _FakeEntry()
     event_data = {CONF_URL: url, CONF_MEMO: memo, "event_type": "trip"}
     sensor = object.__new__(WhenHubUrlSensor)
@@ -42,7 +41,6 @@ def _make_url_sensor(url="", memo=""):
 
 
 def _make_memo_sensor(url="", memo=""):
-    coord = _FakeCoordinator()
     entry = _FakeEntry()
     event_data = {CONF_URL: url, CONF_MEMO: memo, "event_type": "trip"}
     sensor = object.__new__(WhenHubMemoSensor)
@@ -156,10 +154,6 @@ async def test_url_memo_sensors_created_for_trip(hass):
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-
-    entity_ids = hass.states.async_entity_ids("sensor")
-    url_entities = [e for e in entity_ids if e.endswith("_url") or "url" in e]
-    memo_entities = [e for e in entity_ids if e.endswith("_memo") or "memo" in e]
 
     # At minimum the integration should not have crashed
     assert entry.state.value in ("loaded", )
