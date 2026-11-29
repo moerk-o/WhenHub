@@ -105,6 +105,8 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     - Efficient Home Assistant integration with automatic refresh
     """
 
+    config_entry: ConfigEntry
+
     def __init__(
         self,
         hass: HomeAssistant,
@@ -118,17 +120,16 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             config_entry: Config entry for this WhenHub integration instance
             event_data: Dictionary containing event configuration
         """
-        self.config_entry = config_entry
-        self.event_data = event_data
-        self.event_type = event_data.get(CONF_EVENT_TYPE, EVENT_TYPE_TRIP)
-        self.event_name = event_data.get(CONF_EVENT_NAME, "Unknown Event")
-
         super().__init__(
             hass,
             _LOGGER,
             name=f"{DOMAIN}_{config_entry.entry_id}",
+            config_entry=config_entry,
             update_interval=UPDATE_INTERVAL,
         )
+        self.event_data = event_data
+        self.event_type = event_data.get(CONF_EVENT_TYPE, EVENT_TYPE_TRIP)
+        self.event_name = event_data.get(CONF_EVENT_NAME, "Unknown Event")
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch and calculate all event data.
