@@ -820,24 +820,54 @@
     }
   },
   "issues": {
-    "expired_event": {
-      "title": "WhenHub event expired: {event_name}",
+    "expired_trip": {
+      "title": "Trip \"{event_name}\" expired",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Remove expired event",
-            "description": "**{event_name}** expired on **{expiry_date}**.\n\nBefore confirming: check if any dashboards, automations or scripts reference this event's entities — they will stop working after removal.\n\nPress Submit to permanently remove this event and all its entities."
+            "title": "Delete trip \"{event_name}\" now?",
+            "description": "The trip \"{event_name}\" ended on {year}-{month}-{day}.\n\nOK permanently removes the event, its device and all its entities. Dashboards, automations and scripts that use them will stop working.\n\nTo keep the event, close this dialog. You can ignore the notification from the menu in the list."
+          }
+        }
+      }
+    },
+    "expired_milestone": {
+      "title": "Milestone \"{event_name}\" expired",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Delete milestone \"{event_name}\" now?",
+            "description": "The milestone \"{event_name}\" was on {year}-{month}-{day}.\n\nOK permanently removes the event, its device and all its entities. Dashboards, automations and scripts that use them will stop working.\n\nTo keep the event, close this dialog. You can ignore the notification from the menu in the list."
+          }
+        }
+      }
+    },
+    "expired_custom_pattern": {
+      "title": "Pattern \"{event_name}\" expired",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Delete pattern \"{event_name}\" now?",
+            "description": "The pattern \"{event_name}\" had its last date on {year}-{month}-{day}.\n\nOK permanently removes the event, its device and all its entities. Dashboards, automations and scripts that use them will stop working.\n\nTo keep the event, close this dialog. You can ignore the notification from the menu in the list."
           }
         }
       }
     },
     "date_order_invalid": {
-      "title": "Trip date order invalid: {event_name}",
-      "description": "The entity-sourced end date (**{end_date}**) is before the start date (**{start_date}**) for **{event_name}**.\n\nAll sensors for this trip are currently unavailable. Update the source entities so that the end date is after the start date to resolve this issue automatically."
+      "title": "Trip \"{event_name}\": end date is before the start date",
+      "description": "The end date from the entity ({end_year}-{end_month}-{end_day}) is before the start date ({start_year}-{start_month}-{start_day}). All sensors of the trip are unavailable until then.\n\nAs soon as the source entities deliver an end date after the start date again, this notification disappears by itself."
     },
-    "entity_source_deleted": {
-      "title": "Date source entity removed: {name}",
-      "description": "The entity **{entity_id}** used as a date source for **{name}** has been removed from Home Assistant.\n\nAll sensors for this event are currently unavailable. To resolve this issue, open the event's settings and either choose a different entity, enter a fixed date, or delete the event."
+    "entity_source_deleted_trip": {
+      "title": "Trip \"{name}\": date source removed",
+      "description": "The entity {entity_id} that provides the date for the trip \"{name}\" was removed from Home Assistant. All sensors of the event are unavailable until then.\n\nOpen the event's settings and choose another entity or a fixed date, or delete the event."
+    },
+    "entity_source_deleted_milestone": {
+      "title": "Milestone \"{name}\": date source removed",
+      "description": "The entity {entity_id} that provides the date for the milestone \"{name}\" was removed from Home Assistant. All sensors of the event are unavailable until then.\n\nOpen the event's settings and choose another entity or a fixed date, or delete the event."
+    },
+    "entity_source_deleted_anniversary": {
+      "title": "Anniversary \"{name}\": date source removed",
+      "description": "The entity {entity_id} that provides the date for the anniversary \"{name}\" was removed from Home Assistant. All sensors of the event are unavailable until then.\n\nOpen the event's settings and choose another entity or a fixed date, or delete the event."
     }
   },
   "services": {
