@@ -1,24 +1,31 @@
 # WhenHub
 
+> Countdowns, day counters and calendar entries for trips, milestones, anniversaries and holidays in Home Assistant.
+
 [![GitHub Release](https://img.shields.io/github/v/release/moerk-o/WhenHub?style=flat-square)](https://github.com/moerk-o/WhenHub/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
-
-A Home Assistant integration for tracking various events and important dates. WhenHub provides countdown sensors, status information, and visual representations for your events.
 
 ## Overview
 
 **The origin story:** The kids kept asking "How much longer until vacation?" or "How many days until my birthday?". I thought, there's got to be something I can do with Home Assistant! Now WhenHub displays an image of the event on the tablet with a big number showing the remaining days and the duration as text below.
 
+Every event you add becomes a device with sensors, binary sensors and an image entity. You can use them in dashboards, templates and automations.
+
 ### Event Types
 
-**Trip** - Multi-day events like vacations or visiting grandma
-**Milestone** - One-time important dates like school events or 'when is the new pet coming'
-**Anniversary** - Yearly recurring events like birthdays or holidays
-**Special Event** - Predefined holidays like Christmas, Easter, DST changes — and your own **Custom Patterns**
-**WhenHub Calendar** - Not an event type per se, but a companion feature: aggregates your WhenHub events into Home Assistant's built-in calendar view
+| Type | What it tracks | Example |
+|---|---|---|
+| [Trip](#trip-events) | A period with a start and an end date | Vacation, visiting grandma |
+| [Milestone](#milestone-events) | A single date that happens once | School event, the day the new pet arrives |
+| [Anniversary](#anniversary-events) | A date that repeats every year | Birthday, wedding day |
+| [Special Event](#special-events) | Predefined holidays and daylight saving time changes | Christmas Eve, Easter, next clock change |
+| [Custom Pattern](#custom-pattern) | Your own repeating rule (a Special Event category) | Mother's Day, every other Monday |
 
-Events are set up in the user interface. For automations and scripts, three
-[services](#services) create, change and remove events.
+In addition:
+
+- The [WhenHub Calendar](#whenhub-calendar) shows your events in the Home Assistant calendar.
+- Three [services](#services) create, change and remove events from automations and scripts.
+- [Repairs notifications](#repairs-notifications) tell you when an event has expired or a date source is broken.
 
 ## Installation
 
@@ -48,533 +55,519 @@ Requires Home Assistant 2024.12 or newer.
 4. Go to **Settings** → **Devices & Services** → **Add Integration**
 5. Search for "WhenHub" and follow the configuration wizard
 
+## Configuration
+
+### Adding an Event
+
+1. Go to **Settings** → **Devices & Services** → **Add Integration** and search for "WhenHub".
+2. Choose the event type: Trip, Milestone, Anniversary, Special Event or WhenHub Calendar.
+3. Fill in the form. Each field has a short help text.
+
+![Choosing the event type](assets/add-event-type.png)
+
+WhenHub suggests a name, for example "Trip", "Christmas Eve" or "Yearly Pattern". If the name is already taken, it appends a number ("Trip 2"). You can change the name in the dialog Home Assistant shows after setup.
+
+Add one entry per event. Each entry creates its own device.
+
+### Optional Fields
+
+These fields appear in the forms of several event types. They are all optional.
+
+| Field | Event types | What it does |
+|---|---|---|
+| **Upload image** / **Or enter image path** | All | The picture of the event entity. See [Image Management](#image-management). |
+| **URL** | All | A link, for example to a booking page. Creates a **URL** sensor. |
+| **Memo** | All | Free-text notes, Markdown is supported. Creates a **Memo** sensor. |
+| **Notify when expired** | Trip, Milestone, Custom Pattern | Shows a notification in Repairs once the event is over. Off by default. See [Expiry Notifications](#expiry-notifications). |
+
+The URL and Memo sensors exist only while their field has a value. Clear the field and the sensor is removed. Home Assistant limits a state to 255 characters: a longer memo or URL makes the sensor show `unknown`.
+
+### Entity as Date Source
+
+Trip, Milestone and Anniversary events can take a date from another Home Assistant entity instead of a fixed date. The entity needs the device class `date` or `timestamp`.
+
+1. Turn on **Use an HA entity as … date source** next to the date field.
+2. In the next step, pick the entity.
+
+WhenHub reads the entity whenever its state changes. A timestamp is converted to the local date.
+
+- The **Event date** sensor shows the icon `mdi:calendar-sync` and an attribute with the source entity ID.
+- While the entity is `unavailable` or `unknown`, or its state is not a valid date, the sensors of the event are unavailable.
+- If the entity gets a new entity ID, WhenHub follows the rename automatically.
+- If the entity is deleted, or a trip's end date from an entity falls before its start date, a [Repairs notification](#repairs-notifications) appears.
+
+### Changing an Event
+
+1. Go to **Settings** → **Devices & Services** → **WhenHub**.
+2. Select **Configure** on the event.
+3. Change the settings and save. The event reloads with the new values.
+
+| Event type | What you can change |
+|---|---|
+| Trip | Dates or date entities, image, URL, memo, expiry notification |
+| Milestone | Date or date entity, image, URL, memo, expiry notification |
+| Anniversary | Date or date entity, image, URL, memo |
+| Special Event | Holiday (within its category), image, URL, memo |
+| Daylight Saving Time | Region, change, image, URL, memo |
+| Custom Pattern | All pattern steps, image, URL, memo, expiry notification (only with an end condition) |
+| WhenHub Calendar | Scope, type filter or event selection |
+
+You cannot change the event type or the Special Event category. Create a new event instead.
+
+Changes you made to the entities stay when you edit an event. This includes entity IDs, names, icons, areas and disabled entities. When you rename an event, its entity IDs stay the same.
+
+### Entity Names and IDs
+
+Entity IDs are built from the event name and a fixed English key, for example `sensor.business_trip_days_until`. The key does not depend on the Home Assistant language. The tables in the event type sections list the name shown in Home Assistant (English) and the key.
+
+The sensor with the key `days_until` is named "Days until start" for every event type.
+
+### When Values Change
+
+All day counters use the time zone configured in Home Assistant. The sensors move to the next day at local midnight. WhenHub also refreshes every hour as a safety net. Events with an entity as date source update as soon as that entity changes.
+
 ## Trip Events
 
-Trip events have a **start date** and **end date** and provide comprehensive tracking functions for multi-day events.
+A trip has a start date and an end date.
 
 ### Configuration
 
-When setting up a Trip event, you configure:
-
-- **Start Date**: When the trip begins (Format: YYYY-MM-DD) — or use a date/timestamp entity as source
-- **End Date**: When the trip ends (Format: YYYY-MM-DD) — or use a date/timestamp entity as source
-- **Image** *(optional)*: Upload a file or enter a path — [see Image Management](#image-management). Default: blue airplane icon.
-- **URL** *(optional)*: A link to a booking page, website or any related URL.
-- **Memo** *(optional)*: Free-text notes — supports Markdown.
-- **Notify when expired** *(optional)*: Create a notification in [HA Repairs](#expiry-notifications) when the trip's end date has passed. Default: off.
-
-> **Entity as date source:** Enable the toggle next to a date field to pick a HA entity (`device_class: date` or `timestamp`) instead of a fixed date. The coordinator reads the entity's state on every update. When an entity source is active, the **Event Date** sensor shows a different icon to indicate the dynamic source.
+| Field | Description |
+|---|---|
+| **Start date** | The day the trip begins. Or an entity, see [Entity as Date Source](#entity-as-date-source). |
+| **End date** | The day the trip ends. It must be after the start date. Or an entity. |
+| Optional fields | Image, URL, memo, **Notify when expired** (when the end date has passed). See [Optional Fields](#optional-fields). |
 
 ### Available Entities
 
-#### Sensors
-- **Event Date** - Start date of the trip (ISO 8601 timestamp, displays as relative time) — different icon when any date comes from an entity
-  - **Attributes**:
-    - `event_name` - Name of the event
-    - `event_type` - Type of event (trip)
-    - `end_date` - End date (ISO format)
-    - `trip_duration_days` - Total trip duration in days
-    - `breakdown_years` - Years component of countdown until start
-    - `breakdown_months` - Months component of countdown until start
-    - `breakdown_weeks` - Weeks component of countdown until start
-    - `breakdown_days` - Days component of countdown until start
-    - `start_date_source_entity` *(only when start date comes from entity)* - Entity ID of the start date source
-    - `end_date_source_entity` *(only when end date comes from entity)* - Entity ID of the end date source
-- **Days Until Start** -  Days until trip begins (can become negative if date has passed)
-- **Days Until End** - Days until trip ends (can become negative if date has passed)
-- **Trip Left Days** - Remaining days during the trip
-- **Trip Left Percent** - Remaining trip percentage (100% before start, decreases during trip, 0% after end)
-- **URL** *(optional)* — Created only when a URL is configured
-- **Memo** *(optional)* — Created only when a memo is configured
+![Device page of a trip](assets/device-page.png)
 
-#### Binary Sensors
-- **Trip Starts Today** - `true` when the trip starts today
-- **Trip Active Today** - `true` when the trip is active today
-- **Trip Ends Today** - `true` when the trip ends today
+| Entity | Key | Description |
+|---|---|---|
+| Days until start | `days_until` | Days until the start date. 0 on the start day, negative afterwards. |
+| Days until end | `days_until_end` | Days until the end date. 0 on the end day, negative afterwards. |
+| Event date | `event_date` | The start date (timestamp). Attributes below. |
+| Trip days remaining | `trip_left_days` | During the trip: the days left, today included. 0 before and after the trip. |
+| Trip percent remaining | `trip_left_percent` | 100 % before the start, goes down during the trip, 0 % on the last day and after. |
+| Trip starts today | `trip_starts_today` | Binary sensor, on on the start day |
+| Trip active today | `trip_active_today` | Binary sensor, on from the start day to the end day |
+| Trip ends today | `trip_ends_today` | Binary sensor, on on the end day |
+| Event image | `event_image` | Image entity, see [Image Management](#image-management) |
+| URL, Memo | `url`, `memo` | Only when the field is set |
 
-#### Image
-- **Event Image** — [→ Image Management](#image-management)
+Attributes of **Event date**:
+
+| Attribute | Description |
+|---|---|
+| `event_name` | Name of the event |
+| `event_type` | `trip` |
+| `end_date` | End date, `YYYY-MM-DD` |
+| `trip_duration_days` | Length of the trip in days, start and end day included |
+| `breakdown_years` … `breakdown_days` | Countdown until the start, see [Countdown Breakdown Attributes](#countdown-breakdown-attributes) |
+| `start_date_source_entity` | Only when the start date comes from an entity |
+| `end_date_source_entity` | Only when the end date comes from an entity |
 
 ## Milestone Events
 
-Milestone events have a single **target date** and focus on the countdown to this important date.
+A milestone has a single date that happens once.
 
 ### Configuration
 
-When setting up a Milestone event, you configure:
-
-- **Target Date**: The important date (Format: YYYY-MM-DD) — or use a date/timestamp entity as source
-- **Image** *(optional)*: Upload a file or enter a path — [see Image Management](#image-management). Default: red flag icon.
-- **URL** *(optional)*: A link to a website or any related URL.
-- **Memo** *(optional)*: Free-text notes — supports Markdown.
-- **Notify when expired** *(optional)*: Create a notification in [HA Repairs](#expiry-notifications) when the target date has passed. Default: off.
-
-> **Entity as date source:** Enable the toggle next to the date field to pick a HA entity (`device_class: date` or `timestamp`) instead of a fixed date. When active, the **Event Date** sensor shows a different icon to indicate the dynamic source.
+| Field | Description |
+|---|---|
+| **Target date** | The important day. Or an entity, see [Entity as Date Source](#entity-as-date-source). |
+| Optional fields | Image, URL, memo, **Notify when expired** (when the target date has passed). See [Optional Fields](#optional-fields). |
 
 ### Available Entities
 
-#### Sensors
-- **Event Date** - Target date of the milestone (ISO 8601 timestamp, displays as relative time) — different icon when date comes from an entity
-  - **Attributes**:
-    - `event_name` - Name of the event
-    - `event_type` - Type of event (milestone)
-    - `breakdown_years` - Years component of countdown until target
-    - `breakdown_months` - Months component of countdown until target
-    - `breakdown_weeks` - Weeks component of countdown until target
-    - `breakdown_days` - Days component of countdown until target
-    - `date_source_entity` *(only when date comes from entity)* - Entity ID of the date source
-- **Days Until** - Days until milestone (can become negative if date has passed)
-- **URL** *(optional)* — Created only when a URL is configured
-- **Memo** *(optional)* — Created only when a memo is configured
+| Entity | Key | Description |
+|---|---|---|
+| Days until start | `days_until` | Days until the target date. 0 on the day, negative afterwards. |
+| Event date | `event_date` | The target date (timestamp). Attributes below. |
+| Is today | `is_today` | Binary sensor, on on the target date |
+| Event image | `event_image` | Image entity, see [Image Management](#image-management) |
+| URL, Memo | `url`, `memo` | Only when the field is set |
 
-#### Binary Sensors
-- **Is Today** - `true` when today is the milestone day
-
-#### Image
-- **Event Image** — [→ Image Management](#image-management)
+Attributes of **Event date**: `event_name`, `event_type` (`milestone`), `breakdown_years` … `breakdown_days` ([Countdown Breakdown Attributes](#countdown-breakdown-attributes)) and `date_source_entity` (only when the date comes from an entity).
 
 ## Anniversary Events
 
-Anniversary events repeat annually based on an **original date** and provide both retrospective and prospective functions.
+An anniversary repeats every year on the date of the original event.
 
 ### Configuration
 
-When setting up an Anniversary event, you configure:
-
-- **Original Date**: The date of the first event (Format: YYYY-MM-DD) — or use a date/timestamp entity as source
-- **Image** *(optional)*: Upload a file or enter a path — [see Image Management](#image-management). Default: pink heart icon.
-- **URL** *(optional)*: A link to a website or any related URL.
-- **Memo** *(optional)*: Free-text notes — supports Markdown.
-
-> **Entity as date source:** Enable the toggle next to the date field to pick a HA entity (`device_class: date` or `timestamp`) instead of a fixed date. When active, the **Event Date** sensor shows a different icon to indicate the dynamic source.
+| Field | Description |
+|---|---|
+| **Original date** | The date of the first event, for example the birth date. Or an entity, see [Entity as Date Source](#entity-as-date-source). |
+| Optional fields | Image, URL, memo. See [Optional Fields](#optional-fields). |
 
 ### Available Entities
 
-#### Sensors
-- **Event Date** - Date of the next anniversary (ISO 8601 timestamp, displays as relative time) — different icon when date comes from an entity
-  - **Attributes**:
-    - `event_name` - Name of the event
-    - `event_type` - Type of event (anniversary)
-    - `initial_date` - Original date (ISO format)
-    - `years_on_next` - Number of years at next anniversary
-    - `breakdown_years` - Years component of countdown until next anniversary
-    - `breakdown_months` - Months component of countdown until next anniversary
-    - `breakdown_weeks` - Weeks component of countdown until next anniversary
-    - `breakdown_days` - Days component of countdown until next anniversary
-    - `date_source_entity` *(only when date comes from entity)* - Entity ID of the date source
-- **Days Until Next** - Days until next anniversary
-- **Days Since Last** - Days since last anniversary
-- **Occurrences Count** - Number of past occurrences
-- **Next Date** - Date of next anniversary (ISO 8601 timestamp)
-- **Last Date** - Date of last anniversary (ISO 8601 timestamp)
-- **URL** *(optional)* — Created only when a URL is configured
-- **Memo** *(optional)* — Created only when a memo is configured
+| Entity | Key | Description |
+|---|---|---|
+| Days until next | `days_until_next` | Days until the next anniversary. 0 on the day. |
+| Days since last | `days_since_last` | Days since the most recent anniversary. 0 on the day. |
+| Event date | `event_date` | Date of the next anniversary (timestamp), today on the day itself. Attributes below. |
+| Occurrences count | `occurrences_count` | How often the date has occurred, the original date and today included |
+| Next date | `next_date` | Date of the next anniversary (timestamp), same as Event date |
+| Last date | `last_date` | Date of the most recent anniversary (timestamp), today on the day itself |
+| Is today | `is_today` | Binary sensor, on on the anniversary |
+| Event image | `event_image` | Image entity, see [Image Management](#image-management) |
+| URL, Memo | `url`, `memo` | Only when the field is set |
 
-#### Binary Sensors
-- **Is Today** - `true` when today is an anniversary day
+Attributes of **Event date**:
 
-#### Image
-- **Event Image** — [→ Image Management](#image-management)
+| Attribute | Description |
+|---|---|
+| `event_name` | Name of the event |
+| `event_type` | `anniversary` |
+| `initial_date` | Original date, `YYYY-MM-DD` |
+| `years_on_next` | Number of years at the next anniversary |
+| `breakdown_years` … `breakdown_days` | Countdown until the next anniversary, see [Countdown Breakdown Attributes](#countdown-breakdown-attributes) |
+| `date_source_entity` | Only when the date comes from an entity |
 
 ### Leap Year Handling
-Anniversary events handle leap years intelligently: When the original date is February 29th, non-leap years automatically use February 28th.
+
+If the original date is February 29, the anniversary falls on February 28 in years that are not leap years.
 
 ## Special Events
 
-Special events track holidays that repeat annually. These include both fixed-date holidays and calculated events with complex date algorithms.
+Special events are holidays and daylight saving time changes that repeat every year. WhenHub calculates the dates itself.
 
 ### Configuration
 
-When setting up a Special Event, you configure:
-
-- **Event Category**: Choose from 4 categories (Traditional Holidays, Calendar Holidays, Daylight Saving Time, Custom Pattern)
-- **Special Event Type**: Choose from 13 predefined holidays — or define your own Custom Pattern
-- **Image** *(optional)*: Upload a file or enter a path — [see Image Management](#image-management). Default: purple star icon.
-- **URL** *(optional)*: A link to a website or any related URL.
-- **Memo** *(optional)*: Free-text notes — supports Markdown.
+1. **Event category**: Traditional Holidays, Calendar Holidays, Daylight Saving Time or Custom Pattern.
+2. Depending on the category:
+   - Traditional and Calendar Holidays: pick the **Special event** from the list below.
+   - Daylight Saving Time: pick the **Region** and the **Event type**, see [Daylight Saving Time](#daylight-saving-time-dst).
+   - Custom Pattern: a guided setup follows, see [Custom Pattern](#custom-pattern).
+3. Optional fields: image, URL, memo. See [Optional Fields](#optional-fields).
 
 ### Available Entities
 
-#### Sensors
-- **Days Until** - Days until next occurrence
-- **Days Since Last** - Days since last occurrence
-- **Event Date** - Date of the next occurrence (ISO 8601 timestamp, displays as relative time)
-  - **Attributes**:
-    - `event_name` - Name of the event
-    - `event_type` - Type of event (special)
-    - `special_type` - Specific holiday type (e.g., "christmas", "easter")
-    - `special_name` - Display name of the holiday
-    - `breakdown_years` - Years component of countdown until next
-    - `breakdown_months` - Months component of countdown until next
-    - `breakdown_weeks` - Weeks component of countdown until next
-    - `breakdown_days` - Days component of countdown until next
-- **Next Date** - Date of next occurrence (ISO 8601 timestamp)
-- **Last Date** - Date of last occurrence (ISO 8601 timestamp)
-- **URL** *(optional)* — Created only when a URL is configured
-- **Memo** *(optional)* — Created only when a memo is configured
+| Entity | Key | Description |
+|---|---|---|
+| Days until start | `days_until` | Days until the next occurrence. 0 on the day. |
+| Days since last | `days_since_last` | Days since the previous occurrence. On the day itself, this counts from the year before. |
+| Event date | `event_date` | Date of the next occurrence (timestamp), today on the day itself. Attributes below. |
+| Next date | `next_date` | Same as Event date |
+| Last date | `last_date` | Date of the previous occurrence (timestamp), before today |
+| Is today | `is_today` | Binary sensor, on on the day |
+| Daylight Saving Time active | `is_dst_active` | Binary sensor, only for DST events. On while summer time is in effect. The icon changes with the state. |
+| Event image | `event_image` | Image entity, see [Image Management](#image-management) |
+| URL, Memo | `url`, `memo` | Only when the field is set |
 
-#### Binary Sensors
-- **Is Today** - `true` when today is the special event day
-- **DST Active** - `true` when summer time (DST) is currently active (only for DST events)
+Attributes of **Event date**:
 
-#### Image
-- **Event Image** — [→ Image Management](#image-management)
+| Attribute | Description |
+|---|---|
+| `event_name` | Name of the event |
+| `event_type` | `special` |
+| `special_type` | Holiday key, for example `christmas_eve`. Empty for DST events. |
+| `special_name` | Internal holiday name from WhenHub's list (German, for example `Heilig Abend`). Empty for DST events. |
+| `breakdown_years` … `breakdown_days` | Countdown until the next occurrence, see [Countdown Breakdown Attributes](#countdown-breakdown-attributes) |
 
 ### Available Special Events
 
-Special Events are organized into 4 categories:
+The key is what the [services](#services) use in `special_type`.
 
 #### Traditional Holidays (11 Events)
-Fixed and calculated events celebrating traditional holidays:
 
-**Fixed Date Events:**
-- **Christmas Eve** - December 24th
-- **Christmas Day** - December 25th
-- **Boxing Day** - December 26th
-- **Halloween** - October 31st
-- **St. Nicholas Day** - December 6th
-
-**Calculated Events using the Gauss Easter Algorithm:**
-- **Easter Sunday** - Base calculation for moveable feasts
-- **Pentecost Sunday** - 49 days after Easter
-
-**Advent Sundays (calculated from Christmas Eve):**
-- **1st Advent** - 4th Sunday before Christmas Eve
-- **2nd Advent** - 3rd Sunday before Christmas Eve
-- **3rd Advent** - 2nd Sunday before Christmas Eve
-- **4th Advent** - Sunday before Christmas Eve
+| Holiday | Key | Date |
+|---|---|---|
+| Christmas Eve | `christmas_eve` | December 24 |
+| Christmas Day | `christmas_day` | December 25 |
+| Boxing Day | `boxing_day` | December 26 |
+| Halloween | `halloween` | October 31 |
+| St. Nicholas Day | `nikolaus` | December 6 |
+| Easter Sunday | `easter` | Calculated, see [Date Calculation Details](#date-calculation-details) |
+| Pentecost Sunday | `pentecost` | 49 days after Easter Sunday |
+| 1st Advent | `advent_1` | Three weeks before the 4th Advent |
+| 2nd Advent | `advent_2` | Two weeks before the 4th Advent |
+| 3rd Advent | `advent_3` | One week before the 4th Advent |
+| 4th Advent | `advent_4` | The last Sunday on or before December 24 |
 
 #### Calendar Holidays (2 Events)
-Fixed calendar events marking year transitions:
-- **New Year's Day** - January 1st
-- **New Year's Eve** - December 31st
+
+| Holiday | Key | Date |
+|---|---|---|
+| New Year's Day | `new_year` | January 1 |
+| New Year's Eve | `new_years_eve` | December 31 |
 
 #### Daylight Saving Time (DST)
-Track when clocks change for summer and winter time. Supports multiple regions with their specific DST rules.
 
-**Supported Regions** (auto-detected from your timezone, but can be changed):
-- **EU** - Last Sunday of March (summer) / Last Sunday of October (winter)
-- **USA** - 2nd Sunday of March / 1st Sunday of November
-- **Australia** - 1st Sunday of October / 1st Sunday of April
-- **New Zealand** - Last Sunday of September / 1st Sunday of April
+Tracks the days when the clocks change. The region is preselected from your Home Assistant time zone (EU if no region matches). You can change it.
 
-**Event Types:**
-- **Next Change** - Countdown to the next DST transition (summer or winter)
-- **Summer Time** - Countdown to the next start of summer time
-- **Winter Time** - Countdown to the next start of winter time
+| Region | Key | Summer time starts | Winter time starts |
+|---|---|---|---|
+| EU | `eu` | Last Sunday of March | Last Sunday of October |
+| USA | `usa` | 2nd Sunday of March | 1st Sunday of November |
+| Australia | `australia` | 1st Sunday of October | 1st Sunday of April |
+| New Zealand | `new_zealand` | Last Sunday of September | 1st Sunday of April |
 
-**Additional Sensors for DST:**
-- **DST Active** - Binary sensor showing if summer time is currently active (dynamic icon changes with state)
+| Event type | Key | Counts down to |
+|---|---|---|
+| Next change | `next_change` | The next change, summer or winter time |
+| Summer time | `next_summer` | The next start of summer time |
+| Winter time | `next_winter` | The next start of winter time |
 
-#### Custom Pattern
+Every DST event also has the **Daylight Saving Time active** binary sensor.
 
-Custom Pattern lets you define your own repeating rule — from simple "every Monday" to complex "4th Thursday of November every year". The pattern is based on the [RFC 5545 iCalendar RRULE standard](https://www.rfc-editor.org/rfc/rfc5545), the same standard used by Google Calendar, Outlook, and Apple Calendar.
+### Date Calculation Details
 
-##### Why Custom Pattern?
+#### Easter Algorithm
 
-The predefined holidays cover common events, but many recurring dates follow weekday-based rules that shift every year. Without Custom Pattern you would have to update those dates manually each year. Examples (sorted by calendar date):
+Easter Sunday is calculated with the Gauss Easter algorithm for the Gregorian calendar. This gives the Western (Catholic and Protestant) date. No lunar data or external service is needed. Pentecost is derived from it.
+
+#### Advent Calculation
+
+WhenHub takes December 24 and goes back to the last Sunday on or before it. That Sunday is the 4th Advent. The 3rd, 2nd and 1st Advent are one, two and three weeks earlier. If December 24 itself is a Sunday, as in 2028, December 24 is the 4th Advent.
+
+## Custom Pattern
+
+Custom Pattern lets you define your own repeating rule — from simple "every Monday" to "4th Thursday of November every year". It is a category of Special Events. The pattern follows the [RFC 5545 iCalendar RRULE standard](https://www.rfc-editor.org/rfc/rfc5545), the same standard Google Calendar, Outlook and Apple Calendar use.
+
+### Why Custom Pattern?
+
+Many recurring dates follow weekday rules and move every year. Without Custom Pattern you would update them by hand each year. Examples (sorted by calendar date):
 
 | # | Event | Rule |
 |---|-------|------|
 | 1 | **Early May Bank Holiday** (UK) | 1st Monday in May |
-| 2 | **Mother's Day** (DE/AT/CH/UK/...) | 2nd Sunday in May |
+| 2 | **Mother's Day** (DE/AT/CH/US/...) | 2nd Sunday in May |
 | 3 | **Memorial Day** (US) | Last Monday in May |
-| 4 | **Tag der Deutschen Einheit** (DE) | 3rd October (fixed) |
-| 5 | **Väterdag** (Sweden) | 2nd Sunday in November |
+| 4 | **Tag der Deutschen Einheit** (DE) | October 3 (fixed) |
+| 5 | **Fars dag** (Father's Day, Sweden) | 2nd Sunday in November |
 | 6 | **Thanksgiving** (US) | 4th Thursday in November |
 | 7 | **Your team meeting** | Every Monday |
 | 8 | **Medication reminder** | Every 3 days |
 | 9 | **Quarterly review** | First Monday of every 3rd month |
 
-→ [See example configurations below](#example-configurations)
+→ [See the example configurations below](#example-configurations)
 
-##### Configuration Flow
+### Configuration Flow
 
-Custom Pattern uses a guided multi-step setup. The steps you see depend on the frequency you choose:
+Choose **Special Event** → **Custom Pattern**. The steps that follow depend on the frequency.
 
-**Step 1 — Frequency, Anchor Date, Interval**
+![Custom Pattern: yearly pattern step](assets/custom-pattern-step.png)
+
+**Step 1 — Frequency, anchor date, interval**
 
 | Field | Description |
 |-------|-------------|
-| Frequency | Yearly / Monthly / Weekly / Daily |
-| Anchor Date | The starting point for the pattern (e.g. `2020-01-01`). The first occurrence is calculated from here — past dates are fine. |
-| Interval | Repeat every N periods. `1` = every year/month/week/day. `2` = every other. |
+| **Frequency** | Yearly, Monthly, Weekly or Daily |
+| **Anchor date** | The starting point of the pattern, for example `2020-01-01`. Occurrences are counted from here. A date in the past is fine. |
+| **Repeat every N times** | `1` = every year/month/week/day, `2` = every other one, up to 99 |
 
-**Step 2 — Period-specific rules**
+**Step 2 — Rules for the period**
 
-Depending on the frequency, you then define how the day within the period is selected:
+- *Yearly:* choose the **Month** and the **Day rule**.
+- *Monthly:* choose the **Day rule**.
+- *Weekly:* choose one or more **Days of the week**, for example Monday, Wednesday and Friday.
+- *Daily:* no extra step, the end condition follows.
 
-*Yearly:* Choose the **month** and then the day rule.
-*Monthly:* Choose the day rule directly.
-*Weekly:* Choose one or more **weekdays** (multi-select, e.g. Mon + Wed + Fri).
-*Daily:* No extra step — goes directly to the end condition.
+Day rules (Yearly and Monthly):
 
-**Day rules (Yearly and Monthly):**
-
-| Rule | Meaning | Example |
+| Rule | Next step asks for | Example |
 |------|---------|---------|
-| Nth weekday | Nth occurrence of a specific weekday | 2nd Sunday in May → Mother's Day |
-| Last weekday | Last occurrence of a specific weekday in the period | Last Monday in May → Memorial Day |
-| Fixed day | A fixed calendar day of the month | 15th of each month |
+| Nth weekday | **Occurrence** (1st to 4th) and **Weekday** | 2nd Sunday in May → Mother's Day |
+| Last weekday | **Weekday** | Last Monday in May → Memorial Day |
+| Fixed day of month | **Day of month** (1–31) | The 15th of each month |
 
-**Step 3 — End Condition**
+With a fixed day, months that do not have that day are skipped. Day 31 only occurs in months with 31 days.
+
+**Step 3 — End condition**
 
 | Option | Meaning |
 |--------|---------|
 | No end | Repeats forever |
-| Until a date | Repeats until a specific date (inclusive) |
-| After N occurrences | Stops after exactly N occurrences |
+| Until a specific date | Repeats until the **Last date**, that date included |
+| After a number of occurrences | Stops after the **Total occurrences** (1–9999), counted from the anchor date |
 
-**Step 4 — Image, URL, Memo and Notifications**
+**Step 4 — Image, URL and Memo**
 
-- **Image** *(optional)*: Upload or enter path — [see Image Management](#image-management).
-- **URL** *(optional)*: A link to a website or any related URL.
-- **Memo** *(optional)*: Free-text notes — supports Markdown.
-- **Notify when expired** *(optional)*: Only shown when an end condition is set. Create a notification in [HA Repairs](#expiry-notifications) when the pattern has no more future occurrences. Default: off.
+The [optional fields](#optional-fields) image, URL and memo. **Notify when expired** is not part of the setup. Once the pattern has an end condition, you find it on this step when you [change the event](#changing-an-event).
 
-##### Example Configurations
+### Example Configurations
 
-**1 — Early May Bank Holiday** (1st Monday in May, UK):
-- Frequency: Yearly, Interval: 1, Anchor: 2020-01-01
-- Month: May
-- Day rule: Nth weekday → 1st → Monday
-- End: No end
-- 2026: **May 4**
+All examples use the end condition "No end".
 
-**2 — Mother's Day** (2nd Sunday in May, DE/AT/CH/UK and many others):
-- Frequency: Yearly, Interval: 1, Anchor: 2020-01-01
-- Month: May
-- Day rule: Nth weekday → 2nd → Sunday
-- End: No end
-- 2026: **May 10**
-
-**3 — Memorial Day** (Last Monday in May, US):
-- Frequency: Yearly, Interval: 1, Anchor: 2020-01-01
-- Month: May
-- Day rule: Last weekday → Monday
-- End: No end
-- 2026: **May 25**
-
-**4 — Tag der Deutschen Einheit** (3rd October, fixed date):
-- Frequency: Yearly, Interval: 1, Anchor: 2020-01-01
-- Month: October
-- Day rule: Fixed day → 3
-- End: No end
-- 2026: **October 3**
-
-**5 — Väterdag** (2nd Sunday in November, Sweden):
-- Frequency: Yearly, Interval: 1, Anchor: 2020-01-01
-- Month: November
-- Day rule: Nth weekday → 2nd → Sunday
-- End: No end
-- 2026: **November 8**
-
-**6 — Thanksgiving** (4th Thursday in November, US):
-- Frequency: Yearly, Interval: 1, Anchor: 2020-01-01
-- Month: November
-- Day rule: Nth weekday → 4th → Thursday
-- End: No end
-- 2026: **November 26**
-
-**7 — Your team meeting** (every Monday):
-- Frequency: Weekly, Interval: 1, Anchor: any Monday
-- Weekdays: Monday
-- End: No end
-
-**8 — Medication reminder** (every 3 days):
-- Frequency: Daily, Interval: 3, Anchor: first intake date
-- End: No end (or after N occurrences if the course is finite)
-
-**9 — Quarterly review** (first Monday of every 3rd month):
-- Frequency: Monthly, Interval: 3, Anchor: 2026-01-01
-- Day rule: Nth weekday → 1st → Monday
-- End: No end
-- Next after 2026-04-06: **July 6, 2026**
-
-##### Available Entities
-
-###### Sensors
-- **Days Until Start** — Days until the next occurrence (0 on occurrence day, 1 = tomorrow, etc.)
-- **Days Since Last** — Days since the most recent past occurrence
-- **Event Date** — Timestamp of the next occurrence (ISO 8601)
-  - **Attributes**: `cp_freq`, `occurrence_count`
-- **Next Date** — Timestamp of the next *future* occurrence (never today, even when today is an occurrence)
-- **Last Date** — Timestamp of the most recent occurrence (including today)
-- **Occurrence Count** — How many times the pattern has fired since the anchor date (counting today)
-- **URL** *(optional)* — Created only when a URL is configured
-- **Memo** *(optional)* — Created only when a memo is configured
-
-###### Binary Sensors
-- **Is Today** — `true` when today is an occurrence day
-
-##### The Anchor Date
-
-The anchor date is important: it defines where counting starts. For Yearly and Monthly patterns it influences which day is selected; for Weekly it determines the phase (i.e. which weeks are "on" when using an interval > 1); for Daily it sets the starting point of the interval.
-
-**Tip:** For patterns like "every other Monday", set the anchor date to a Monday you want to be an occurrence — the pattern then fires on every second Monday counting from there.
-
-##### Occurrence Count vs. Days Until
-
-On an occurrence day:
-- `is_today` = `on`
-- `last_date` = today
-- `next_date` = tomorrow (or the next future occurrence)
-- `days_until` = days to the next *future* occurrence (not 0)
-- `occurrence_count` = total occurrences so far including today
-
-### Date Calculation Details
-
-#### Easter Algorithm
-Special Events uses the **Gauss Easter Algorithm** to calculate Easter dates without requiring lunar data or external dependencies. This algorithm:
-- Works for any year in the Gregorian calendar
-- Calculates Western (Catholic/Protestant) Easter
-- Handles leap years and calendar irregularities automatically
-- Provides the foundation for all Easter-dependent holidays
-
-#### Advent Calculation
-Advent Sundays are calculated by:
-1. Finding Christmas Eve (December 24th)
-2. Determining the day of the week
-3. Calculating backwards to find the 4th, 3rd, 2nd, and 1st Sundays before
-4. Special handling when Christmas Eve itself falls on a Sunday
-
-## WhenHub Calendar
-
-The WhenHub Calendar integrates your WhenHub events into Home Assistant's built-in calendar view. Instead of creating sensors and binary sensors, it creates a **calendar entity** that makes your events visible in HA's calendar dashboard — just like any other calendar integration (Google Calendar, iCloud, etc.).
-
-### Configuration
-
-When setting up a WhenHub Calendar, you configure:
-
-1. **Scope** — Which events should appear in this calendar:
-   - **All Events** — Every configured WhenHub event (Trips, Milestones, Anniversaries, Special Events)
-   - **Filter by Type** — Only show selected event types (e.g. Trips and Anniversaries only)
-   - **Select Specific Events** — Cherry-pick individual events by name
-
-The calendar name is suggested automatically based on your HA language setting ("WhenHub Calendar" / "WhenHub Kalender") and auto-incremented if a name is already taken. You can change the name in HA's built-in "Device created" dialog.
-
-### Multiple Calendars
-
-For most users, **a single WhenHub Calendar showing all events is all you need** — just set the scope to "All Events" and you're done.
-
-If you want more control, you can create additional WhenHub Calendars with different scopes. For example:
-- One calendar showing all events
-- One calendar showing only trips
-- One calendar showing only anniversaries
-
-Each calendar appears as a separate entry in the Home Assistant calendar view and the integrations UI. Multiple calendars are an optional advanced feature — there's no requirement to create more than one.
+| # | Event | Frequency, interval | Anchor date | Rule | Next date |
+|---|---|---|---|---|---|
+| 1 | Early May Bank Holiday (UK) | Yearly, 1 | 2020-01-01 | May → Nth weekday → 1st → Monday | May 3, 2027 |
+| 2 | Mother's Day (DE/AT/CH/US/...) | Yearly, 1 | 2020-01-01 | May → Nth weekday → 2nd → Sunday | May 9, 2027 |
+| 3 | Memorial Day (US) | Yearly, 1 | 2020-01-01 | May → Last weekday → Monday | May 31, 2027 |
+| 4 | Tag der Deutschen Einheit (DE) | Yearly, 1 | 2020-01-01 | October → Fixed day of month → 3 | October 3, 2027 |
+| 5 | Fars dag (Sweden) | Yearly, 1 | 2020-01-01 | November → Nth weekday → 2nd → Sunday | November 14, 2027 |
+| 6 | Thanksgiving (US) | Yearly, 1 | 2020-01-01 | November → Nth weekday → 4th → Thursday | November 25, 2027 |
+| 7 | Your team meeting | Weekly, 1 | Any Monday | Days of the week: Monday | Every Monday |
+| 8 | Medication reminder | Daily, 3 | First intake date | — | Every 3rd day. Use "After a number of occurrences" if the course is finite. |
+| 9 | Quarterly review | Monthly, 3 | 2026-01-01 | Nth weekday → 1st → Monday | January 4, 2027 (after January 5, April 6, July 6 and October 5, 2026) |
 
 ### Available Entities
 
-#### Calendar
-- **Calendar entity** — The calendar itself. Appears in HA's calendar dashboard and shows all scoped events.
-  - **State `on`**: An event is currently active today (trip is running, milestone/anniversary/special is today)
-  - **State `off`**: No active event today
+| Entity | Key | Description |
+|---|---|---|
+| Days until start | `days_until` | Days until the next *future* occurrence. Never 0, see below. |
+| Days since last | `days_since_last` | Days since the most recent occurrence. 0 on an occurrence day. |
+| Event date | `event_date` | Date of the next future occurrence (timestamp). Attributes below. |
+| Next date | `next_date` | Same as Event date. Never today, even when today is an occurrence. |
+| Last date | `last_date` | Date of the most recent occurrence (timestamp), today included |
+| Occurrence count | `occurrence_count` | How often the pattern has occurred since the anchor date, today included |
+| Is today | `is_today` | Binary sensor, on on an occurrence day |
+| Event image | `event_image` | Image entity, see [Image Management](#image-management) |
+| URL, Memo | `url`, `memo` | Only when the field is set |
+
+Attributes of **Event date**: `event_name`, `event_type` (`special`), `cp_freq` (the frequency), `occurrence_count` and `breakdown_years` … `breakdown_days` ([Countdown Breakdown Attributes](#countdown-breakdown-attributes)).
+
+### The Anchor Date
+
+The anchor date defines where counting starts. For Weekly patterns it sets the phase: with an interval above 1 it decides which weeks are "on". For Daily patterns it is the starting point of the interval. For Yearly and Monthly patterns with an interval above 1 it decides which years or months count.
+
+**Tip:** For "every other Monday", set the anchor date to a Monday that should be an occurrence. The pattern then fires on every second Monday from there.
+
+### Occurrence Count vs. Days Until
+
+On an occurrence day:
+- `is_today` is `on`
+- `last_date` is today
+- `next_date` is the next *future* occurrence
+- `days_until` counts the days to the next future occurrence (not 0)
+- `occurrence_count` includes today
+
+## WhenHub Calendar
+
+The WhenHub Calendar shows your WhenHub events in the Home Assistant calendar, like any other calendar integration. It creates a single calendar entity instead of sensors.
+
+![WhenHub events in the Home Assistant calendar](assets/calendar-view.png)
+
+### Configuration
+
+Choose **WhenHub Calendar** as the event type and set the **Scope**:
+
+- **All events** — every WhenHub event
+- **Filter by type** — only the event types you select (Trip, Milestone, Anniversary, Special Event). Custom Pattern and DST events count as Special Events.
+- **Select specific events** — pick individual events by name
+
+The suggested name follows your Home Assistant language ("WhenHub Calendar" or "WhenHub Kalender"). A number is appended if the name is taken. You can change the name in the dialog Home Assistant shows after setup.
+
+### Multiple Calendars
+
+For most users, one calendar with all events is enough.
+
+If you want more, add further WhenHub Calendars with different scopes, for example one for all events and one for trips only. Each calendar is a separate entry and a separate calendar in Home Assistant.
+
+### Available Entities
+
+| Entity | Description |
+|---|---|
+| Calendar entity, named like the calendar | `on` while one of its events is active today (a trip is running, its last day included, or a milestone, anniversary, special event or pattern occurs today), otherwise `off` |
 
 ### How Events Appear in the Calendar
 
-| WhenHub Type | In HA Calendar |
+All events are all-day events.
+
+| WhenHub type | In the calendar |
 |---|---|
-| Trip | Shown as a multi-day event spanning the full trip duration |
-| Milestone | Shown as a one-day event on the target date |
-| Anniversary | Shown annually — e.g., "Birthday Jon (16.)" for the 16th occurrence |
-| Special Event | Shown annually on the calculated holiday date |
-| Custom Pattern | All occurrences within the calendar's view range are shown as one-day events |
+| Trip | One event from the start date to the end date, both days included |
+| Milestone | One event on the target date |
+| Anniversary | Every year, with the number of years, for example "Birthday Jon (16.)" |
+| Special Event | Every year on the calculated date |
+| Custom Pattern | Every occurrence within the range the calendar shows |
 
 > **Events with a date from an entity:** The calendar shows the date the entity currently reports — the same date the sensors show — and follows it when the entity changes. While the source entity is unavailable or unknown, the event is left out of the calendar instead of being shown with an outdated date. It reappears as soon as the entity delivers a valid date again.
 
-### Options Flow
+### Changing the Calendar
 
-The calendar configuration can be changed at any time:
+Select **Configure** on the calendar entry to change the scope, the type filter or the event selection. The calendar reloads after saving. The device model on the integration page shows the current scope.
 
-1. Go to **Settings** → **Devices & Services** → **WhenHub**
-2. Click **Configure** on the desired calendar entry
-3. Adjust the scope, type filter, or event selection
+## Image Management
 
-After saving, the calendar reloads automatically and the description in the integrations UI updates to reflect the new configuration.
+Every event has an **Event image** entity. Without an image of your own, WhenHub generates a default image with the color of the event type:
 
-## Advanced Features
+| Event type | Default image |
+|---|---|
+| Trip | Blue background with a star |
+| Milestone | Red background with a flag |
+| Anniversary | Pink background with a heart |
+| Special Event (all categories) | Purple background with a star |
 
-### Image Management
+![Event image entity](assets/image-card.png)
 
-Every WhenHub event has an **Event Image** entity. When no image is configured, a default SVG icon is generated automatically.
+### Adding an Image
 
-#### Adding an Image
+The form has two fields. Use one or both:
 
-In the configuration form, two options are available — use one or both:
+1. **Upload image** — drag and drop a file or click to select it. The image is stored in the WhenHub entry, so there are no files to manage on the server. Supported formats: JPEG, PNG, WebP, GIF. Maximum file size: 5 MB.
+2. **Or enter image path** — a path to an image on your Home Assistant server. `/local/images/trip.jpg` points to `www/images/trip.jpg` in your configuration directory. An absolute file path also works. If the file is missing, the default image is shown.
 
-1. **Upload** — Drag & drop or click to select a file directly in the HA config flow. The image is stored inside the config entry — no files to manage on the server. Supported formats: JPEG, PNG, WebP, GIF. Maximum file size: 5 MB.
-2. **Path** — Enter a path to an image already on your HA server, e.g. `/local/images/trip.jpg` (files placed in the `www/` directory of your HA config).
+If you fill in both, the uploaded file wins.
 
-**Priority:** If both are provided, the upload takes precedence over the path.
+### Changing or Removing an Image
 
-#### Changing or Removing an Image
+Select **Configure** on the event, then:
 
-Go to **Settings → Devices & Services → WhenHub**, click **Configure** on the event, and:
+- Upload a new file to replace the current image.
+- Turn on **Remove current image** and save to go back to the default image. This option appears only when the event has an image.
+- If you upload nothing, the current uploaded image stays.
 
-- Upload a new file to replace the current image
-- Enable **Remove current image** and save — the image will be removed and replaced by the default icon
-- Leave both fields empty to keep the current image unchanged
+### Image Entity
 
-#### Image Entity
+You can use the image entity in dashboards, for example in a picture entity card.
 
-The `Event Image` entity appears in every event's device and can be used in dashboards, picture-entity cards, or automations.
-
-**State:** the ISO timestamp of the last image change (`image_last_updated`), as required
-for Home Assistant image entities. The timestamp is renewed whenever the event is
-reconfigured or Home Assistant restarts, which is what tells the frontend to reload the
-image instead of serving a cached one.
+**State:** the ISO timestamp of the last image change (`image_last_updated`), as Home Assistant requires for image entities. The timestamp is renewed whenever the event is changed or Home Assistant restarts. This tells the frontend to load the image again instead of showing a cached copy.
 
 **Attributes:**
 
 | Attribute | Description |
 |---|---|
-| `image_type` | `"user_defined"` (custom) or `"system_defined"` (default icon) |
-| `image_path` | File path for path-based images, `"base64_data"` for uploads, or `"default_svg"` |
+| `image_type` | `"user_defined"` (your image) or `"system_defined"` (default image) |
+| `image_path` | The path for path-based images, `"base64_data"` for uploads, or `"default_svg"` |
 
-### Countdown Breakdown Attributes
+## Countdown Breakdown Attributes
 
-The `event_date` sensor provides breakdown attributes for building localized countdown text:
-- `breakdown_years` - Years component (integer)
-- `breakdown_months` - Months component (integer)
-- `breakdown_weeks` - Weeks component (integer)
-- `breakdown_days` - Days component (integer)
+The **Event date** sensor of every event type splits the remaining time into parts. Use them in cards or templates to build countdown text in your own language.
 
-These values are calculated using approximations (365 days/year, 30 days/month) for consistent results. Use these attributes in Lovelace cards or templates to create formatted countdown text in your preferred language.
+| Attribute | Description |
+|---|---|
+| `breakdown_years` | Years (integer) |
+| `breakdown_months` | Months (integer) |
+| `breakdown_weeks` | Weeks (integer) |
+| `breakdown_days` | Days (integer) |
+
+The values use fixed approximations: 365 days per year and 30 days per month. On the day itself and after the date has passed, all four are 0.
+
+## Repairs Notifications
+
+WhenHub reports in **Settings** → **System** → **Repairs** when an event needs your attention.
+
+| Notification | When it appears | How it goes away |
+|---|---|---|
+| **WhenHub event expired** | The event is over and **Notify when expired** is on | Select **Fix** and remove the event, change the event to a future date, or turn the option off |
+| **Date source entity removed** | An entity used as a date source was deleted. The sensors of the event are unavailable. | The entity comes back, or you choose another entity or a fixed date, or you delete the event |
+| **Trip date order invalid** | A trip's end date from an entity is before its start date. The sensors of the trip are unavailable. | Automatically, once the end date is after the start date again |
+
+![Expiry notification in Repairs](assets/repairs-expired.png)
 
 ### Expiry Notifications
 
-WhenHub can notify you when an event's date has passed and the event is no longer relevant. This feature uses Home Assistant's built-in **Repairs** panel.
+WhenHub can tell you when an event is over, so you can remove it.
 
 **Supported event types:**
-- **Trip** — notifies when the end date has passed
-- **Milestone** — notifies when the target date has passed
-- **Custom Pattern** — notifies when the pattern has no more future occurrences (only available when an end condition is configured)
+- **Trip** — the day after the end date
+- **Milestone** — the day after the target date
+- **Custom Pattern** — when the pattern has no more future occurrences. Only with an end condition.
 
-**How to enable:**
-Enable **Notify when expired** in the event's configuration (or Options Flow). The toggle is off by default.
+**How to enable:** Turn on **Notify when expired**. For trips and milestones the option is in the setup form and under **Configure**. For Custom Patterns it is under **Configure** on the last step, and in `create_event` / `update_event`; it needs an end condition. It is off by default.
 
 **How it works:**
-1. WhenHub detects on every update cycle that the event has expired
-2. A fixable issue appears in **Settings → System → Repairs**
-3. Click **Fix** to open a confirmation dialog
-4. Confirm to permanently remove the event and all its entities
+1. Once the event is over, a notification appears in **Settings** → **System** → **Repairs**.
+2. Select **Fix** to open a confirmation dialog.
+3. Confirm with **Submit** to remove the event and all its entities for good.
 
-> **Before confirming:** Check if any dashboards, automations, or scripts reference this event's entities — they will stop working after removal. You can also dismiss the notification to keep the event unchanged.
+> **Before confirming:** Check if any dashboards, automations or scripts use the entities of this event — they will stop working after the removal. You can also ignore the notification and keep the event.
 
-**Auto-resolve:** If you update the event's dates (via Options Flow) so that it is no longer expired, the Repairs notification disappears automatically on the next update cycle.
-
-### Options Flow
-
-All event configurations can be edited after initial setup via the **Options Flow**:
-
-1. Go to **Settings** → **Devices & Services** → **WhenHub**
-2. Click **Configure** on the desired event
-3. Modify the settings for the respective event (Trip, Milestone, or Anniversary) and save
-
-**Note:** Converting between event types (e.g., Trip to Anniversary) is not possible.
-
-All sensors are automatically updated with the new data.
+**Auto-resolve:** If you change the event so that it lies in the future again, the notification disappears with the next update.
 
 ## Services
 
@@ -583,17 +576,17 @@ services cover what the configuration UI does:
 
 | Service | Purpose |
 |---|---|
-| `whenhub.create_event` | Create a Trip, Milestone, Anniversary, Special Event or DST event |
+| `whenhub.create_event` | Create a Trip, Milestone, Anniversary, Special Event, DST event or Custom Pattern |
 | `whenhub.update_event` | Change fields of an existing event |
 | `whenhub.delete_event` | Remove an event including its device and entities |
 
 The services are registered when the integration loads, so at least one WhenHub event or
 calendar has to exist before they show up in **Developer Tools → Actions**.
 
-**Custom Pattern events can only be created in the user interface.** Their twelve
-interdependent pattern fields need the guided configuration flow. `update_event` can
-still change the generic fields (name, image, URL, memo, expiry notification) of a Custom
-Pattern event, and `delete_event` works on it like on any other event.
+Custom Patterns are supported by all three services: `create_event` takes the pattern
+fields (`cp_*`, see [Custom Pattern fields](#custom-pattern-fields)), `update_event`
+changes them, and `delete_event` works on a Custom Pattern like on any other event.
+Calendars cannot be changed or removed with these services.
 
 ### `whenhub.create_event`
 
@@ -601,33 +594,34 @@ Pattern event, and `delete_event` works on it like on any other event.
 action: whenhub.create_event
 data:
   event_type: trip
-  name: Denmark 2026
+  name: Business Trip
   start_date: "2026-07-12"
   end_date: "2026-07-26"
-  image_path: /local/whenhub/denmark.jpg
-  memo: Ferry at 9 am
+  image_path: /local/whenhub/business-trip.jpg
+  memo: Check-in at 9 am
   notify_on_expiry: true
 response_variable: created
 ```
 
 | Parameter | Required | Description |
 |---|---|---|
-| `event_type` | yes | `trip`, `milestone`, `anniversary`, `special` or `dst` |
+| `event_type` | yes | `trip`, `milestone`, `anniversary`, `special`, `dst` or `custom_pattern` |
 | `name` | yes | Becomes the entry title and the device name |
 | `auto_rename` | no (`false`) | Append a number instead of failing when the name is taken |
 | `start_date`, `end_date` | Trip | ISO dates, `YYYY-MM-DD`. The end date must be after the start date |
-| `target_date` | Milestone, Anniversary | ISO date. For an anniversary this is the original date, e.g. the year of birth |
-| `start_date_entity`, `end_date_entity`, `target_date_entity` | no | Take the date from an entity instead. Needs device class `date` or `timestamp`; replaces the fixed date of the same field |
-| `special_type` | Special | Holiday key, e.g. `easter`, `christmas_eve`, `new_year`. The category is derived from it |
+| `target_date` | Milestone, Anniversary | ISO date. For an anniversary this is the original date, e.g. the date of birth |
+| `start_date_entity`, `end_date_entity`, `target_date_entity` | no | Take the date from an entity instead of the matching date field. Needs device class `date` or `timestamp`. Passing both the date and the entity for the same field is an error |
+| `special_type` | Special | Holiday key, e.g. `easter`, `christmas_eve`, `new_year` — see [Available Special Events](#available-special-events). The category is derived from it |
 | `dst_region` | DST | `eu`, `usa`, `australia` or `new_zealand` |
 | `dst_type` | no (`next_change`) | `next_change`, `next_summer` or `next_winter` |
-| `image_path` | no | Path or URL of an image. Uploading a file is only possible in the UI |
+| `cp_*` | Custom Pattern | The pattern fields, see [Custom Pattern fields](#custom-pattern-fields) |
+| `image_path` | no | Path of an image, e.g. `/local/whenhub/business-trip.jpg`. Uploading a file is only possible in the UI |
 | `url` | no | Creates the URL sensor |
 | `memo` | no | Markdown text, creates the memo sensor |
-| `notify_on_expiry` | no (`false`) | `true` only for `trip` and `milestone` — other types cannot expire; `false` is accepted everywhere |
+| `notify_on_expiry` | no (`false`) | `true` only for `trip`, `milestone` and a `custom_pattern` with an end condition — other events cannot expire; `false` is accepted everywhere |
 
 A name that already exists is rejected. This protects against a faulty automation that
-fires every night and would otherwise pile up "Denmark 2026 2", "Denmark 2026 3" and so
+fires every night and would otherwise pile up "Business Trip 2", "Business Trip 3" and so
 on. Pass `auto_rename: true` when you do want the numbering, for example when creating a
 list of events in a loop.
 
@@ -636,7 +630,7 @@ Response:
 ```yaml
 device_id: 1a2b3c4d5e6f7890abcdef1234567890
 entry_id: 01M177T7QDGBASRJX2GNYZGJP4
-name: Denmark 2026
+name: Business Trip
 event_type: trip
 ```
 
@@ -651,19 +645,20 @@ action: whenhub.update_event
 data:
   device_id: 1a2b3c4d5e6f7890abcdef1234567890
   end_date: "2026-08-02"
-  memo: Ferry moved to 11 am
+  memo: Check-in moved to 11 am
 response_variable: result
 ```
 
 | Parameter | Required | Description |
 |---|---|---|
 | `device_id` | yes | The event to change. Every WhenHub event is a device |
-| `name` | no | Rename the event. Entity IDs stay as they are — that is Home Assistant behaviour |
+| `name` | no | Rename the event. A name that is already taken is rejected. Entity IDs stay as they are — that is Home Assistant behaviour |
 | `start_date`, `end_date`, `target_date` | no | Set a fixed date |
 | `start_date_entity`, `end_date_entity`, `target_date_entity` | no | Switch the field to an entity source |
 | `replace_date_source` | no (`false`) | Allow a fixed date to overwrite an active entity source |
-| `special_type`, `dst_region`, `dst_type` | no | Only on the matching event type |
-| `image_path`, `url`, `memo` | no | An empty string clears the field and removes the URL or memo sensor |
+| `special_type`, `dst_region`, `dst_type` | no | Only on the matching event type. A new `special_type` may come from another holiday category |
+| `cp_*` | no | Change the pattern of a Custom Pattern event, see [Custom Pattern fields](#custom-pattern-fields) |
+| `image_path`, `url`, `memo` | no | An empty string clears the field and removes the URL or memo sensor. An uploaded image takes precedence over `image_path` and cannot be removed with the service |
 | `notify_on_expiry` | no | `true` only for trips, milestones, and Custom Patterns that have an end condition; `false` is accepted everywhere |
 
 Only the fields you pass are changed; everything else stays untouched. The event type
@@ -690,14 +685,14 @@ Response:
 
 ```yaml
 device_id: 1a2b3c4d5e6f7890abcdef1234567890
-name: Denmark 2026
+name: Business Trip
 changed:
   end_date:
     old: "2026-07-26"
     new: "2026-08-02"
   memo:
-    old: Ferry at 9 am
-    new: Ferry moved to 11 am
+    old: Check-in at 9 am
+    new: Check-in moved to 11 am
 ```
 
 `changed` lists only the fields whose value actually differs. A call that sets everything
@@ -733,36 +728,116 @@ response_variable: removed
 |---|---|---|
 | `device_id` | yes | The event to remove |
 
-Any open notification for that event in **Settings → System → Repairs** is removed with
-it — both an expiry notification and a warning about a deleted date source entity.
+Any open [Repairs notification](#repairs-notifications) for that event is removed with it.
 
 Response:
 
 ```yaml
 device_id: 1a2b3c4d5e6f7890abcdef1234567890
 entry_id: 01M177T7QDGBASRJX2GNYZGJP4
-name: Denmark 2026
+name: Business Trip
 event_type: trip
 removed_entities:
-  - binary_sensor.denmark_2026_trip_active_today
-  - binary_sensor.denmark_2026_trip_ends_today
-  - binary_sensor.denmark_2026_trip_starts_today
-  - image.denmark_2026_event_image
-  - sensor.denmark_2026_days_until
-  - sensor.denmark_2026_days_until_end
-  - sensor.denmark_2026_event_date
-  - sensor.denmark_2026_trip_left_days
-  - sensor.denmark_2026_trip_left_percent
+  - binary_sensor.business_trip_trip_active_today
+  - binary_sensor.business_trip_trip_ends_today
+  - binary_sensor.business_trip_trip_starts_today
+  - image.business_trip_event_image
+  - sensor.business_trip_days_until
+  - sensor.business_trip_days_until_end
+  - sensor.business_trip_event_date
+  - sensor.business_trip_memo
+  - sensor.business_trip_trip_left_days
+  - sensor.business_trip_trip_left_percent
 ```
 
+`event_type` uses the same values as `create_event`.
 `removed_entities` is read before the event is removed, so the list is complete — useful
 for reporting back what disappeared.
 
-### Responses
+### Custom Pattern fields
+
+A Custom Pattern is described by up to twelve fields. Which ones you need depends on the
+frequency and, for yearly and monthly patterns, on the day rule — the same choices the
+guided setup asks for step by step.
+
+| Parameter | Needed for | Values |
+|---|---|---|
+| `cp_freq` | always | `yearly`, `monthly`, `weekly` or `daily` |
+| `cp_dtstart` | always | Anchor date `YYYY-MM-DD` — the first possible date, occurrences are counted from here |
+| `cp_interval` | optional (`1`) | Repeat every N periods, e.g. `2` for every other week |
+| `cp_bymonth` | yearly | Month `1`–`12` |
+| `cp_day_rule` | yearly, monthly | `nth_weekday` (e.g. 4th Thursday), `last_weekday` (e.g. last Friday) or `fixed_day` (e.g. the 15th) |
+| `cp_byday_pos` | `nth_weekday` | `1`–`4` |
+| `cp_byday_weekday` | `nth_weekday`, `last_weekday` | `mon` … `sun`, `monday` … `sunday`, or `0` (Monday) … `6` (Sunday) |
+| `cp_bymonthday` | `fixed_day` | Day of the month `1`–`31` |
+| `cp_byday_list` | weekly | One or more weekdays as a list (`[mon, wed]`) or comma-separated (`mon, wed`) |
+| `cp_end_type` | optional (`none`) | `none` (repeats forever), `until` or `count` |
+| `cp_until` | `cp_end_type: until` | Last possible date `YYYY-MM-DD`, not before `cp_dtstart` |
+| `cp_count` | `cp_end_type: count` | Total number of occurrences, at least `1` |
+
+Fields that do not fit the pattern are rejected rather than ignored — a `cp_bymonth` on a
+weekly pattern is an error, and so is a pattern that would never occur. The error message
+names the field and what is wrong with it.
+
+Thanksgiving, the 4th Thursday of November:
+
+```yaml
+action: whenhub.create_event
+data:
+  event_type: custom_pattern
+  name: Thanksgiving
+  cp_freq: yearly
+  cp_dtstart: "2024-11-28"
+  cp_bymonth: 11
+  cp_day_rule: nth_weekday
+  cp_byday_pos: 4
+  cp_byday_weekday: thu
+```
+
+Training every other Monday and Wednesday until the summer break, with a Repairs
+notification when it is over:
+
+```yaml
+action: whenhub.create_event
+data:
+  event_type: custom_pattern
+  name: Training
+  cp_freq: weekly
+  cp_interval: 2
+  cp_dtstart: "2026-01-05"
+  cp_byday_list: [mon, wed]
+  cp_end_type: until
+  cp_until: "2026-07-24"
+  notify_on_expiry: true
+```
+
+**Changing a pattern.** `update_event` takes only the fields you want to change; the rest
+of the stored pattern stays as it is. When you switch the frequency, the day rule or the
+end condition, the fields that belonged to the old choice are dropped, so pass the fields
+the new choice needs in the same call:
+
+```yaml
+action: whenhub.update_event
+data:
+  device_id: 1a2b3c4d5e6f7890abcdef1234567890
+  cp_freq: weekly
+  cp_byday_list: [mon, wed]
+```
+
+Here month, day rule, occurrence and weekday of the former yearly pattern disappear from
+the event and show up in `changed` with `new: null`. Setting `cp_end_type: none` also
+switches an expiry notification off, as a pattern without an end can never expire.
+
+### Responses and Errors
 
 All three services use `SupportsResponse.OPTIONAL`. Add `response_variable` to work with
 the result; leave it out and the service simply runs, which is what you want behind a
 dashboard button or in a script that does not care about the details.
+
+A call that cannot be carried out fails with an error message and changes nothing. This
+happens, for example, when the device is not a WhenHub event, a required field is
+missing, a date is not in the format `YYYY-MM-DD`, a field does not fit the event type,
+or the date source entity does not exist or has the wrong device class.
 
 ### Example: notification with a delete button
 
@@ -774,16 +849,16 @@ automation:
   - alias: "WhenHub: offer to remove the finished trip"
     triggers:
       - trigger: numeric_state
-        entity_id: sensor.denmark_2026_days_until_end
+        entity_id: sensor.business_trip_days_until_end
         below: 0
     actions:
       - action: notify.mobile_app_pixel
         data:
-          title: Denmark 2026 is over
+          title: Business Trip is over
           message: Remove the event and all its entities?
           data:
             actions:
-              - action: WHENHUB_DELETE_DENMARK
+              - action: WHENHUB_DELETE_BUSINESS_TRIP
                 title: Delete
               - action: WHENHUB_KEEP
                 title: Keep
@@ -793,7 +868,7 @@ automation:
       - trigger: event
         event_type: mobile_app_notification_action
         event_data:
-          action: WHENHUB_DELETE_DENMARK
+          action: WHENHUB_DELETE_BUSINESS_TRIP
     actions:
       - action: whenhub.delete_event
         data:
@@ -819,15 +894,17 @@ event after a confirmation. See [Expiry Notifications](#expiry-notifications).
 
 | Property | Value |
 |----------|-------|
-| Updates | At local midnight (Home Assistant time zone), plus hourly |
+| Minimum Home Assistant version | 2024.12 |
+| Updates | At local midnight (Home Assistant time zone) and every hour; immediately when a date source entity changes |
 | IoT Class | `calculated` |
+| Integration type | `device` — every event and every calendar is a device |
 | Platforms | Sensor, Binary Sensor, Image, Calendar |
 | Config Flow | Full UI configuration |
 | Services | `create_event`, `update_event`, `delete_event` |
 
 ## Localization
 
-The integration supports multiple languages through Home Assistant's translation system. All sensor names, configuration labels, and event names are translated.
+The configuration dialogs, entity names, Repairs notifications and service descriptions are translated. Suggested holiday names follow your Home Assistant language.
 
 **Currently supported languages:**
 
@@ -842,11 +919,11 @@ The integration supports multiple languages through Home Assistant's translation
 
 ## Contributing
 
-This project is open source and contributions are warmly welcomed! Issues for bugs or feature requests are just as appreciated as pull requests for code improvements.
+Contributions are welcome. Open an issue for a bug or a feature request, or send a pull request.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
 
 ## Acknowledgments
 
@@ -854,4 +931,4 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ---
 
-⭐ **Like WhenHub?** Instead of buying me a coffee, give the project a star on GitHub!
+**Like WhenHub?** Instead of buying me a coffee, give the project a star on GitHub.
