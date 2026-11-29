@@ -18,8 +18,10 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from freezegun import freeze_time
+from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.whenhub.const import DOMAIN
@@ -334,15 +336,20 @@ class TestCalendarSetup:
     async def test_calendar_entry_unloads_cleanly(
         self, hass: HomeAssistant, calendar_entry_all
     ):
-        """Unloading calendar entry removes calendar.whenhub."""
+        """Unloading the calendar entry takes the entity offline.
+
+        The registry entry is kept (#36), so Home Assistant leaves the entity
+        as unavailable instead of dropping it.
+        """
         calendar_entry_all.add_to_hass(hass)
         assert await hass.config_entries.async_setup(calendar_entry_all.entry_id)
         await hass.async_block_till_done()
-        assert hass.states.get(CALENDAR_ENTITY_ID) is not None
+        assert hass.states.get(CALENDAR_ENTITY_ID).state != STATE_UNAVAILABLE
 
         assert await hass.config_entries.async_unload(calendar_entry_all.entry_id)
         await hass.async_block_till_done()
-        assert hass.states.get(CALENDAR_ENTITY_ID) is None
+        assert hass.states.get(CALENDAR_ENTITY_ID).state == STATE_UNAVAILABLE
+        assert er.async_get(hass).async_get(CALENDAR_ENTITY_ID) is not None
 
 
 # =============================================================================
@@ -2043,7 +2050,7 @@ def _date_source(hass: HomeAssistant, object_id: str, value: str) -> str:
 
 def _coordinator(hass: HomeAssistant, entry):
     """Return the coordinator of a loaded event entry."""
-    return hass.data[DOMAIN][entry.entry_id]["coordinator"]
+    return entry.runtime_data
 
 
 def _event_date(event, key: str = "start") -> date:

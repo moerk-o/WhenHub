@@ -30,6 +30,9 @@ class WhenHubRepairsFlow(RepairsFlow):
 
     Presents a confirmation step with a warning about dashboards/automations,
     then removes the config entry on confirmation.
+
+    The steps return FlowResult: RepairsFlowResult only exists from Home
+    Assistant 2026.9 on, FlowResult is valid in every supported version.
     """
 
     def __init__(

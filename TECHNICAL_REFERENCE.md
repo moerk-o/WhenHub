@@ -1,6 +1,6 @@
 # Technical Reference: Home Assistant Integration `whenhub`
 
-**Version:** 3.5.0
+**Version:** 3.6.0
 **Date:** November 2026
 **Target Platform:** Home Assistant Custom Integration
 **Development Language:** English (code, comments, variables)
@@ -438,8 +438,8 @@ Each event includes an image entity that displays either a custom image or a def
 | Special Event | Star | Purple |
 
 **Image sources:**
-1. **Uploaded file**: Stored as base64 in config entry data — no files on the server. Supported formats: JPEG, PNG, WebP, GIF. Maximum file size: 5 MB. Validation is done server-side in `_process_image_upload()`.
-2. **Custom path**: `/local/images/my-event.jpg` (files placed in the `www/` directory of the HA config)
+1. **Uploaded file**: Stored as base64 in config entry data — no files on the server. Supported formats: JPEG, PNG, WebP, GIF. Maximum file size: 5 MB. Validation is done server-side in `_process_image_upload()`, which the flows run as an executor job (`_async_process_image_upload()` / `_async_apply_image_changes()`) because it reads the uploaded file.
+2. **Custom path**: `/local/images/my-event.jpg` (files placed in the `www/` directory of the HA config) or an absolute path. `async_image()` reads the file in the executor (`_load_image_from_path()`), never in the event loop.
 3. **Default SVG**: Auto-generated icon based on event type
 
 **Attributes:**
@@ -492,14 +492,14 @@ The calendar iterates all loaded Event-type config entries whose `entry_id` matc
 **Dates come from the coordinator, not from the config entry (#27).**
 
 For Trip, Milestone and Anniversary the calendar reads the resolved dates out of
-`hass.data[DOMAIN][entry_id]["coordinator"].data` — the same values the sensors show. Reading
+`entry.runtime_data.data` (the entry's coordinator) — the same values the sensors show. Reading
 `entry.data[CONF_START_DATE]` and friends directly would show the placeholder date that entries
 with an entity date source keep in those keys (see 6.5), and would raise `KeyError` for an entry
 that has no placeholder at all. Special Event and Custom Pattern derive their dates from the
 rule/pattern and do not use coordinator data.
 
 **Behavior when a date cannot be resolved:** `_resolved_data()` returns `None` when the entry has
-no coordinator, or when `coordinator.last_update_success` is `False` — which is the case while a
+no coordinator in `runtime_data`, or when `coordinator.last_update_success` is `False` — which is the case while a
 date source entity is `unavailable`, `unknown` or unparseable. The calendar then **skips that event
 entirely**: it appears in neither `async_get_events()` nor the `on`/`off` state, and no stale or
 placeholder date is shown. This matches the sensors, which go `unavailable` in the same situation.
@@ -694,14 +694,19 @@ All three services use `SupportsResponse.OPTIONAL` (see the ADR in 5.6).
 (`identifiers={(DOMAIN, entry.entry_id)}`, see 6.7), so the UI shows a device picker and
 an automation can reach the event from any of its entities.
 
-`_resolve_entry()` walks `device.config_entries`, takes the first entry belonging to
-`whenhub` and rejects three cases with a `ServiceValidationError`:
+`_resolve_entry()` reads the entry ID from the device identifier `(whenhub, entry_id)` and
+rejects three cases with a `ServiceValidationError`:
 
 | Situation | translation_key |
 |---|---|
 | No device with that ID | `device_not_found` |
 | Device belongs to another integration | `device_not_whenhub` |
 | Device is a WhenHub Calendar entry | `calendar_not_supported` |
+
+The identifier is used instead of `DeviceEntry.config_entries` or
+`DeviceEntry.primary_config_entry`: Home Assistant 2026.11 reports both as deprecated (they
+stop working in 2027.10), and their successor `DeviceEntry.config_entry_id` only exists from
+2026.8 on, later than the supported minimum version.
 
 ### 5.3 Field validation
 
@@ -787,8 +792,8 @@ update listener registered in `async_setup_entry()`, which reloads as well —
 so one update costs exactly one reload.
 
 **Delete.** The entity list is read from the entity registry *before*
-`hass.config_entries.async_remove()`, because `async_unload_entry()` removes the
-entities from the registry — read afterwards, `removed_entities` would always be empty.
+`hass.config_entries.async_remove()`, because Home Assistant clears the entry's registry
+entries on removal — read afterwards, `removed_entities` would always be empty.
 Unloading deletes an open `expired_<entry_id>` Repairs issue; `async_remove_entry()`
 deletes every remaining issue of the entry (see 6.9).
 
@@ -954,6 +959,11 @@ All development is done in **English** – code, comments, commit messages, issu
 - **Type Hints:** Used throughout
 - **Docstrings:** Google-Style
 - **Linting:** Ruff (E, F, W rules)
+- **No blocking I/O in the event loop:** file reads run as executor jobs
+  (`hass.async_add_executor_job`: image path, uploaded images); translated texts come from
+  Home Assistant's translation cache (`async_get_translations`), not from reading the file
+- **`PARALLEL_UPDATES = 0`** in every platform module (`sensor`, `binary_sensor`, `image`,
+  `calendar`): no entity does I/O in an update, so nothing needs throttling
 - **Line Length:** 120 characters
 
 ### 6.2 HACS Distribution
@@ -961,7 +971,12 @@ All development is done in **English** – code, comments, commit messages, issu
 This integration is distributed via [HACS](https://hacs.xyz/). Requirements:
 
 - **Repository structure:** `custom_components/whenhub/` with valid `manifest.json`
-- **hacs.json:** Configuration file in repository root with `zip_release: true`
+- **hacs.json:** Configuration file in repository root with `zip_release: true` and the
+  minimum Home Assistant version `"homeassistant": "2024.12.0"`. That version is set by the
+  newest API the code uses: the options flow relies on the `OptionsFlow.config_entry`
+  property, which Home Assistant provides from 2024.12 on (marked in `config_flow.py`).
+  Everything else, including `entry.runtime_data`, the coordinator's `config_entry`
+  argument, `ConfigFlowResult` and `async_get_translations`, exists in 2024.11 already.
 - **GitHub Releases:** Versions distributed via GitHub releases with ZIP asset
 - **Validation:** `validate.yaml` workflow runs Hassfest and HACS validation on every push/PR
 
@@ -1023,6 +1038,39 @@ Sensors will always show correct values since calculations use `date.today()` at
 
 At each update cycle, the coordinator also calls `_check_expiry_repair(today)` to maintain the Repairs issue state.
 
+**Ownership:** The coordinator receives its config entry as the `config_entry` argument of
+`DataUpdateCoordinator.__init__` and is stored in `entry.runtime_data`. The entry type is
+`WhenHubConfigEntry = ConfigEntry[WhenHubCoordinator | None]` (`__init__.py`); calendar entries
+store `None`. The platforms read the coordinator from `entry.runtime_data` and the event
+configuration from `entry.data`.
+
+#### Per-entry state in `entry.runtime_data`
+
+**Decision:** Each config entry keeps its coordinator in `entry.runtime_data`.
+`hass.data[DOMAIN]` holds only integration-wide bookkeeping: the restore listeners
+(`_entity_restore_listeners`, 6.12) and the reload suppression (`_suppressed_update_reloads`,
+6.13).
+
+**Context:** Until November 2026 every entry stored `{"coordinator", "event_data"}` under
+`hass.data[DOMAIN][entry_id]`, calendar entries an empty dict. `async_unload_entry` popped it,
+and four options-flow steps overwrote it with the plain entry data right before the reload
+replaced it again.
+
+**Why this approach:** `runtime_data` is the storage Home Assistant provides for exactly this.
+It is typed, it lives and dies with the entry — Home Assistant drops it on unload — and the
+platforms get the coordinator from the entry they are set up for, without a lookup by ID.
+`event_data` was a copy of `entry.data` and is read from there now. Same pattern as SolsticeHub.
+
+**Alternatives considered:**
+- A small dataclass as `runtime_data` — rejected: the coordinator is the only per-entry state;
+  the dataclass would wrap one field.
+- Keep `hass.data[DOMAIN][entry_id]` — rejected: manual cleanup, untyped, and the redundant
+  options-flow writes showed how easily it drifts.
+
+**Consequences:** Code that reads another entry's coordinator (the calendar) must only do so
+for entries in `ConfigEntryState.LOADED`; `_resolved_data()` additionally tolerates a missing
+`runtime_data`.
+
 **Entity date source resolution:** When a date field is configured to use a HA entity, the coordinator calls `_resolve_date(entity_id, field_name)` instead of reading the static config value. This method:
 1. Reads `hass.states.get(entity_id)` — returns `None` if the entity doesn't exist
 2. Rejects states `"unavailable"` or `"unknown"` with `UpdateFailed`
@@ -1049,8 +1097,7 @@ is the single point that resolves these fields; every consumer reads `coordinato
 | Event (default) | `SENSOR`, `IMAGE`, `BINARY_SENSOR` | `WhenHubCoordinator` per entry |
 | `"calendar"` | `CALENDAR` | None of its own — reads the coordinators of the event entries in scope |
 
-A calendar entry stores `{}` under `hass.data[DOMAIN][entry_id]`; it has no coordinator and no
-update interval. It resolves its events on demand from `hass.config_entries` (which entries are in
+A calendar entry has `runtime_data = None`; it has no coordinator and no update interval. It resolves its events on demand from `hass.config_entries` (which entries are in
 scope) plus each event entry's coordinator data (their dates) — see 3.6.
 
 ### 6.7 Device Registration
@@ -1089,10 +1136,12 @@ The fix flow is triggered when the user clicks "Fix" on a WhenHub issue in the H
 
 #### Issue cleanup on unload vs. removal
 
-`async_unload_entry` runs on every reload and on every HA shutdown, so it may only clear
-issues that describe the *loaded* state. `entity_deleted_<entry_id>` is deliberately kept
-there so the warning survives a restart (#19) — the next `async_setup_entry` re-evaluates
-it against the entity registry.
+`async_unload_entry` runs on every reload (options flow, `whenhub.update_event`, restored
+date source entity) and before an entry is removed. Home Assistant does **not** unload
+config entries on shutdown. Because unload is mostly a reload, it may only clear issues that
+describe the *loaded* state. `entity_deleted_<entry_id>` is deliberately kept there so the
+warning survives a reload and a restart (#19) — the next `async_setup_entry` re-evaluates it
+against the entity registry.
 
 `async_remove_entry(hass, entry)` is the counterpart: Home Assistant calls it only when an
 entry is removed for good (deleted in the UI or via `whenhub.delete_event`), after
@@ -1196,6 +1245,41 @@ The issue is **not** deleted on entry unload so it persists across HA restarts. 
 
 See also the design decision "One reload per update_event" in 5.6.
 
+#### Registry entries survive reloads
+
+**Decision:** `async_unload_entry` does not touch the entity registry. Entities an edited
+event no longer has are removed in a targeted way: the sensor and binary sensor platforms
+call `remove_stale_entities(hass, entry, domain, entities)` (`__init__.py`) with every
+entity they create, and it removes the registry entries of that platform domain whose
+unique ID is not among them. Home Assistant removes all registry entries (and the device)
+itself when the entry is removed for good.
+
+**Context:** Until November 2026 `async_unload_entry` removed every registry entry of the
+entry. Since unload runs on every reload, each options flow and each `update_event` reset
+custom entity IDs, names, icons, areas and the disabled state (#36). From Home Assistant
+2025.8 on, the registry restores most of these settings when an entity is registered
+again, which hid the effect on newer versions; on older ones it was fully visible. The
+wipe had one wanted effect: the conditional URL and Memo sensors (FR11) disappeared when
+their field was cleared.
+
+**Why this approach:** Keeping registry entries across a reload is what Home Assistant and
+users expect. The list passed to `remove_stale_entities` is built from the created entity
+objects, not from the entities Home Assistant ends up adding, so a disabled entity — which
+Home Assistant does not add — is not mistaken for a stale one. If a platform setup fails,
+the cleanup is skipped and nothing is removed.
+
+**Alternatives considered:**
+- Remove only the URL / Memo registry entries by unique ID — rejected: the generic check
+  also covers future conditional entities and sensor types dropped in an update.
+- Compare against the entities of the running entity platforms — rejected: disabled
+  entities are missing there and would be removed.
+
+**Consequences:** Renaming an event (via `update_event` or the device settings) keeps the
+existing entity IDs; they are only derived from the event name when an entity is first
+registered. This is standard Home Assistant behaviour and is what the services
+documentation in the README states. The image entity is not checked: there is always
+exactly one per event.
+
 ### 6.14 Testing
 
 The tests use `pytest-homeassistant`, the official test package published from the Home Assistant core repository. Its version is the Home Assistant version it tests against (`requirements-test.txt`, currently 2026.11.2), so both are upgraded together; it needs Python 3.14. It brings pytest, pytest-asyncio and freezegun along, so they are not pinned individually. It replaced the community package `pytest-homeassistant-custom-component`, which stopped at Home Assistant 2026.10.4.
@@ -1297,6 +1381,7 @@ gh release create vX.Y.Z --title "vX.Y.Z" --notes-file RELEASENOTES.md
 | 3.3.1 | 2026-08 | 3.5 documents the image entity state, `image_last_updated` and `content_type` after the ImageEntity contract fix (#23) |
 | 3.4.0 | 2026-08 | 3.6 documents that the calendar reads the resolved dates from the coordinators of the event entries in scope and skips events whose date cannot be resolved; 6.5 states that the placeholder date in the config entry must not be read; 6.6 corrected accordingly (#27) |
 | 3.5.0 | 2026-11 | New section 6.14 on the test stack (official `pytest-homeassistant` package, Python 3.14) with the design decision "Test integration loading: one source, no mirror"; 6.3 updated |
+| 3.6.0 | 2026-11 | 6.2: minimum Home Assistant version 2024.12 in `hacs.json`; 6.5: coordinator in `entry.runtime_data` with the ADR "Per-entry state in `entry.runtime_data`"; 6.13: ADR "Registry entries survive reloads" (#36); 6.9: unload does not run on shutdown; 6.1: executor usage and `PARALLEL_UPDATES`; 5.2: device resolved via its identifier; 3.5, 3.6, 5.5, 6.6 corrected accordingly |
 
 For detailed release notes with descriptions and issue links, see [`RELEASENOTES.md`](RELEASENOTES.md).
 

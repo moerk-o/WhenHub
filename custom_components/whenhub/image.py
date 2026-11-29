@@ -14,15 +14,15 @@ from typing import Any
 from homeassistant.components.image import ImageEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
+from . import WhenHubConfigEntry
 from .const import (
     CONF_EVENT_TYPE,
     CONF_IMAGE_MIME,
     CONF_IMAGE_PATH,
-    DOMAIN,
     EVENT_TYPE_ANNIVERSARY,
     EVENT_TYPE_MILESTONE,
     EVENT_TYPE_SPECIAL,
@@ -32,10 +32,13 @@ from .sensors.base import get_device_info
 
 _LOGGER = logging.getLogger(__name__)
 
+# The image entity serves configured data and never polls: nothing to throttle.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    config_entry: ConfigEntry,
+    config_entry: WhenHubConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up WhenHub image based on a config entry.
@@ -48,8 +51,7 @@ async def async_setup_entry(
         config_entry: Config entry for this WhenHub integration instance
         async_add_entities: Callback to add entities to Home Assistant
     """
-    data = hass.data[DOMAIN][config_entry.entry_id]
-    event_data: dict = data["event_data"]
+    event_data = dict(config_entry.data)
 
     # Always create one image entity per event
     image_entity = WhenHubImage(hass, config_entry, event_data)
@@ -169,7 +171,9 @@ class WhenHubImage(ImageEntity):
 
             # Priority 2: Try user-provided file path
             if self._image_path:
-                image_bytes = self._load_image_from_path(self._image_path)
+                image_bytes = await self.hass.async_add_executor_job(
+                    self._load_image_from_path, self._image_path
+                )
                 if image_bytes:
                     return image_bytes
 
@@ -186,6 +190,7 @@ class WhenHubImage(ImageEntity):
 
         Supports both Home Assistant /local/ paths (mapped to www directory)
         and absolute file system paths with appropriate security considerations.
+        Blocking file I/O: async_image runs it in the executor.
 
         Args:
             path: File path to load image from

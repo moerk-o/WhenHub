@@ -11,9 +11,10 @@ from typing import Any
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from . import WhenHubConfigEntry
 from .calculations import (
     anniversary_for_year,
     custom_pattern_occurrences,
@@ -40,17 +41,21 @@ from .const import (
     SPECIAL_EVENTS,
 )
 
+# The calendar computes its state from the coordinators of the event entries
+# without any I/O of its own, so there is nothing to throttle.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: WhenHubConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up WhenHub Calendar entity."""
     async_add_entities([WhenHubCalendar(hass, entry)])
 
 
-def _resolved_data(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any] | None:
+def _resolved_data(entry: WhenHubConfigEntry) -> dict[str, Any] | None:
     """Return the coordinator's resolved data for an event entry.
 
     The calendar must not read the fixed date keys of the config entry: when a
@@ -63,8 +68,9 @@ def _resolved_data(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any] | 
     unavailable. The caller then skips the event entirely rather than showing a
     stale or placeholder date.
     """
-    store = hass.data.get(DOMAIN, {}).get(entry.entry_id) or {}
-    coordinator = store.get("coordinator")
+    # Callers only pass loaded entries, which always carry runtime_data; the
+    # getattr guards against an entry caught between unload and setup.
+    coordinator = getattr(entry, "runtime_data", None)
     if coordinator is None or not coordinator.last_update_success:
         return None
     return coordinator.data
@@ -122,7 +128,7 @@ class WhenHubCalendar(CalendarEntity):
                 continue
             if not self._entry_in_scope(entry):
                 continue
-            resolved = _resolved_data(self._hass, entry)
+            resolved = _resolved_data(entry)
             if resolved is None:
                 continue
             current = _get_current_event(entry.data, today, entry.title, resolved)
@@ -148,7 +154,7 @@ class WhenHubCalendar(CalendarEntity):
                 continue
             if not self._entry_in_scope(entry):
                 continue
-            resolved = _resolved_data(hass, entry)
+            resolved = _resolved_data(entry)
             if resolved is None:
                 continue
             events.extend(

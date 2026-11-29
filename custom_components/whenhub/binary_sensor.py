@@ -10,15 +10,19 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.binary_sensor import (
+    DOMAIN as BINARY_SENSOR_DOMAIN,
+)
+from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from . import WhenHubConfigEntry, remove_stale_entities
 from .const import (
     ANNIVERSARY_BINARY_SENSOR_TYPES,
     BINARY_UNIQUE_ID_PATTERN,
@@ -27,7 +31,6 @@ from .const import (
     CONF_SPECIAL_CATEGORY,
     CUSTOM_PATTERN_BINARY_SENSOR_TYPES,
     DEFAULT_IMAGE,
-    DOMAIN,
     DST_BINARY_SENSOR_TYPES,
     EVENT_TYPE_ANNIVERSARY,
     EVENT_TYPE_MILESTONE,
@@ -76,10 +79,13 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
+# Entities only read coordinator data and never poll, so nothing to throttle.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    config_entry: ConfigEntry,
+    config_entry: WhenHubConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up WhenHub binary sensors based on a config entry.
@@ -92,9 +98,9 @@ async def async_setup_entry(
         config_entry: Config entry for this WhenHub integration instance
         async_add_entities: Callback to add entities to Home Assistant
     """
-    data = hass.data[DOMAIN][config_entry.entry_id]
-    coordinator: WhenHubCoordinator = data["coordinator"]
-    event_data: dict = data["event_data"]
+    coordinator = config_entry.runtime_data
+    assert coordinator is not None  # event entries always have a coordinator
+    event_data = dict(config_entry.data)
     event_type = event_data.get(CONF_EVENT_TYPE, EVENT_TYPE_TRIP)
 
     binary_sensors = []
@@ -145,6 +151,9 @@ async def async_setup_entry(
                             coordinator, config_entry, event_data, sensor_type
                         )
                     )
+
+        # Drops binary sensors a changed event configuration no longer has (#36)
+        remove_stale_entities(hass, config_entry, BINARY_SENSOR_DOMAIN, binary_sensors)
 
         if binary_sensors:
             _LOGGER.info(

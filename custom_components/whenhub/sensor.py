@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import logging
 
+from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from . import WhenHubConfigEntry, remove_stale_entities
 from .const import (
     ANNIVERSARY_SENSOR_TYPES,
     CONF_EVENT_TYPE,
@@ -20,7 +22,6 @@ from .const import (
     CONF_SPECIAL_CATEGORY,
     CONF_URL,
     CUSTOM_PATTERN_SENSOR_TYPES,
-    DOMAIN,
     EVENT_TYPE_ANNIVERSARY,
     EVENT_TYPE_MILESTONE,
     EVENT_TYPE_SPECIAL,
@@ -42,10 +43,13 @@ from .sensors.custom_pattern import CustomPatternSensor
 
 _LOGGER = logging.getLogger(__name__)
 
+# Entities only read coordinator data and never poll, so nothing to throttle.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    config_entry: ConfigEntry,
+    config_entry: WhenHubConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up WhenHub sensors based on a config entry.
@@ -59,9 +63,9 @@ async def async_setup_entry(
         config_entry: Config entry for this WhenHub integration instance
         async_add_entities: Callback to add entities to Home Assistant
     """
-    data = hass.data[DOMAIN][config_entry.entry_id]
-    coordinator: WhenHubCoordinator = data["coordinator"]
-    event_data: dict = data["event_data"]
+    coordinator = config_entry.runtime_data
+    assert coordinator is not None  # event entries always have a coordinator
+    event_data = dict(config_entry.data)
     event_type = event_data.get(CONF_EVENT_TYPE, EVENT_TYPE_TRIP)
 
     sensors = []
@@ -100,6 +104,9 @@ async def async_setup_entry(
             sensors.extend(_create_trip_sensors(coordinator, config_entry, event_data))
 
         sensors.extend(_create_url_memo_sensors(coordinator, config_entry, event_data))
+
+        # The URL and Memo sensors exist only while their field is set (#36)
+        remove_stale_entities(hass, config_entry, SENSOR_DOMAIN, sensors)
 
         _LOGGER.info("Created %d sensors for %s (%s)",
                     len(sensors), config_entry.title, event_type)
