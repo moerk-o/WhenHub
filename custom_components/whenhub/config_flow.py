@@ -1290,6 +1290,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return OptionsFlowHandler()
 
 
+# Needs Home Assistant 2024.12 (see hacs.json): OptionsFlow.config_entry
 class OptionsFlowHandler(config_entries.OptionsFlow):
     """Handle options flow for WhenHub.
 

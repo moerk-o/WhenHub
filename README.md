@@ -22,7 +22,7 @@ Events are set up in the user interface. For automations and scripts, three
 
 ## Installation
 
-Requires Home Assistant 2024.11 or newer.
+Requires Home Assistant 2024.12 or newer.
 
 ### Marketplace (Home Assistant 2026.11 and newer)
 

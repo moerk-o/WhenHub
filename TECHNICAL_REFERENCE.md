@@ -971,7 +971,12 @@ All development is done in **English** – code, comments, commit messages, issu
 This integration is distributed via [HACS](https://hacs.xyz/). Requirements:
 
 - **Repository structure:** `custom_components/whenhub/` with valid `manifest.json`
-- **hacs.json:** Configuration file in repository root with `zip_release: true`
+- **hacs.json:** Configuration file in repository root with `zip_release: true` and the
+  minimum Home Assistant version `"homeassistant": "2024.12.0"`. That version is set by the
+  newest API the code uses: the options flow relies on the `OptionsFlow.config_entry`
+  property, which Home Assistant provides from 2024.12 on (marked in `config_flow.py`).
+  Everything else, including `entry.runtime_data`, the coordinator's `config_entry`
+  argument, `ConfigFlowResult` and `async_get_translations`, exists in 2024.11 already.
 - **GitHub Releases:** Versions distributed via GitHub releases with ZIP asset
 - **Validation:** `validate.yaml` workflow runs Hassfest and HACS validation on every push/PR
 
@@ -1376,7 +1381,7 @@ gh release create vX.Y.Z --title "vX.Y.Z" --notes-file RELEASENOTES.md
 | 3.3.1 | 2026-08 | 3.5 documents the image entity state, `image_last_updated` and `content_type` after the ImageEntity contract fix (#23) |
 | 3.4.0 | 2026-08 | 3.6 documents that the calendar reads the resolved dates from the coordinators of the event entries in scope and skips events whose date cannot be resolved; 6.5 states that the placeholder date in the config entry must not be read; 6.6 corrected accordingly (#27) |
 | 3.5.0 | 2026-11 | New section 6.14 on the test stack (official `pytest-homeassistant` package, Python 3.14) with the design decision "Test integration loading: one source, no mirror"; 6.3 updated |
-| 3.6.0 | 2026-11 | 6.5: coordinator in `entry.runtime_data` with the ADR "Per-entry state in `entry.runtime_data`"; 6.13: ADR "Registry entries survive reloads" (#36); 6.9: unload does not run on shutdown; 6.1: executor usage and `PARALLEL_UPDATES`; 5.2: device resolved via its identifier; 3.5, 3.6, 5.5, 6.6 corrected accordingly |
+| 3.6.0 | 2026-11 | 6.2: minimum Home Assistant version 2024.12 in `hacs.json`; 6.5: coordinator in `entry.runtime_data` with the ADR "Per-entry state in `entry.runtime_data`"; 6.13: ADR "Registry entries survive reloads" (#36); 6.9: unload does not run on shutdown; 6.1: executor usage and `PARALLEL_UPDATES`; 5.2: device resolved via its identifier; 3.5, 3.6, 5.5, 6.6 corrected accordingly |
 
 For detailed release notes with descriptions and issue links, see [`RELEASENOTES.md`](RELEASENOTES.md).
 
