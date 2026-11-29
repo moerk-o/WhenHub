@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
+from datetime import datetime
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -17,7 +18,10 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import Entity
-from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.event import (
+    async_track_state_change_event,
+    async_track_time_change,
+)
 from homeassistant.helpers.issue_registry import (
     IssueSeverity,
     async_create_issue,
@@ -189,6 +193,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: WhenHubConfigEntry) -> b
         coordinator = WhenHubCoordinator(hass, entry, dict(entry.data))
         await coordinator.async_config_entry_first_refresh()
         entry.runtime_data = coordinator
+        _setup_midnight_refresh(entry, coordinator)
         _setup_entity_date_listeners(hass, entry, coordinator)
         _setup_entity_registry_listener(hass, entry)
         await hass.config_entries.async_forward_entry_setups(entry, EVENT_PLATFORMS)
@@ -395,6 +400,29 @@ def _check_entity_source_availability(hass: HomeAssistant, entry: ConfigEntry) -
         restore_listeners[entry.entry_id] = unsub
     else:
         async_delete_issue(hass, DOMAIN, f"entity_deleted_{entry.entry_id}")
+
+
+def _setup_midnight_refresh(
+    entry: ConfigEntry,
+    coordinator: WhenHubCoordinator,
+) -> None:
+    """Refresh the coordinator at 00:00:00 in the Home Assistant time zone.
+
+    All day-based values (day counters, is_today, trip progress, the expiry
+    Repairs issue) change at local midnight. Without this trigger they would
+    keep yesterday's values until the next hourly refresh (#37). The time
+    tracker follows the configured time zone, including DST changes. The
+    listener is removed when the entry unloads.
+    """
+
+    async def _handle_midnight(_now: datetime) -> None:
+        await coordinator.async_refresh()
+
+    entry.async_on_unload(
+        async_track_time_change(
+            coordinator.hass, _handle_midnight, hour=0, minute=0, second=0
+        )
+    )
 
 
 def _setup_entity_date_listeners(

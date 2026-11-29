@@ -820,7 +820,7 @@ event after a confirmation. See [Expiry Notifications](#expiry-notifications).
 | Property | Value |
 |----------|-------|
 | Minimum Home Assistant version | 2024.12 |
-| Updates | At local midnight and every hour; immediately when a date source entity changes |
+| Updates | At local midnight (Home Assistant time zone) and every hour; immediately when a date source entity changes |
 | IoT Class | `calculated` |
 | Integration type | `device` — every event and every calendar is a device |
 | Platforms | Sensor, Binary Sensor, Image, Calendar |
