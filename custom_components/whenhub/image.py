@@ -32,6 +32,9 @@ from .sensors.base import get_device_info
 
 _LOGGER = logging.getLogger(__name__)
 
+# The image entity serves configured data and never polls: nothing to throttle.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,

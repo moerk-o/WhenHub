@@ -41,6 +41,10 @@ from .const import (
     SPECIAL_EVENTS,
 )
 
+# The calendar computes its state from the coordinators of the event entries
+# without any I/O of its own, so there is nothing to throttle.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
