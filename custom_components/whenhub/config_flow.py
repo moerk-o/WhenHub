@@ -9,8 +9,8 @@ from typing import Any
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.components.file_upload import process_uploaded_file
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.selector import (
     BooleanSelector,
     DateSelector,
@@ -456,7 +456,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle the initial step - event type selection."""
         if user_input is None:
             return await self._show_event_type_form()
@@ -474,7 +474,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         elif self._event_type == EVENT_TYPE_SPECIAL:
             return await self.async_step_special_category()
 
-    async def async_step_import(self, import_data: dict[str, Any]) -> FlowResult:
+    async def async_step_import(self, import_data: dict[str, Any]) -> ConfigFlowResult:
         """Create an event entry programmatically (whenhub.create_event service).
 
         `import_data` carries the finished entry data plus the two control keys
@@ -506,7 +506,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_create_entry(title=name, data=data)
 
-    async def _show_event_type_form(self) -> FlowResult:
+    async def _show_event_type_form(self) -> ConfigFlowResult:
         """Show event type selection form."""
         event_type_options = list(EVENT_TYPES.keys()) + [ENTRY_TYPE_CALENDAR]
 
@@ -570,7 +570,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_calendar(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle calendar scope selection."""
         if user_input is None:
             return self.async_show_form(
@@ -601,7 +601,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_calendar_by_type(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle calendar type filter selection."""
         if user_input is None:
             return self.async_show_form(
@@ -627,7 +627,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_calendar_specific(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle specific event selection for calendar."""
         event_entries = [
             e for e in self.hass.config_entries.async_entries(DOMAIN)
@@ -658,7 +658,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_trip(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle trip configuration."""
         if user_input is None:
             return await self._show_trip_form()
@@ -707,7 +707,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_trip_start_entity(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Select the HA entity that provides the trip start date."""
         if user_input is None:
             return self.async_show_form(
@@ -727,7 +727,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_trip_end_entity(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Select the HA entity that provides the trip end date."""
         if user_input is None:
             return self.async_show_form(
@@ -745,7 +745,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
         errors: dict[str, str] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Show trip configuration form."""
         current = user_input or {}
         data_schema = vol.Schema({
@@ -778,7 +778,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_milestone(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle milestone configuration."""
         if user_input is None:
             return await self._show_milestone_form()
@@ -804,7 +804,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_milestone_entity(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Select the HA entity that provides the milestone date."""
         if user_input is None:
             return self.async_show_form(
@@ -824,7 +824,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
         errors: dict[str, str] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Show milestone configuration form."""
         current = user_input or {}
         data_schema = vol.Schema({
@@ -849,7 +849,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_anniversary(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle anniversary configuration."""
         if user_input is None:
             return await self._show_anniversary_form()
@@ -875,7 +875,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_anniversary_entity(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Select the HA entity that provides the anniversary start date."""
         if user_input is None:
             return self.async_show_form(
@@ -895,7 +895,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
         errors: dict[str, str] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Show anniversary configuration form."""
         current = user_input or {}
         data_schema = vol.Schema({
@@ -919,7 +919,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_special_category(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle special event category selection."""
         if user_input is None:
             return await self._show_special_category_form()
@@ -933,7 +933,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return await self.async_step_special_event()
 
-    async def _show_special_category_form(self) -> FlowResult:
+    async def _show_special_category_form(self) -> ConfigFlowResult:
         """Show special event category selection form."""
         category_options = list(SPECIAL_EVENT_CATEGORIES.keys())
 
@@ -953,7 +953,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_special_event(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle special event selection and configuration."""
         if user_input is None:
             return await self._show_special_event_form()
@@ -981,7 +981,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
         errors: dict[str, str] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Show special event selection and configuration form."""
         filtered_events = {
             key: info for key, info in SPECIAL_EVENTS.items()
@@ -1017,7 +1017,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_dst_event(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle DST event configuration."""
         if user_input is None:
             return await self._show_dst_event_form()
@@ -1041,7 +1041,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,
         errors: dict[str, str] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Show DST event configuration form."""
         region_options = list(DST_REGIONS.keys())
         dst_type_options = list(DST_EVENT_TYPES.keys())
@@ -1093,7 +1093,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_freq(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 1: frequency, anchor date, interval."""
         if user_input is None:
             return self.async_show_form(
@@ -1116,7 +1116,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_yearly(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 2a (yearly): which month + day rule."""
         if user_input is None:
             return self.async_show_form(
@@ -1129,7 +1129,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_monthly(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 2b (monthly): day rule."""
         if user_input is None:
             return self.async_show_form(
@@ -1139,7 +1139,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._cp_data[CONF_CP_DAY_RULE] = user_input[CONF_CP_DAY_RULE]
         return await self._cp_branch_day_rule(user_input[CONF_CP_DAY_RULE])
 
-    async def _cp_branch_day_rule(self, day_rule: str) -> FlowResult:
+    async def _cp_branch_day_rule(self, day_rule: str) -> ConfigFlowResult:
         """Route to the correct day-rule detail step."""
         if day_rule == "nth_weekday":
             return await self.async_step_cp_weekday_nth()
@@ -1149,7 +1149,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_weekday_nth(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 3a: Nth weekday — position + weekday."""
         if user_input is None:
             return self.async_show_form(
@@ -1162,7 +1162,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_weekday_last(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 3b: Last weekday of period."""
         if user_input is None:
             return self.async_show_form(
@@ -1174,7 +1174,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_fixed_day(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 3c: Fixed day of month."""
         if user_input is None:
             return self.async_show_form(
@@ -1186,7 +1186,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_weekly(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 2c (weekly): weekday selection."""
         if user_input is None:
             return self.async_show_form(
@@ -1200,7 +1200,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_end(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Final step: end condition (none / until / count)."""
         if user_input is None:
             return self.async_show_form(
@@ -1217,7 +1217,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_end_until(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """End detail: repeat until a specific date."""
         if user_input is None:
             return self.async_show_form(
@@ -1229,7 +1229,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_end_count(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """End detail: limited number of occurrences."""
         if user_input is None:
             return self.async_show_form(
@@ -1241,7 +1241,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_image(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Final step: optional image upload and/or path."""
         if user_input is None:
             return self.async_show_form(
@@ -1267,7 +1267,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._cp_data[CONF_MEMO] = user_input.get(CONF_MEMO, "")
         return self._cp_create_entry()
 
-    def _cp_create_entry(self) -> FlowResult:
+    def _cp_create_entry(self) -> ConfigFlowResult:
         """Assemble entry data and create the config entry."""
         data = {
             CONF_EVENT_TYPE: self._event_type,
@@ -1308,7 +1308,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Manage the options."""
         if self.config_entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_CALENDAR:
             return await self.async_step_calendar_options(user_input)
@@ -1331,14 +1331,14 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                 return await self.async_step_cp_freq(user_input)
             return await self.async_step_special_options(user_input)
 
-    def _finalize_options(self, new_data: dict) -> FlowResult:
+    def _finalize_options(self, new_data: dict) -> ConfigFlowResult:
         """Save updated config entry data and finish the options flow."""
         self.hass.config_entries.async_update_entry(self.config_entry, data=new_data)
         return self.async_create_entry(title="", data={})
 
     async def async_step_trip_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle trip options."""
         errors = {}
 
@@ -1410,7 +1410,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_trip_start_entity_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Select/update the entity that provides the trip start date."""
         if user_input is None:
             return self.async_show_form(
@@ -1428,7 +1428,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_trip_end_entity_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Select/update the entity that provides the trip end date."""
         if user_input is None:
             return self.async_show_form(
@@ -1442,7 +1442,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_milestone_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle milestone options."""
         errors = {}
         if user_input is not None:
@@ -1487,7 +1487,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_milestone_entity_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Select/update the entity that provides the milestone date."""
         if user_input is None:
             return self.async_show_form(
@@ -1503,7 +1503,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_anniversary_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle anniversary options."""
         errors = {}
         if user_input is not None:
@@ -1547,7 +1547,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_anniversary_entity_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Select/update the entity that provides the anniversary start date."""
         if user_input is None:
             return self.async_show_form(
@@ -1563,7 +1563,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_special_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle special event options."""
         errors = {}
         if user_input is not None:
@@ -1627,7 +1627,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_dst_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle DST event options."""
         errors = {}
         if user_input is not None:
@@ -1688,7 +1688,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_calendar_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle calendar scope change."""
         if user_input is None:
             current_scope = self.config_entry.data.get(CONF_CALENDAR_SCOPE, "all")
@@ -1720,7 +1720,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_calendar_by_type_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle calendar type filter change."""
         if user_input is None:
             current_types = self.config_entry.data.get(
@@ -1746,7 +1746,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_calendar_specific_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle specific event selection change."""
         event_entries = [
             e for e in self.hass.config_entries.async_entries(DOMAIN)
@@ -1775,7 +1775,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         )
         return self._save_calendar_options()
 
-    def _save_calendar_options(self) -> FlowResult:
+    def _save_calendar_options(self) -> ConfigFlowResult:
         """Save updated calendar configuration and close options flow."""
         new_data = dict(self.config_entry.data)
         new_data.update(self._calendar_data)
@@ -1791,7 +1791,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_freq(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 1: frequency, anchor date, interval."""
         if user_input is None:
             return self.async_show_form(
@@ -1813,7 +1813,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_yearly(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 2a (yearly): which month + day rule."""
         if user_input is None:
             return self.async_show_form(
@@ -1826,7 +1826,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_monthly(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 2b (monthly): day rule."""
         if user_input is None:
             return self.async_show_form(
@@ -1836,7 +1836,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         self._cp_data[CONF_CP_DAY_RULE] = user_input[CONF_CP_DAY_RULE]
         return await self._cp_branch_day_rule(user_input[CONF_CP_DAY_RULE])
 
-    async def _cp_branch_day_rule(self, day_rule: str) -> FlowResult:
+    async def _cp_branch_day_rule(self, day_rule: str) -> ConfigFlowResult:
         """Route to the correct day-rule detail step."""
         if day_rule == "nth_weekday":
             return await self.async_step_cp_weekday_nth()
@@ -1846,7 +1846,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_weekday_nth(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 3a: Nth weekday — position + weekday."""
         if user_input is None:
             return self.async_show_form(
@@ -1859,7 +1859,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_weekday_last(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 3b: Last weekday of period."""
         if user_input is None:
             return self.async_show_form(
@@ -1871,7 +1871,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_fixed_day(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 3c: Fixed day of month."""
         if user_input is None:
             return self.async_show_form(
@@ -1883,7 +1883,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_weekly(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 2c (weekly): weekday selection."""
         if user_input is None:
             return self.async_show_form(
@@ -1897,7 +1897,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_end(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Final step: end condition (none / until / count)."""
         if user_input is None:
             return self.async_show_form(
@@ -1914,7 +1914,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_end_until(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """End detail: repeat until a specific date."""
         if user_input is None:
             return self.async_show_form(
@@ -1926,7 +1926,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_end_count(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """End detail: limited number of occurrences."""
         if user_input is None:
             return self.async_show_form(
@@ -1938,7 +1938,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_image(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Final step: optional image upload and/or path."""
         current_data = self.config_entry.data
         merged = {**current_data, **self._cp_data}
@@ -1992,7 +1992,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             self._cp_data[CONF_NOTIFY_ON_EXPIRY] = False
         return self._cp_save_options()
 
-    def _cp_save_options(self) -> FlowResult:
+    def _cp_save_options(self) -> ConfigFlowResult:
         """Merge updated CP fields into the config entry and close options flow."""
         new_data = dict(self.config_entry.data)
         new_data.update(self._cp_data)
