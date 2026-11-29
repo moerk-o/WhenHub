@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import base64
 import logging
-from datetime import date
 from typing import Any
 
 import voluptuous as vol
@@ -29,6 +28,7 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.util import dt as dt_util
 
 from .const import (
     ATTR_AUTO_RENAME,
@@ -97,6 +97,15 @@ _IMAGE_MIME_MAP = {
 # Maximum allowed image file size (5 MB). Larger files would bloat the config
 # entry JSON.
 _MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
+
+
+def _local_today_iso() -> str:
+    """Return today's date in the Home Assistant time zone as YYYY-MM-DD.
+
+    Used as the pre-filled default of date fields, so a form opened shortly
+    after local midnight suggests the local date, not the process (UTC) date.
+    """
+    return dt_util.now().date().isoformat()
 
 
 def existing_event_names(
@@ -274,7 +283,7 @@ def _schema_cp_freq(current: dict) -> vol.Schema:
         ),
         vol.Required(
             CONF_CP_DTSTART,
-            default=current.get(CONF_CP_DTSTART, date.today().isoformat()),
+            default=current.get(CONF_CP_DTSTART, _local_today_iso()),
         ): DateSelector(),
         vol.Required(
             CONF_CP_INTERVAL, default=int(current.get(CONF_CP_INTERVAL, 1))
@@ -400,7 +409,7 @@ def _schema_cp_end_until(current: dict) -> vol.Schema:
     """Schema for step cp_end_until: repeat-until date."""
     return vol.Schema({
         vol.Required(
-            CONF_CP_UNTIL, default=current.get(CONF_CP_UNTIL, date.today().isoformat())
+            CONF_CP_UNTIL, default=current.get(CONF_CP_UNTIL, _local_today_iso())
         ): DateSelector(),
     })
 
@@ -751,7 +760,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         data_schema = vol.Schema({
             vol.Required(
                 CONF_START_DATE,
-                default=current.get(CONF_START_DATE, date.today().isoformat()),
+                default=current.get(CONF_START_DATE, _local_today_iso()),
             ): DateSelector(),
             vol.Optional(
                 CONF_START_DATE_USE_ENTITY,
@@ -759,7 +768,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             ): BooleanSelector(),
             vol.Required(
                 CONF_END_DATE,
-                default=current.get(CONF_END_DATE, date.today().isoformat()),
+                default=current.get(CONF_END_DATE, _local_today_iso()),
             ): DateSelector(),
             vol.Optional(
                 CONF_END_DATE_USE_ENTITY,
@@ -830,7 +839,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         data_schema = vol.Schema({
             vol.Required(
                 CONF_TARGET_DATE,
-                default=current.get(CONF_TARGET_DATE, date.today().isoformat()),
+                default=current.get(CONF_TARGET_DATE, _local_today_iso()),
             ): DateSelector(),
             vol.Optional(
                 CONF_EVENT_DATE_USE_ENTITY,
@@ -901,7 +910,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         data_schema = vol.Schema({
             vol.Required(
                 CONF_TARGET_DATE,
-                default=current.get(CONF_TARGET_DATE, date.today().isoformat()),
+                default=current.get(CONF_TARGET_DATE, _local_today_iso()),
             ): DateSelector(),
             vol.Optional(
                 CONF_EVENT_DATE_USE_ENTITY,
@@ -1384,7 +1393,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         data_schema = vol.Schema({
             vol.Required(
                 CONF_START_DATE,
-                default=current_data.get(CONF_START_DATE, date.today().isoformat()),
+                default=current_data.get(CONF_START_DATE, _local_today_iso()),
             ): DateSelector(),
             vol.Optional(
                 CONF_START_DATE_USE_ENTITY,
@@ -1392,7 +1401,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             ): BooleanSelector(),
             vol.Required(
                 CONF_END_DATE,
-                default=current_data.get(CONF_END_DATE, date.today().isoformat()),
+                default=current_data.get(CONF_END_DATE, _local_today_iso()),
             ): DateSelector(),
             vol.Optional(
                 CONF_END_DATE_USE_ENTITY,
@@ -1469,7 +1478,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         data_schema = vol.Schema({
             vol.Required(
                 CONF_TARGET_DATE,
-                default=current_data.get(CONF_TARGET_DATE, date.today().isoformat()),
+                default=current_data.get(CONF_TARGET_DATE, _local_today_iso()),
             ): DateSelector(),
             vol.Optional(
                 CONF_EVENT_DATE_USE_ENTITY,
@@ -1530,7 +1539,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         data_schema = vol.Schema({
             vol.Required(
                 CONF_TARGET_DATE,
-                default=current_data.get(CONF_TARGET_DATE, date.today().isoformat()),
+                default=current_data.get(CONF_TARGET_DATE, _local_today_iso()),
             ): DateSelector(),
             vol.Optional(
                 CONF_EVENT_DATE_USE_ENTITY,

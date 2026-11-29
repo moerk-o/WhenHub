@@ -73,8 +73,13 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
-# Update interval - once per hour is sufficient for date-based calculations
-# Sensors will still show correct values since calculations use date.today()
+# The day changes at local midnight, and async_setup_entry registers a refresh
+# for exactly that moment (async_track_time_change at 00:00:00 in the Home
+# Assistant time zone). Between refreshes the sensors keep the values of the
+# last run; nothing recomputes "today" on its own. The hourly interval is only
+# a safety net: it retries after a failed update (e.g. a date source entity
+# that was briefly unavailable) and catches a change of the configured time
+# zone, which the midnight listener does not follow until the next midnight.
 UPDATE_INTERVAL = timedelta(hours=1)
 
 
@@ -134,13 +139,17 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch and calculate all event data.
 
-        This method is called by the coordinator at the configured interval.
+        This method runs at local midnight, at the hourly interval and whenever
+        a date source entity changes.
         It calculates all values needed by sensors for this event type.
 
         Returns:
             Dictionary with all calculated values for the event
         """
-        today = date.today()
+        # "Today" is the date in the Home Assistant time zone, not the process
+        # time zone: a container running in UTC would otherwise switch days
+        # hours before or after local midnight (#37).
+        today = dt_util.now().date()
         data: dict[str, Any] = {
             "today": today.isoformat(),
             "event_type": self.event_type,

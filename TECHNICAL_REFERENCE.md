@@ -1,6 +1,6 @@
 # Technical Reference: Home Assistant Integration `whenhub`
 
-**Version:** 3.6.0
+**Version:** 3.7.0
 **Date:** November 2026
 **Target Platform:** Home Assistant Custom Integration
 **Development Language:** English (code, comments, variables)
@@ -478,6 +478,13 @@ Created only for Calendar-type config entries (`CONF_ENTRY_TYPE = "calendar"`).
 **State:**
 - `on`: At least one WhenHub event is active today
 - `off`: No active event today
+
+"Today" is the date in the Home Assistant time zone (`dt_util.now().date()`, see 6.8). The
+state is computed on demand in the `event` property, so the calendar has no data of its own to
+refresh. `CalendarEntity` schedules state writes only for the start and end of the *current*
+event, and the entity is otherwise polled every 60 seconds; to switch at the same moment as
+the sensors, `WhenHubCalendar` registers its own `async_track_time_change` listener at local
+00:00:00 that calls `async_write_ha_state()` (removed with `async_on_remove`).
 
 The calendar iterates all loaded Event-type config entries whose `entry_id` matches the configured scope. Event representation per type:
 
@@ -990,7 +997,7 @@ WhenHub/
 │       ├── calendar.py          # FR08: CalendarEntity (WhenHubCalendar)
 │       ├── config_flow.py       # ConfigFlow & OptionsFlow
 │       ├── const.py             # Constants, sensor types, event definitions
-│       ├── coordinator.py       # DataUpdateCoordinator (hourly)
+│       ├── coordinator.py       # DataUpdateCoordinator (local midnight + hourly)
 │       ├── calculations.py      # Pure calculation functions (no HA dependencies)
 │       ├── repairs.py           # FR13: Expiry fix flow (WhenHubRepairsFlow)
 │       ├── services.py          # FR15: create_event / update_event / delete_event
@@ -1032,11 +1039,30 @@ WhenHub/
 
 The integration uses Home Assistant's `DataUpdateCoordinator` for centralized data management.
 
-**Update interval:** Once per hour (`UPDATE_INTERVAL = timedelta(hours=1)`)
+**"Today":** `_async_update_data()` takes the current date from `dt_util.now().date()`, the
+date in the time zone configured in Home Assistant, and passes it to every calculation. The
+values the sensors show are those of the last update; nothing recomputes "today" in between.
 
-Sensors will always show correct values since calculations use `date.today()` at the time of the update call. An hourly interval is sufficient for date-based countdown data.
+**Refresh triggers:**
+- **Local midnight:** `async_setup_entry` registers
+  `async_track_time_change(hass, …, hour=0, minute=0, second=0)` (`_setup_midnight_refresh()`
+  in `__init__.py`), which calls `coordinator.async_refresh()` at 00:00:00 in the Home
+  Assistant time zone, DST included. All day counters, `is_today` binary sensors and the
+  expiry Repairs issue of an entry therefore change together at midnight. The listener is
+  registered after the first refresh succeeded and removed through `entry.async_on_unload`.
+- **Hourly interval** (`UPDATE_INTERVAL = timedelta(hours=1)`): kept as a safety net. It retries
+  an update that failed (e.g. a date source entity that was briefly unavailable) and catches a
+  change of the configured time zone, after which the already scheduled midnight trigger fires
+  once more at the old zone's midnight.
+- **Date source entities:** a state change of a configured source entity requests a refresh
+  (`_setup_entity_date_listeners()` in `__init__.py`; resolution is described below).
 
-At each update cycle, the coordinator also calls `_check_expiry_repair(today)` to maintain the Repairs issue state.
+Until #37 was fixed, "today" came from `date.today()` (the time zone of the Python process,
+often UTC in a container) and only the hourly interval refreshed the data. Countdowns were
+then off by one day for several hours a day when Home Assistant ran in another zone, and the
+day changed up to 59 minutes after local midnight.
+
+At each update the coordinator also calls `_check_expiry_repair(today)` to maintain the Repairs issue state.
 
 **Ownership:** The coordinator receives its config entry as the `config_entry` argument of
 `DataUpdateCoordinator.__init__` and is stored in `entry.runtime_data`. The entry type is
@@ -1115,9 +1141,26 @@ Each event creates a device that groups all its entities:
 
 All timestamp sensors use `device_class: timestamp` and store values in **UTC**. Home Assistant automatically converts these to the user's local timezone for display.
 
-The integration respects Home Assistant's configured timezone for:
-- Midnight/hourly update scheduling
-- DST region auto-detection
+The integration uses Home Assistant's configured time zone (`dt_util`), never the time zone
+of the Python process, for:
+- **"Today":** `dt_util.now().date()` in the coordinator (6.5), in the calendar entity's
+  `event` property (3.6) and as the pre-filled default of date fields in the config/options
+  flow and the services
+- **Midnight refresh:** `async_track_time_change(hour=0, minute=0, second=0)` fires at local
+  00:00:00 for the coordinators and the calendar entity
+- **Date source entities:** a `timestamp` state is converted with `dt_util.as_local()` before
+  its date is taken
+- **Calendar dates:** dates are turned into datetimes at local midnight with
+  `dt_util.start_of_local_day()`
+- **DST region auto-detection**
+
+`date.today()` must not be used in `custom_components/`; `calculations.py` takes explicit dates
+and has no notion of "today" of its own.
+
+**Tests:** the `hass` fixture of `pytest-homeassistant` configures US/Pacific. A test that
+checks a day boundary sets the zone itself (`await hass.config.async_set_time_zone(...)`) and
+freezes a UTC instant; `tests/test_local_midnight.py` covers zones east and west of UTC and
+the midnight trigger with `async_fire_time_changed`.
 
 ### 6.9 Repairs Integration
 
@@ -1382,6 +1425,7 @@ gh release create vX.Y.Z --title "vX.Y.Z" --notes-file RELEASENOTES.md
 | 3.4.0 | 2026-08 | 3.6 documents that the calendar reads the resolved dates from the coordinators of the event entries in scope and skips events whose date cannot be resolved; 6.5 states that the placeholder date in the config entry must not be read; 6.6 corrected accordingly (#27) |
 | 3.5.0 | 2026-11 | New section 6.14 on the test stack (official `pytest-homeassistant` package, Python 3.14) with the design decision "Test integration loading: one source, no mirror"; 6.3 updated |
 | 3.6.0 | 2026-11 | 6.2: minimum Home Assistant version 2024.12 in `hacs.json`; 6.5: coordinator in `entry.runtime_data` with the ADR "Per-entry state in `entry.runtime_data`"; 6.13: ADR "Registry entries survive reloads" (#36); 6.9: unload does not run on shutdown; 6.1: executor usage and `PARALLEL_UPDATES`; 5.2: device resolved via its identifier; 3.5, 3.6, 5.5, 6.6 corrected accordingly |
+| 3.7.0 | 2026-11 | 6.5: "today" from the Home Assistant time zone, refresh at local midnight plus the hourly safety net; 6.8 rewritten (local-time date source, midnight trigger, test time zone); 3.6: calendar midnight listener; 6.3 updated (#37) |
 
 For detailed release notes with descriptions and issue links, see [`RELEASENOTES.md`](RELEASENOTES.md).
 

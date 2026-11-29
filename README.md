@@ -819,7 +819,7 @@ event after a confirmation. See [Expiry Notifications](#expiry-notifications).
 
 | Property | Value |
 |----------|-------|
-| Update Interval | Once per hour |
+| Updates | At local midnight (Home Assistant time zone), plus hourly |
 | IoT Class | `calculated` |
 | Platforms | Sensor, Binary Sensor, Image, Calendar |
 | Config Flow | Full UI configuration |
