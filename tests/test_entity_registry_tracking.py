@@ -53,6 +53,7 @@ class _FakeEntry:
         self.title = title
         self.data = data or {}
         self.async_on_unload = MagicMock()
+        self.runtime_data = MagicMock()  # the coordinator
 
 
 class _FakeHass:
@@ -60,7 +61,7 @@ class _FakeHass:
         self.bus = MagicMock()
         self.config_entries = MagicMock()
         self.async_create_task = MagicMock()
-        self.data = {DOMAIN: {entry_id: {"coordinator": MagicMock()}}}
+        self.data = {DOMAIN: {}}
 
 
 def _make_event(action: str, entity_id: str, changes: dict | None = None) -> MagicMock:

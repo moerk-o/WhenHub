@@ -51,6 +51,10 @@ EVENT_PLATFORMS: list[Platform] = [
 ]
 CALENDAR_PLATFORMS: list[Platform] = [Platform.CALENDAR]
 
+# An event entry keeps its coordinator in runtime_data; a calendar entry has
+# none and stores None. Home Assistant drops runtime_data when the entry unloads.
+type WhenHubConfigEntry = ConfigEntry[WhenHubCoordinator | None]
+
 # Key in hass.data[DOMAIN] for tracking entity restore listeners (per entry_id)
 _RESTORE_LISTENER_KEY = "_entity_restore_listeners"
 
@@ -157,7 +161,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: WhenHubConfigEntry) -> bool:
     """Set up WhenHub integration from a config entry.
 
     This function is called when Home Assistant loads the integration. It initializes
@@ -170,21 +174,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     Returns:
         True if setup was successful, False otherwise
     """
+    # hass.data[DOMAIN] only holds integration-wide bookkeeping (restore
+    # listeners, reload suppression); per-entry state lives in runtime_data.
     hass.data.setdefault(DOMAIN, {})
 
     if entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_CALENDAR:
         # Calendar entry: no coordinator, only calendar platform
-        hass.data[DOMAIN][entry.entry_id] = {}
+        entry.runtime_data = None
         await hass.config_entries.async_forward_entry_setups(entry, CALENDAR_PLATFORMS)
     else:
         # Event entry: existing behavior unchanged
         _check_entity_source_availability(hass, entry)
         coordinator = WhenHubCoordinator(hass, entry, dict(entry.data))
         await coordinator.async_config_entry_first_refresh()
-        hass.data[DOMAIN][entry.entry_id] = {
-            "coordinator": coordinator,
-            "event_data": dict(entry.data),
-        }
+        entry.runtime_data = coordinator
         _setup_entity_date_listeners(hass, entry, coordinator)
         _setup_entity_registry_listener(hass, entry)
         await hass.config_entries.async_forward_entry_setups(entry, EVENT_PLATFORMS)
@@ -261,7 +264,9 @@ def _get_source_entity_map(data: dict) -> dict[str, str]:
     return result
 
 
-def _setup_entity_registry_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
+def _setup_entity_registry_listener(
+    hass: HomeAssistant, entry: WhenHubConfigEntry
+) -> None:
     """Register entity registry listener to track entity date sources.
 
     Tracks renames and deletions of the entities used as date sources.
@@ -321,8 +326,8 @@ def _setup_entity_registry_listener(hass: HomeAssistant, entry: ConfigEntry) -> 
                 return
 
             async_delete_issue(hass, DOMAIN, f"entity_deleted_{entry.entry_id}")
-            coordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
-            hass.async_create_task(coordinator.async_request_refresh())
+            if (coordinator := entry.runtime_data) is not None:
+                hass.async_create_task(coordinator.async_request_refresh())
 
     entry.async_on_unload(
         hass.bus.async_listen(
@@ -429,12 +434,13 @@ def _setup_entity_date_listeners(
         )
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: WhenHubConfigEntry) -> bool:
     """Unload WhenHub integration config entry.
 
     This function is called when the integration is being removed or reloaded.
     It cleanly unloads all platforms, removes entities from the registry, and
-    cleans up stored data.
+    cleans up the global listener bookkeeping. The coordinator in runtime_data
+    is dropped by Home Assistant.
 
     Args:
         hass: Home Assistant instance
@@ -460,8 +466,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         restore_listeners = hass.data[DOMAIN].get(_RESTORE_LISTENER_KEY, {})
         if unsub := restore_listeners.pop(entry.entry_id, None):
             unsub()
-
-        hass.data[DOMAIN].pop(entry.entry_id, None)
 
         entity_registry = er.async_get(hass)
         entities = er.async_entries_for_config_entry(entity_registry, entry.entry_id)

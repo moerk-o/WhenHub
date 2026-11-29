@@ -2043,7 +2043,7 @@ def _date_source(hass: HomeAssistant, object_id: str, value: str) -> str:
 
 def _coordinator(hass: HomeAssistant, entry):
     """Return the coordinator of a loaded event entry."""
-    return hass.data[DOMAIN][entry.entry_id]["coordinator"]
+    return entry.runtime_data
 
 
 def _event_date(event, key: str = "start") -> date:

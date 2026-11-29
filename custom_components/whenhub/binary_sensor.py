@@ -19,6 +19,7 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from . import WhenHubConfigEntry
 from .const import (
     ANNIVERSARY_BINARY_SENSOR_TYPES,
     BINARY_UNIQUE_ID_PATTERN,
@@ -27,7 +28,6 @@ from .const import (
     CONF_SPECIAL_CATEGORY,
     CUSTOM_PATTERN_BINARY_SENSOR_TYPES,
     DEFAULT_IMAGE,
-    DOMAIN,
     DST_BINARY_SENSOR_TYPES,
     EVENT_TYPE_ANNIVERSARY,
     EVENT_TYPE_MILESTONE,
@@ -79,7 +79,7 @@ _LOGGER = logging.getLogger(__name__)
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    config_entry: ConfigEntry,
+    config_entry: WhenHubConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up WhenHub binary sensors based on a config entry.
@@ -92,9 +92,9 @@ async def async_setup_entry(
         config_entry: Config entry for this WhenHub integration instance
         async_add_entities: Callback to add entities to Home Assistant
     """
-    data = hass.data[DOMAIN][config_entry.entry_id]
-    coordinator: WhenHubCoordinator = data["coordinator"]
-    event_data: dict = data["event_data"]
+    coordinator = config_entry.runtime_data
+    assert coordinator is not None  # event entries always have a coordinator
+    event_data = dict(config_entry.data)
     event_type = event_data.get(CONF_EVENT_TYPE, EVENT_TYPE_TRIP)
 
     binary_sensors = []

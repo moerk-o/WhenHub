@@ -18,11 +18,11 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
+from . import WhenHubConfigEntry
 from .const import (
     CONF_EVENT_TYPE,
     CONF_IMAGE_MIME,
     CONF_IMAGE_PATH,
-    DOMAIN,
     EVENT_TYPE_ANNIVERSARY,
     EVENT_TYPE_MILESTONE,
     EVENT_TYPE_SPECIAL,
@@ -35,7 +35,7 @@ _LOGGER = logging.getLogger(__name__)
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    config_entry: ConfigEntry,
+    config_entry: WhenHubConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up WhenHub image based on a config entry.
@@ -48,8 +48,7 @@ async def async_setup_entry(
         config_entry: Config entry for this WhenHub integration instance
         async_add_entities: Callback to add entities to Home Assistant
     """
-    data = hass.data[DOMAIN][config_entry.entry_id]
-    event_data: dict = data["event_data"]
+    event_data = dict(config_entry.data)
 
     # Always create one image entity per event
     image_entity = WhenHubImage(hass, config_entry, event_data)

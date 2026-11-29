@@ -1301,7 +1301,6 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
     def _finalize_options(self, new_data: dict) -> FlowResult:
         """Save updated config entry data and finish the options flow."""
         self.hass.config_entries.async_update_entry(self.config_entry, data=new_data)
-        self.hass.data[DOMAIN][self.config_entry.entry_id] = new_data
         return self.async_create_entry(title="", data={})
 
     async def async_step_trip_options(
@@ -1541,8 +1540,6 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     self.config_entry,
                     data=new_data,
                 )
-
-                self.hass.data[DOMAIN][self.config_entry.entry_id] = new_data
                 return self.async_create_entry(title="", data={})
 
         current_data = self.config_entry.data
@@ -1608,8 +1605,6 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     self.config_entry,
                     data=new_data,
                 )
-
-                self.hass.data[DOMAIN][self.config_entry.entry_id] = new_data
                 return self.async_create_entry(title="", data={})
 
         current_data = self.config_entry.data
@@ -1967,5 +1962,4 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             self.config_entry,
             data=new_data,
         )
-        self.hass.data[DOMAIN][self.config_entry.entry_id] = new_data
         return self.async_create_entry(title="", data={})
