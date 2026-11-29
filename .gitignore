@@ -1,6 +1,6 @@
 # VS Code
 .vscode/
-+images/
+images/
 *.code-workspace
 
 # Python
@@ -13,6 +13,7 @@ env/
 venv/
 .venv/
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 *.egg-info/
@@ -31,12 +32,16 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
 # Local assets (design files)
 assets_local/
 
 # Project documentation (local only)
 TESTKONZEPT.md
 prompt.md
+konzept.md
+*_Konzept.md
+GUIDES_FEEDBACK.md
 docs/
 bugs/
 tests/custom_components/
@@ -48,3 +53,6 @@ GIT_WORKFLOW_GUIDE.md
 RELEASE_GUIDE.md
 TESTING_GUIDE.md
 DOCUMENTATION_GUIDE.md
+
+# Secrets
+.env

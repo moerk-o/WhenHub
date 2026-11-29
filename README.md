@@ -2,7 +2,6 @@
 
 [![GitHub Release](https://img.shields.io/github/v/release/moerk-o/WhenHub?style=flat-square)](https://github.com/moerk-o/WhenHub/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.1+-41bdf5?style=flat-square&logo=homeassistant)](https://www.home-assistant.io/)
 
 A Home Assistant integration for tracking various events and important dates. WhenHub provides countdown sensors, status information, and visual representations for your events.
 
@@ -23,7 +22,16 @@ Events are set up in the user interface. For automations and scripts, three
 
 ## Installation
 
-### HACS (Recommended)
+Requires Home Assistant 2024.11 or newer.
+
+### Marketplace (Home Assistant 2026.11 and newer)
+
+1. Go to **Settings** → **Marketplace** and search for "WhenHub"
+2. Open the repository page and select **Install** — restart Home Assistant when the Marketplace asks for it
+3. Go to **Settings** → **Devices & Services** → **Add Integration**
+4. Search for "WhenHub" and follow the configuration wizard
+
+### HACS (Home Assistant 2026.10 and older)
 
 1. Open HACS in your Home Assistant instance
 2. Search for "WhenHub"
@@ -32,7 +40,7 @@ Events are set up in the user interface. For automations and scripts, three
 5. Go to **Settings** → **Devices & Services** → **Add Integration**
 6. Search for "WhenHub" and follow the configuration wizard
 
-### Manual Installation
+### Manual
 
 1. Download the latest version from the [Releases page](https://github.com/moerk-o/WhenHub/releases)
 2. Extract the files to the `custom_components/whenhub` directory of your Home Assistant installation
@@ -825,6 +833,12 @@ The integration supports multiple languages through Home Assistant's translation
 
 - English (fallback)
 - German (Deutsch)
+
+## Documentation
+
+- Technical reference: [`TECHNICAL_REFERENCE.md`](TECHNICAL_REFERENCE.md)
+- Release history: [`RELEASENOTES.md`](RELEASENOTES.md) or [Releases](https://github.com/moerk-o/WhenHub/releases)
+- Release history up to v2.x (archive): [`RELEASENOTES_v2.md`](RELEASENOTES_v2.md)
 
 ## Contributing
 
