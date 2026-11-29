@@ -1,6 +1,6 @@
 # Technical Reference: Home Assistant Integration `whenhub`
 
-**Version:** 3.7.0
+**Version:** 3.8.0
 **Date:** November 2026
 **Target Platform:** Home Assistant Custom Integration
 **Development Language:** English (code, comments, variables)
@@ -669,8 +669,8 @@ The issue is created idempotently in every coordinator update cycle. It is delet
 
 Three services (FR15) expose what the Config and Options Flow do, so events can be
 managed from automations and scripts: `create_event`, `update_event`, `delete_event`.
-Custom Pattern creation and pattern fields are out of scope (see issue #25); Calendar
-entries are rejected by all three.
+All event types are supported, including Custom Patterns and their `cp_*` fields (#25,
+see "Custom Pattern fields" in 5.3); Calendar entries are rejected by all three.
 
 ### 5.1 Registration
 
@@ -721,6 +721,7 @@ translates between them:
 | Service parameter | Config entry keys |
 |---|---|
 | `event_type: dst` | `event_type: special` + `special_category: dst` |
+| `event_type: custom_pattern` | `event_type: special` + `special_category: custom_pattern` |
 | `target_date_entity` | `event_date_use_entity` + `event_date_entity_id` |
 | `start_date_entity` | `start_date_use_entity` + `start_date_entity_id` |
 | `end_date_entity` | `end_date_use_entity` + `end_date_entity_id` |
@@ -737,7 +738,12 @@ Any other type-specific parameter in the call is rejected with `field_not_allowe
 `notify_on_expiry` follows the rules of the Options Flow: trips and milestones always,
 Custom Patterns only when `cp_end_type != "none"`, everything else is rejected with
 `notify_not_supported`. Only `true` is rejected — `notify_on_expiry: false` is accepted
-for every type as a no-op, so a generic script can always send the parameter.
+for every type as a no-op, so a generic script can always send the parameter. The rule
+is evaluated on the data as it will be stored (`_notify_types(entry_data)`): on create
+after the pattern has been validated, on update after the `cp_*` fields have been
+merged. A single `update_event` call can therefore add an end condition and switch the
+notification on, and a call that sets `cp_end_type: none` also switches a stored
+notification off (reported in `changed`), as the Options Flow does.
 
 Dates are normalized with `date.fromisoformat(value).isoformat()`. Normalizing matters:
 Python also accepts `20260712`, while the trip date order is compared as a string and
@@ -750,6 +756,88 @@ When a date field is created from an entity source, the fixed date key is still 
 with today's date as a placeholder. The calendar entity reads `data[CONF_START_DATE]`
 and `data[CONF_TARGET_DATE]` directly, and the Options Flow pre-fills the field when the
 entity source is switched off again.
+
+#### Custom Pattern fields
+
+`create_event` with `event_type: custom_pattern` and `update_event` on a Custom Pattern
+event take twelve optional `cp_*` parameters. They are the only type-specific fields of
+this type: dates, date entities, `special_type` and `dst_*` are `field_not_allowed`, and
+any `cp_*` parameter on another event type is `field_not_allowed` as well.
+
+| Parameter | Applies to | Accepted values | Stored as |
+|---|---|---|---|
+| `cp_freq` | always, required on create | `yearly` / `monthly` / `weekly` / `daily` | string |
+| `cp_interval` | always (default 1) | integer ≥ 1 | int |
+| `cp_dtstart` | always, required on create | `YYYY-MM-DD` | ISO string |
+| `cp_day_rule` | yearly, monthly | `nth_weekday` / `last_weekday` / `fixed_day` | string |
+| `cp_bymonth` | yearly | 1–12 | int |
+| `cp_byday_pos` | `nth_weekday` | 1–4 | int |
+| `cp_byday_weekday` | `nth_weekday`, `last_weekday` | 0–6, `"0"`–`"6"`, `mon`…`sun`, `monday`…`sunday` | int (0 = Monday) |
+| `cp_bymonthday` | `fixed_day` | 1–31 | int |
+| `cp_byday_list` | weekly | list or comma-separated string of weekdays (as above), not empty | sorted list of unique ints |
+| `cp_end_type` | always (default `none`) | `none` / `until` / `count` | string |
+| `cp_until` | `cp_end_type: until` | `YYYY-MM-DD`, not before `cp_dtstart` | ISO string |
+| `cp_count` | `cp_end_type: count` | integer ≥ 1 | int |
+
+Enum values are case-insensitive. A parameter with the value `null` or `""` counts as
+not given. `cp_exdates` has no service parameter; `update_event` keeps the stored value.
+
+**Validation.** The voluptuous schema only keeps out values that cannot be a pattern
+value at all (dicts, and lists anywhere but `cp_byday_list`). Everything else is checked by
+`normalize_custom_pattern()` in `cp_validation.py`, a pure-Python module without Home
+Assistant imports, because the fields depend on each other and the config flow's
+step-by-step validation cannot be reused for a single call. The first failing rule
+raises `CustomPatternValidationError(key, **placeholders)`; `services.py` turns it into a
+`ServiceValidationError` with the same `translation_key` and placeholders via `_error()`.
+The rules are checked in this order:
+
+| Rule | `translation_key` | Placeholders |
+|---|---|---|
+| `cp_freq` missing or unknown | `cp_invalid_freq` | `value` |
+| `cp_interval` not an integer ≥ 1 | `cp_invalid_interval` | `value` |
+| `cp_dtstart` missing or not a date | `cp_invalid_dtstart` | `value` |
+| yearly: `cp_bymonth` missing or not 1–12 | `cp_invalid_month` | `value` |
+| yearly/monthly: `cp_day_rule` missing or unknown | `cp_invalid_day_rule` | `value` |
+| `nth_weekday`: `cp_byday_pos` missing or not 1–4 | `cp_invalid_byday_pos` | `value` |
+| `nth_weekday`/`last_weekday`: `cp_byday_weekday` missing or no weekday | `cp_invalid_weekday` | `value` |
+| `fixed_day`: `cp_bymonthday` missing or not 1–31 | `cp_invalid_monthday` | `value` |
+| weekly: `cp_byday_list` missing, empty or with a non-weekday | `cp_invalid_byday_list` | `value` |
+| a field that does not apply to the chosen frequency or day rule | `cp_field_not_applicable` | `field`, `freq` (e.g. `weekly`, `yearly/nth_weekday`) |
+| `cp_end_type` unknown | `cp_invalid_end_type` | `value` |
+| `until`: `cp_until` missing, not a date or before `cp_dtstart` | `cp_invalid_until` | `value` |
+| `count`: `cp_count` missing or not an integer ≥ 1 | `cp_invalid_count` | `value` |
+| `cp_until`/`cp_count` given for another end condition | `cp_field_not_applicable` | `field`, `freq` (e.g. `end=none`) |
+| the rule yields no occurrence on or after `cp_dtstart` | `cp_no_occurrences` | — |
+
+The type check (`field_not_allowed`) runs before, the `notify_on_expiry` check and the
+name check of the import step run after the pattern validation.
+
+**Stored data.** `normalize_custom_pattern()` returns all twelve keys, with `None` (or
+`[]` for `cp_byday_list`) for fields that do not apply. `_normalize_cp()` leaves those
+out, so a service-created pattern is stored exactly like one from the Config Flow, which
+only writes the fields of the path the user went through. The only additional key is
+`notify_on_expiry`, which every service-created event carries. Leaving the empty fields
+out is not cosmetic: the Options Flow pre-fills its forms from `entry.data` with
+`int(current.get(key, default))`, which fails on a stored `None`.
+
+**Update merge semantics.** When an `update_event` call on a Custom Pattern contains at
+least one `cp_*` parameter, `_apply_cp_fields()` calls
+`normalize_custom_pattern(fields, existing=entry.data)`:
+
+1. The stored `cp_*` values are the starting point; the given parameters overlay them.
+2. If the call changes `cp_freq`, every field that depended on the old frequency and is
+   not given again is dropped before validation (`cp_bymonth` for yearly, `cp_day_rule`
+   and its fields for yearly/monthly, `cp_byday_list` for weekly). The same applies to a
+   changed `cp_day_rule` (`cp_byday_pos`, `cp_byday_weekday`, `cp_bymonthday`) and a
+   changed `cp_end_type` (`cp_until`, `cp_count`). A stale `cp_bymonth` therefore never
+   survives a switch to weekly — and a switch to weekly without `cp_byday_list` fails
+   with `cp_invalid_byday_list` instead of inheriting something.
+3. The merged pattern is validated as a whole with the rules above.
+
+The result replaces every `cp_*` key of the entry, so fields that no longer apply
+disappear from the stored data. `changed` lists each `cp_*` key whose value differs,
+with `null` for a key that was added or removed. An update that sends the stored values
+again changes nothing and does not reload.
 
 ### 5.4 Import flow for creation
 
@@ -950,7 +1038,16 @@ changed together.
 
 Date parameters use a `text` selector rather than a `date` selector on purpose: entering
 a distant date as an ISO string instead of scrolling through a date picker is one of the
-reasons for these services (issue #10).
+reasons for these services (issue #10). The Custom Pattern dates (`cp_dtstart`,
+`cp_until`) use the `text` selector like the other date fields, although the Config Flow
+offers a date picker for them; in YAML every date field takes a `YYYY-MM-DD` string. The
+`cp_*` select fields
+reuse the selector translation keys of the Config Flow (`cp_freq`, `cp_day_rule`,
+`cp_bymonth`, `cp_byday_pos`, `cp_byday_weekday`, `cp_end_type`) with the option values
+the Config Flow stores; `services.yaml` lists them as plain fields, since the file uses
+no collapsed sections. `tests/test_translation_help_texts.py` checks that the fields in
+`services.yaml` and both languages match, that every select option has a label, and that
+every `cp_*` error key has a message with its placeholders.
 
 ---
 
@@ -997,6 +1094,7 @@ WhenHub/
 │       ├── const.py             # Constants, sensor types, event definitions
 │       ├── coordinator.py       # DataUpdateCoordinator (local midnight + hourly)
 │       ├── calculations.py      # Pure calculation functions (no HA dependencies)
+│       ├── cp_validation.py     # #25: Custom Pattern field validation for the services
 │       ├── repairs.py           # FR13: Expiry fix flow (WhenHubRepairsFlow)
 │       ├── services.py          # FR15: create_event / update_event / delete_event
 │       ├── services.yaml        # FR15: Service parameters for the UI
@@ -1424,6 +1522,7 @@ gh release create vX.Y.Z --title "vX.Y.Z" --notes-file RELEASENOTES.md
 | 3.5.0 | 2026-11 | New section 6.14 on the test stack (official `pytest-homeassistant` package, Python 3.14) with the design decision "Test integration loading: one source, no mirror"; 6.3 updated |
 | 3.6.0 | 2026-11 | 6.2: minimum Home Assistant version 2024.12 in `hacs.json`; 6.5: coordinator in `entry.runtime_data` with the ADR "Per-entry state in `entry.runtime_data`"; 6.13: ADR "Registry entries survive reloads" (#36); 6.9: unload does not run on shutdown; 6.1: executor usage and `PARALLEL_UPDATES`; 5.2: device resolved via its identifier; 3.5, 3.6, 5.5, 6.6 corrected accordingly |
 | 3.7.0 | 2026-11 | 6.5: "today" from the Home Assistant time zone, refresh at local midnight plus the hourly safety net; 6.8 rewritten (local-time date source, midnight trigger, test time zone); 3.6: calendar midnight listener; 6.3 updated (#37) |
+| 3.8.0 | 2026-11 | 5.3: Custom Pattern support in `create_event` / `update_event` — fields, validation order and error keys, stored data, update merge semantics, `notify_on_expiry` evaluated on the resulting data; 5.7: the pattern dates use the text selector like the other date fields, translation consistency tests; 6.3: `cp_validation.py` (#25) |
 
 For detailed release notes with descriptions and issue links, see [`RELEASENOTES.md`](RELEASENOTES.md).
 

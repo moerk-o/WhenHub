@@ -645,7 +645,8 @@
         "milestone": "Milestone",
         "anniversary": "Anniversary",
         "special": "Special event",
-        "dst": "Daylight saving time change"
+        "dst": "Daylight saving time change",
+        "custom_pattern": "Custom pattern"
       }
     },
     "calendar_scope": {
@@ -842,7 +843,7 @@
   "services": {
     "create_event": {
       "name": "Create event",
-      "description": "Creates a WhenHub event. Custom pattern events can only be created in the user interface.",
+      "description": "Creates a WhenHub event, including custom patterns.",
       "fields": {
         "event_type": {
           "name": "Event type",
@@ -892,6 +893,54 @@
           "name": "Change",
           "description": "Which daylight saving time change to track."
         },
+        "cp_freq": {
+          "name": "Pattern: frequency",
+          "description": "Custom pattern only, required: how often the pattern repeats."
+        },
+        "cp_interval": {
+          "name": "Pattern: interval",
+          "description": "Custom pattern only: repeat every N periods, for example 2 for every other week. Default 1."
+        },
+        "cp_dtstart": {
+          "name": "Pattern: anchor date",
+          "description": "Custom pattern only, required: first possible date in the format YYYY-MM-DD. Occurrences are counted from here."
+        },
+        "cp_day_rule": {
+          "name": "Pattern: day rule",
+          "description": "Yearly and monthly patterns, required: which day of the month the pattern falls on."
+        },
+        "cp_bymonth": {
+          "name": "Pattern: month",
+          "description": "Yearly patterns, required: month of the year (1-12)."
+        },
+        "cp_byday_pos": {
+          "name": "Pattern: occurrence",
+          "description": "Day rule nth_weekday, required: 1st to 4th weekday of the month."
+        },
+        "cp_byday_weekday": {
+          "name": "Pattern: weekday",
+          "description": "Day rules nth_weekday and last_weekday, required: 0 = Monday ... 6 = Sunday, or a name such as thu."
+        },
+        "cp_bymonthday": {
+          "name": "Pattern: day of month",
+          "description": "Day rule fixed_day, required: day of the month (1-31)."
+        },
+        "cp_byday_list": {
+          "name": "Pattern: days of the week",
+          "description": "Weekly patterns, required: one or more weekdays, as a list or comma-separated (for example mon, wed)."
+        },
+        "cp_end_type": {
+          "name": "Pattern: end",
+          "description": "Custom pattern only: none (repeats forever, default), until a date or after a number of occurrences."
+        },
+        "cp_until": {
+          "name": "Pattern: last date",
+          "description": "End until, required: last possible date in the format YYYY-MM-DD, not before the anchor date."
+        },
+        "cp_count": {
+          "name": "Pattern: number of occurrences",
+          "description": "End count, required: total number of occurrences (at least 1)."
+        },
         "image_path": {
           "name": "Image path",
           "description": "Path or URL of an image for this event."
@@ -906,7 +955,7 @@
         },
         "notify_on_expiry": {
           "name": "Notify when expired",
-          "description": "Reports an expired event via Repairs. Only for trips and milestones."
+          "description": "Reports an expired event via Repairs. Only for trips, milestones and custom patterns with an end condition."
         }
       }
     },
@@ -961,6 +1010,54 @@
         "dst_type": {
           "name": "Change",
           "description": "New change tracked by a daylight saving time event."
+        },
+        "cp_freq": {
+          "name": "Pattern: frequency",
+          "description": "New frequency of a custom pattern. Fields of the previous frequency that do not apply any more are dropped."
+        },
+        "cp_interval": {
+          "name": "Pattern: interval",
+          "description": "New interval of a custom pattern: repeat every N periods."
+        },
+        "cp_dtstart": {
+          "name": "Pattern: anchor date",
+          "description": "New anchor date of a custom pattern in the format YYYY-MM-DD."
+        },
+        "cp_day_rule": {
+          "name": "Pattern: day rule",
+          "description": "New day rule of a yearly or monthly pattern. Fields of the previous rule are dropped."
+        },
+        "cp_bymonth": {
+          "name": "Pattern: month",
+          "description": "New month of a yearly pattern (1-12)."
+        },
+        "cp_byday_pos": {
+          "name": "Pattern: occurrence",
+          "description": "New occurrence for day rule nth_weekday (1st to 4th)."
+        },
+        "cp_byday_weekday": {
+          "name": "Pattern: weekday",
+          "description": "New weekday for day rules nth_weekday and last_weekday: 0 = Monday ... 6 = Sunday, or a name such as thu."
+        },
+        "cp_bymonthday": {
+          "name": "Pattern: day of month",
+          "description": "New day of the month for day rule fixed_day (1-31)."
+        },
+        "cp_byday_list": {
+          "name": "Pattern: days of the week",
+          "description": "New weekdays of a weekly pattern, as a list or comma-separated (for example mon, wed)."
+        },
+        "cp_end_type": {
+          "name": "Pattern: end",
+          "description": "New end condition of a custom pattern: none, until or count."
+        },
+        "cp_until": {
+          "name": "Pattern: last date",
+          "description": "New last date for end until, in the format YYYY-MM-DD."
+        },
+        "cp_count": {
+          "name": "Pattern: number of occurrences",
+          "description": "New number of occurrences for end count."
         },
         "image_path": {
           "name": "Image path",
@@ -1030,6 +1127,48 @@
     },
     "notify_not_supported": {
       "message": "notify_on_expiry is not available for event type {event_type}. Only trips, milestones and custom patterns with an end condition can expire."
+    },
+    "cp_invalid_freq": {
+      "message": "{value} is not a valid frequency for cp_freq. Use yearly, monthly, weekly or daily."
+    },
+    "cp_invalid_interval": {
+      "message": "{value} is not a valid interval for cp_interval. Use a whole number of at least 1."
+    },
+    "cp_invalid_dtstart": {
+      "message": "{value} is not a valid anchor date for cp_dtstart. The field is required; use the format YYYY-MM-DD."
+    },
+    "cp_invalid_month": {
+      "message": "{value} is not a valid month for cp_bymonth. A yearly pattern needs a month from 1 to 12."
+    },
+    "cp_invalid_day_rule": {
+      "message": "{value} is not a valid day rule for cp_day_rule. Yearly and monthly patterns need nth_weekday, last_weekday or fixed_day."
+    },
+    "cp_invalid_byday_pos": {
+      "message": "{value} is not a valid occurrence for cp_byday_pos. The day rule nth_weekday needs a number from 1 to 4."
+    },
+    "cp_invalid_weekday": {
+      "message": "{value} is not a valid weekday for cp_byday_weekday. Use 0 (Monday) to 6 (Sunday) or a name such as mon."
+    },
+    "cp_invalid_monthday": {
+      "message": "{value} is not a valid day of the month for cp_bymonthday. The day rule fixed_day needs a number from 1 to 31."
+    },
+    "cp_invalid_byday_list": {
+      "message": "{value} is not a valid list of weekdays for cp_byday_list. A weekly pattern needs at least one weekday, 0 (Monday) to 6 (Sunday) or a name such as mon."
+    },
+    "cp_field_not_applicable": {
+      "message": "The field {field} does not apply to a {freq} pattern. Leave it out."
+    },
+    "cp_invalid_end_type": {
+      "message": "{value} is not a valid end condition for cp_end_type. Use none, until or count."
+    },
+    "cp_invalid_until": {
+      "message": "{value} is not a valid last date for cp_until. The end condition until needs a date in the format YYYY-MM-DD that is not before cp_dtstart."
+    },
+    "cp_invalid_count": {
+      "message": "{value} is not a valid number of occurrences for cp_count. The end condition count needs a whole number of at least 1."
+    },
+    "cp_no_occurrences": {
+      "message": "This pattern never occurs. Check the anchor date, the day rule and the end condition."
     }
   }
 }

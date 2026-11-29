@@ -9,6 +9,9 @@ Three services are registered once in `async_setup` (not per config entry):
 - `whenhub.delete_event` — addressed by `device_id`; removes the config entry
   including its device, entities and any open expiry Repairs issue.
 
+Custom pattern fields (`cp_*`) are validated together by `cp_validation`, a
+pure-Python module, because they depend on each other (#25).
+
 All three use `SupportsResponse.OPTIONAL`, so they can be called from a dashboard
 button or an automation without a `response_variable`. Every rejected call raises
 `ServiceValidationError` with a `translation_key` from the `exceptions` block of
@@ -49,6 +52,7 @@ from .const import (
     ATTR_REPLACE_DATE_SOURCE,
     ATTR_START_DATE_ENTITY,
     ATTR_TARGET_DATE_ENTITY,
+    CONF_CP_BYDAY_LIST,
     CONF_CP_END_TYPE,
     CONF_DST_REGION,
     CONF_DST_TYPE,
@@ -81,12 +85,18 @@ from .const import (
     EVENT_TYPE_TRIP,
     SERVICE_CREATE_EVENT,
     SERVICE_DELETE_EVENT,
+    SERVICE_EVENT_TYPE_CP,
     SERVICE_EVENT_TYPE_DST,
     SERVICE_EVENT_TYPES,
     SERVICE_UPDATE_EVENT,
     SPECIAL_CATEGORY_CUSTOM_PATTERN,
     SPECIAL_CATEGORY_DST,
     SPECIAL_EVENTS,
+)
+from .cp_validation import (
+    CP_FIELDS,
+    CustomPatternValidationError,
+    normalize_custom_pattern,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -144,7 +154,7 @@ _TYPE_FIELDS: dict[str, tuple[str, ...]] = {
     EVENT_TYPE_ANNIVERSARY: (CONF_TARGET_DATE, ATTR_TARGET_DATE_ENTITY),
     EVENT_TYPE_SPECIAL: (CONF_SPECIAL_TYPE,),
     SERVICE_EVENT_TYPE_DST: (CONF_DST_REGION, CONF_DST_TYPE),
-    SPECIAL_CATEGORY_CUSTOM_PATTERN: (),
+    SERVICE_EVENT_TYPE_CP: CP_FIELDS,
 }
 
 # Stable order so a call with several wrong fields always reports the same one
@@ -158,6 +168,7 @@ _ALL_TYPE_FIELDS: tuple[str, ...] = (
     CONF_SPECIAL_TYPE,
     CONF_DST_REGION,
     CONF_DST_TYPE,
+    *CP_FIELDS,
 )
 
 # Parameters that every event type accepts
@@ -166,12 +177,25 @@ _GENERIC_FIELDS: tuple[str, ...] = (CONF_IMAGE_PATH, CONF_URL, CONF_MEMO)
 # Event types whose events can expire, and therefore support notify_on_expiry
 _NOTIFY_CREATE_TYPES = (EVENT_TYPE_TRIP, EVENT_TYPE_MILESTONE)
 
-# Parameters handled by _apply_date_field rather than copied straight through
-_DATE_PARAMETERS: frozenset[str] = frozenset(
-    key
-    for field in (_TRIP_START, _TRIP_END, _TARGET)
-    for key in (field.date_key, field.entity_key)
+# Parameters handled by _apply_date_field or _apply_cp_fields rather than
+# copied straight through
+_HANDLED_PARAMETERS: frozenset[str] = frozenset(
+    (
+        *(
+            key
+            for field in (_TRIP_START, _TRIP_END, _TARGET)
+            for key in (field.date_key, field.entity_key)
+        ),
+        *CP_FIELDS,
+    )
 )
+
+# Values accepted for a cp_* parameter. The schema only keeps out what cannot be
+# a pattern value at all; cp_validation checks the content and reports errors
+# with its own translation keys. Dates may arrive as date objects from YAML.
+_CP_VALUE = vol.Any(None, str, int, date)
+# cp_byday_list also takes a list (UI multi-select, YAML list)
+_CP_LIST_VALUE = vol.Any(_CP_VALUE, [_CP_VALUE])
 
 
 _DATE_FIELD_SCHEMA = {
@@ -191,6 +215,12 @@ _COMMON_FIELD_SCHEMA = {
     vol.Optional(CONF_URL): cv.string,
     vol.Optional(CONF_MEMO): cv.string,
     vol.Optional(CONF_NOTIFY_ON_EXPIRY): cv.boolean,
+    **{
+        vol.Optional(field): (
+            _CP_LIST_VALUE if field == CONF_CP_BYDAY_LIST else _CP_VALUE
+        )
+        for field in CP_FIELDS
+    },
 }
 
 CREATE_EVENT_SCHEMA = vol.Schema(
@@ -262,7 +292,7 @@ def _service_event_type(entry_data: dict[str, Any]) -> str:
         if category == SPECIAL_CATEGORY_DST:
             return SERVICE_EVENT_TYPE_DST
         if category == SPECIAL_CATEGORY_CUSTOM_PATTERN:
-            return SPECIAL_CATEGORY_CUSTOM_PATTERN
+            return SERVICE_EVENT_TYPE_CP
     return event_type
 
 
@@ -318,6 +348,32 @@ def _required(data: dict[str, Any], field: str, event_type: str) -> Any:
     return data[field]
 
 
+def _normalize_cp(
+    data: dict[str, Any], existing: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Validate the cp_* parameters of a call and return the keys to store.
+
+    `existing` is the current entry data for update_event, None for
+    create_event. Fields that do not apply to the pattern come back from
+    cp_validation as None or [] and are left out, so the entry looks exactly
+    like one created in the config flow, which stores only the fields of the
+    chosen path. That matters beyond cosmetics: the options flow pre-fills its
+    forms from entry.data with int()/str() and cannot handle None values.
+    cp_exdates is not a service parameter and is left out as well; update_event
+    keeps the stored value untouched.
+    """
+    fields = {field: data[field] for field in CP_FIELDS if field in data}
+    try:
+        normalized = normalize_custom_pattern(fields, existing=existing)
+    except CustomPatternValidationError as err:
+        raise _error(err.key, **err.placeholders) from err
+    return {
+        key: value
+        for key, value in normalized.items()
+        if key in CP_FIELDS and value is not None and value != []
+    }
+
+
 def _new_date_source(
     hass: HomeAssistant,
     data: dict[str, Any],
@@ -360,7 +416,9 @@ def _build_event_data(
     """Assemble the config entry data for a new event."""
     entry_data: dict[str, Any] = {
         CONF_EVENT_TYPE: (
-            EVENT_TYPE_SPECIAL if event_type == SERVICE_EVENT_TYPE_DST else event_type
+            EVENT_TYPE_SPECIAL
+            if event_type in (SERVICE_EVENT_TYPE_DST, SERVICE_EVENT_TYPE_CP)
+            else event_type
         )
     }
 
@@ -375,6 +433,9 @@ def _build_event_data(
         entry_data[CONF_SPECIAL_CATEGORY] = SPECIAL_CATEGORY_DST
         entry_data[CONF_DST_REGION] = _required(data, CONF_DST_REGION, event_type)
         entry_data[CONF_DST_TYPE] = data.get(CONF_DST_TYPE, DEFAULT_DST_TYPE)
+    elif event_type == SERVICE_EVENT_TYPE_CP:
+        entry_data[CONF_SPECIAL_CATEGORY] = SPECIAL_CATEGORY_CUSTOM_PATTERN
+        entry_data.update(_normalize_cp(data))
 
     for field in _GENERIC_FIELDS:
         entry_data[field] = data.get(field, "")
@@ -383,14 +444,15 @@ def _build_event_data(
     return entry_data
 
 
-def _notify_types_for_update(entry_data: dict[str, Any]) -> tuple[str, ...]:
-    """Return the event types that accept notify_on_expiry in update_event.
+def _notify_types(entry_data: dict[str, Any]) -> tuple[str, ...]:
+    """Return the event types that accept notify_on_expiry for this entry data.
 
     Custom pattern events only expire when an end condition is configured —
-    the same rule the options flow applies.
+    the same rule the options flow applies. Pass the data as it will be
+    stored (after validation and merging), not the data the entry had before.
     """
     if entry_data.get(CONF_CP_END_TYPE, "none") != "none":
-        return (*_NOTIFY_CREATE_TYPES, SPECIAL_CATEGORY_CUSTOM_PATTERN)
+        return (*_NOTIFY_CREATE_TYPES, SERVICE_EVENT_TYPE_CP)
     return _NOTIFY_CREATE_TYPES
 
 
@@ -441,6 +503,39 @@ def _apply_date_field(
         changed[field.entity_key] = {"old": old_entity, "new": new_entity}
 
 
+def _apply_cp_fields(
+    entry_data: dict[str, Any],
+    new_data: dict[str, Any],
+    changed: dict[str, dict[str, Any]],
+    data: dict[str, Any],
+) -> None:
+    """Apply the cp_* parameters of an update call to `new_data` and `changed`.
+
+    The pattern is validated as a whole against the stored one, and the result
+    replaces every cp_* key: fields of a previous frequency, day rule or end
+    condition that no longer apply disappear instead of lingering in the entry.
+    """
+    if not any(field in data for field in CP_FIELDS):
+        return
+
+    stored = _normalize_cp(data, existing=entry_data)
+    for key in CP_FIELDS:
+        new_data.pop(key, None)
+    new_data.update(stored)
+
+    for key in CP_FIELDS:
+        if (old := entry_data.get(key)) != (new := new_data.get(key)):
+            changed[key] = {"old": old, "new": new}
+
+    # A pattern without an end can never expire; the options flow switches the
+    # notification off in that case, and so does the service.
+    if new_data.get(CONF_CP_END_TYPE, "none") == "none" and new_data.get(
+        CONF_NOTIFY_ON_EXPIRY
+    ):
+        new_data[CONF_NOTIFY_ON_EXPIRY] = False
+        changed[CONF_NOTIFY_ON_EXPIRY] = {"old": True, "new": False}
+
+
 def _check_trip_date_order(new_data: dict[str, Any]) -> None:
     """Reject an update that would leave a trip's end before its start.
 
@@ -462,9 +557,10 @@ async def _async_create_event(call: ServiceCall) -> ServiceResponse:
     event_type: str = data[CONF_EVENT_TYPE]
 
     _check_type_fields(data, event_type)
-    _check_notify_supported(data, event_type, _NOTIFY_CREATE_TYPES)
-
     entry_data = _build_event_data(hass, data, event_type)
+    # Checked on the built data: whether a custom pattern can expire depends
+    # on its validated end condition.
+    _check_notify_supported(data, event_type, _notify_types(entry_data))
     entry_data[ATTR_NAME] = data[ATTR_NAME]
     entry_data[ATTR_AUTO_RENAME] = data[ATTR_AUTO_RENAME]
 
@@ -501,11 +597,17 @@ async def _async_update_event(call: ServiceCall) -> ServiceResponse:
     event_type = _service_event_type(entry_data)
 
     _check_type_fields(data, event_type)
-    notify_types = _notify_types_for_update(entry_data)
-    _check_notify_supported(data, event_type, notify_types)
 
     new_data = dict(entry_data)
     changed: dict[str, dict[str, Any]] = {}
+
+    if event_type == SERVICE_EVENT_TYPE_CP:
+        _apply_cp_fields(entry_data, new_data, changed, data)
+
+    # Evaluated on the new data, so a call that adds an end condition to a
+    # pattern can switch the notification on in the same call.
+    notify_types = _notify_types(new_data)
+    _check_notify_supported(data, event_type, notify_types)
 
     for field in _DATE_FIELDS.get(event_type, ()):
         _apply_date_field(
@@ -526,7 +628,7 @@ async def _async_update_event(call: ServiceCall) -> ServiceResponse:
         *_GENERIC_FIELDS,
         CONF_NOTIFY_ON_EXPIRY,
     ):
-        if field in _DATE_PARAMETERS or field not in data:
+        if field in _HANDLED_PARAMETERS or field not in data:
             continue
         if field == CONF_NOTIFY_ON_EXPIRY and event_type not in notify_types:
             continue  # ``false`` on a type that cannot expire is a no-op
