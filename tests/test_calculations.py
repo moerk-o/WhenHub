@@ -455,6 +455,27 @@ class TestAdventCalculation:
         result = calculate_advent(2025, 1)
         assert result == date(2025, 11, 30)
 
+    @pytest.mark.parametrize("year", [2023, 2028])
+    def test_advent_when_christmas_eve_is_sunday(self, year):
+        """4th Advent falls on Christmas Eve when Dec 24 is a Sunday (#45)."""
+        expected = [
+            date(year, 12, 3),
+            date(year, 12, 10),
+            date(year, 12, 17),
+            date(year, 12, 24),
+        ]
+        assert [calculate_advent(year, n) for n in (1, 2, 3, 4)] == expected
+
+    def test_advent_normal_year_2026(self):
+        """All four Advent Sundays of 2026 (Dec 24 is a Thursday)."""
+        expected = [
+            date(2026, 11, 29),
+            date(2026, 12, 6),
+            date(2026, 12, 13),
+            date(2026, 12, 20),
+        ]
+        assert [calculate_advent(2026, n) for n in (1, 2, 3, 4)] == expected
+
     def test_invalid_advent_number(self):
         """Test invalid Advent number returns None."""
         assert calculate_advent(2025, 0) is None
