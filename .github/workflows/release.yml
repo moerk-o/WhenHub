@@ -14,29 +14,18 @@ jobs:
     name: Run Tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
-          python-version: '3.12'
+          python-version: '3.14'
 
       - name: Install dependencies
         run: pip install -r requirements-test.txt
 
-      # pytest-homeassistant-custom-component loads the integration via
-      # `import custom_components`, which resolves to tests/custom_components/.
-      # That directory is gitignored, so it has to be recreated here.
-      # The __init__.py matters: without it both custom_components directories
-      # merge into one namespace package instead of the mirror taking priority.
-      - name: Prepare tests/custom_components
-        run: |
-          mkdir -p tests/custom_components
-          echo "# Custom components package" > tests/custom_components/__init__.py
-          cp -r custom_components/whenhub tests/custom_components/
-
       - name: Run tests
-        run: pytest
+        run: python -m pytest
 
   release:
     name: Release WhenHub
@@ -45,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Create zip package
         run: |
@@ -53,6 +42,6 @@ jobs:
           zip whenhub.zip -r ./
 
       - name: Upload zip to release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: ${{ github.workspace }}/custom_components/whenhub/whenhub.zip

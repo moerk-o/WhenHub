@@ -135,7 +135,7 @@ class TestSensorDefaults:
 @pytest.mark.asyncio
 async def test_url_memo_sensors_created_for_trip(hass):
     """URL and Memo sensors should be registered for a Trip event."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     entry = MockConfigEntry(
         domain="whenhub",
@@ -165,7 +165,7 @@ async def test_url_memo_sensors_created_for_trip(hass):
 @pytest.mark.asyncio
 async def test_url_sensor_state_when_url_set(hass):
     """URL sensor should report the configured URL."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     entry = MockConfigEntry(
         domain="whenhub",
@@ -198,7 +198,7 @@ async def test_url_sensor_state_when_url_set(hass):
 @pytest.mark.asyncio
 async def test_memo_sensor_registered_for_milestone(hass):
     """Memo sensor should be registered for a Milestone event."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     entry = MockConfigEntry(
         domain="whenhub",
@@ -229,7 +229,7 @@ async def test_memo_sensor_registered_for_milestone(hass):
 @pytest.mark.asyncio
 async def test_url_entity_enabled_when_url_set(hass):
     """URL sensor should be enabled (not disabled) when URL field is populated."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
     from homeassistant.helpers import entity_registry as er
 
     entry = MockConfigEntry(
@@ -262,7 +262,7 @@ async def test_url_entity_enabled_when_url_set(hass):
 @pytest.mark.asyncio
 async def test_url_entity_not_created_when_url_empty(hass):
     """URL sensor should not be created when URL field is empty."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
     from homeassistant.helpers import entity_registry as er
 
     entry = MockConfigEntry(

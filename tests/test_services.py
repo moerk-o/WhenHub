@@ -22,7 +22,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.whenhub.const import (
     DOMAIN,
@@ -121,7 +121,7 @@ def _count_reloads(hass: HomeAssistant) -> tuple[list[str], Any]:
 
 def _device_id(hass: HomeAssistant, entry_id: str) -> str:
     """Return the device ID of a WhenHub config entry."""
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry_id)})
+    (device,) = dr.async_entries_for_config_entry(dr.async_get(hass), entry_id)
     return device.id
 
 

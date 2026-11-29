@@ -628,7 +628,7 @@ class TestRemoveEntryEndToEnd:
         """Load a milestone, then delete its date source entity so the issue exists."""
         from homeassistant.helpers import entity_registry as entity_reg
         from homeassistant.helpers import issue_registry as ir
-        from pytest_homeassistant_custom_component.common import MockConfigEntry
+        from pytest_homeassistant.common import MockConfigEntry
 
         registry = entity_reg.async_get(hass)
         source = registry.async_get_or_create(

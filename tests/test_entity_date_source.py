@@ -556,7 +556,7 @@ class TestOptionsFlowEntityRouting:
     @pytest.mark.asyncio
     async def test_trip_options_no_entity_finishes_directly(self, hass):
         """Trip options without entity checkboxes finishes without extra steps."""
-        from pytest_homeassistant_custom_component.common import MockConfigEntry
+        from pytest_homeassistant.common import MockConfigEntry
         from homeassistant.data_entry_flow import FlowResultType
 
         entry = MockConfigEntry(
@@ -590,7 +590,7 @@ class TestOptionsFlowEntityRouting:
     @pytest.mark.asyncio
     async def test_trip_options_start_entity_routes_to_entity_step(self, hass):
         """Trip options: enabling start entity routes to trip_start_entity_options."""
-        from pytest_homeassistant_custom_component.common import MockConfigEntry
+        from pytest_homeassistant.common import MockConfigEntry
         from homeassistant.data_entry_flow import FlowResultType
 
         entry = MockConfigEntry(
@@ -627,7 +627,7 @@ class TestOptionsFlowEntityRouting:
     @pytest.mark.asyncio
     async def test_trip_options_both_entities_full_flow(self, hass):
         """Trip options: both entity checkboxes → start entity → end entity → done."""
-        from pytest_homeassistant_custom_component.common import MockConfigEntry
+        from pytest_homeassistant.common import MockConfigEntry
         from homeassistant.data_entry_flow import FlowResultType
 
         entry = MockConfigEntry(
@@ -672,7 +672,7 @@ class TestOptionsFlowEntityRouting:
     @pytest.mark.asyncio
     async def test_milestone_options_entity_routes_to_entity_step(self, hass):
         """Milestone options: enabling entity checkbox routes to milestone_entity_options."""
-        from pytest_homeassistant_custom_component.common import MockConfigEntry
+        from pytest_homeassistant.common import MockConfigEntry
         from homeassistant.data_entry_flow import FlowResultType
 
         entry = MockConfigEntry(
@@ -706,7 +706,7 @@ class TestOptionsFlowEntityRouting:
     @pytest.mark.asyncio
     async def test_milestone_options_entity_full_flow(self, hass):
         """Milestone options: entity step → finalize."""
-        from pytest_homeassistant_custom_component.common import MockConfigEntry
+        from pytest_homeassistant.common import MockConfigEntry
         from homeassistant.data_entry_flow import FlowResultType
 
         entry = MockConfigEntry(
@@ -742,7 +742,7 @@ class TestOptionsFlowEntityRouting:
     @pytest.mark.asyncio
     async def test_anniversary_options_entity_routes_to_entity_step(self, hass):
         """Anniversary options: enabling entity checkbox routes to anniversary_entity_options."""
-        from pytest_homeassistant_custom_component.common import MockConfigEntry
+        from pytest_homeassistant.common import MockConfigEntry
         from homeassistant.data_entry_flow import FlowResultType
 
         entry = MockConfigEntry(
