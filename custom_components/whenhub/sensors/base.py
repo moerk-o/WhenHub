@@ -7,8 +7,9 @@ text formatting that is shared across Trip, Milestone, and Anniversary sensors.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from datetime import date
-from typing import Any, Callable, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -19,19 +20,16 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from ..const import (
-    DOMAIN,
-    EVENT_TYPES,
-    EVENT_TYPE_TRIP,
-    CONF_EVENT_TYPE,
-)
 from ..calculations import (
-    parse_date,
-    format_countdown_text,
-    countdown_breakdown,
     anniversary_for_year,
+    parse_date,
 )
-
+from ..const import (
+    CONF_EVENT_TYPE,
+    DOMAIN,
+    EVENT_TYPE_TRIP,
+    EVENT_TYPES,
+)
 
 # Device class mapping from string to enum
 DEVICE_CLASS_MAP = {
@@ -116,7 +114,7 @@ class BaseSensor(CoordinatorEntity["WhenHubCoordinator"], SensorEntity):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
         sensor_type: str,
@@ -208,7 +206,7 @@ class BaseCountdownSensor(BaseSensor):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
         sensor_type: str,

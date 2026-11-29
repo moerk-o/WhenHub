@@ -1,15 +1,16 @@
 """URL and Memo sensor classes for WhenHub integration (FR11)."""
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from ..const import CONF_URL, CONF_MEMO
+from ..const import CONF_MEMO, CONF_URL
 from .base import get_device_info
 
-from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from ..coordinator import WhenHubCoordinator
 
@@ -26,7 +27,7 @@ class WhenHubUrlSensor(CoordinatorEntity["WhenHubCoordinator"], SensorEntity):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
     ) -> None:
@@ -62,7 +63,7 @@ class WhenHubMemoSensor(CoordinatorEntity["WhenHubCoordinator"], SensorEntity):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
     ) -> None:

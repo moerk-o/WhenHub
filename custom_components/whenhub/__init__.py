@@ -11,26 +11,30 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
-from homeassistant.helpers.issue_registry import IssueSeverity, async_create_issue, async_delete_issue
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.issue_registry import (
+    IssueSeverity,
+    async_create_issue,
+    async_delete_issue,
+)
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import slugify
 
 from .const import (
-    DOMAIN,
-    CONF_ENTRY_TYPE,
-    ENTRY_TYPE_CALENDAR,
-    CONF_EVENT_DATE_USE_ENTITY,
-    CONF_EVENT_DATE_ENTITY_ID,
-    CONF_START_DATE_USE_ENTITY,
-    CONF_START_DATE_ENTITY_ID,
-    CONF_END_DATE_USE_ENTITY,
     CONF_END_DATE_ENTITY_ID,
+    CONF_END_DATE_USE_ENTITY,
+    CONF_ENTRY_TYPE,
+    CONF_EVENT_DATE_ENTITY_ID,
+    CONF_EVENT_DATE_USE_ENTITY,
+    CONF_START_DATE_ENTITY_ID,
+    CONF_START_DATE_USE_ENTITY,
+    DOMAIN,
+    ENTRY_TYPE_CALENDAR,
 )
 from .coordinator import WhenHubCoordinator
 from .services import async_setup_services

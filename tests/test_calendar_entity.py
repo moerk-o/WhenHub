@@ -14,8 +14,9 @@ Coverage:
 """
 from __future__ import annotations
 
+from datetime import UTC, date, datetime, timedelta
+
 import pytest
-from datetime import datetime, date, timedelta, timezone
 from freezegun import freeze_time
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -76,7 +77,7 @@ async def get_calendar_events(
 def _dt(date_str: str) -> datetime:
     """Parse a date string to UTC datetime at midnight."""
     d = date.fromisoformat(date_str)
-    return datetime(d.year, d.month, d.day, 0, 0, 0, tzinfo=timezone.utc)
+    return datetime(d.year, d.month, d.day, 0, 0, 0, tzinfo=UTC)
 
 
 # =============================================================================
@@ -2487,7 +2488,7 @@ class TestCalendarEntityDateSources:
 def _resolved(**kwargs) -> dict:
     """Build a coordinator-data dict: date values as tz-aware datetimes."""
     return {
-        key: datetime(value.year, value.month, value.day, tzinfo=timezone.utc)
+        key: datetime(value.year, value.month, value.day, tzinfo=UTC)
         for key, value in kwargs.items()
     }
 
@@ -2573,8 +2574,8 @@ class TestResolvedDateHelpers:
         assert event.description == "Special"
 
     def test_current_event_dst_on_change_day(self):
-        from custom_components.whenhub.calendar import _get_current_event
         from custom_components.whenhub.calculations import next_dst_event
+        from custom_components.whenhub.calendar import _get_current_event
         from custom_components.whenhub.const import DST_REGIONS
 
         change_day = next_dst_event(DST_REGIONS["eu"], "next_change", date(2026, 1, 1))

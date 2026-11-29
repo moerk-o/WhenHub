@@ -10,8 +10,9 @@ Tests cover:
 """
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
-from datetime import date, datetime, timedelta, timezone
 from freezegun import freeze_time
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
@@ -19,7 +20,6 @@ from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.whenhub.const import DOMAIN
-
 
 # =============================================================================
 # Shared config entry data helpers

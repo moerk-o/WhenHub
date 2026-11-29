@@ -6,8 +6,8 @@ calendar entries are migrated without touching the entity registry.
 """
 from __future__ import annotations
 
-import sys
 import os
+import sys
 from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
 
@@ -17,7 +17,6 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from custom_components.whenhub import async_migrate_entry
 from custom_components.whenhub.const import CONF_ENTRY_TYPE, ENTRY_TYPE_CALENDAR
-
 
 # ---------------------------------------------------------------------------
 # Helpers

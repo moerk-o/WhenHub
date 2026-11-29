@@ -1,10 +1,8 @@
 """Edge case tests for WhenHub integration."""
 import pytest
+from conftest import get_date_from_state
 from freezegun import freeze_time
 from homeassistant.core import HomeAssistant
-
-from conftest import get_date_from_state
-
 
 # =============================================================================
 # Single Day Trip Tests

@@ -22,7 +22,6 @@ from datetime import date
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
 from homeassistant.core import (
     HomeAssistant,

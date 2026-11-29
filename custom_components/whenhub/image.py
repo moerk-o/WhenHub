@@ -6,9 +6,9 @@ or auto-generated SVG graphics based on event type.
 """
 from __future__ import annotations
 
+import base64
 import logging
 import os
-import base64
 from typing import Any
 
 from homeassistant.components.image import ImageEntity
@@ -19,17 +19,14 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from .const import (
-    DOMAIN,
-    EVENT_TYPES,
-    EVENT_TYPE_TRIP,
-    EVENT_TYPE_MILESTONE,
-    EVENT_TYPE_ANNIVERSARY,
-    EVENT_TYPE_SPECIAL,
     CONF_EVENT_TYPE,
-    CONF_IMAGE_PATH,
     CONF_IMAGE_MIME,
-    CONF_SPECIAL_TYPE,
-    SPECIAL_EVENTS,
+    CONF_IMAGE_PATH,
+    DOMAIN,
+    EVENT_TYPE_ANNIVERSARY,
+    EVENT_TYPE_MILESTONE,
+    EVENT_TYPE_SPECIAL,
+    EVENT_TYPE_TRIP,
 )
 from .sensors.base import get_device_info
 
@@ -84,7 +81,7 @@ class WhenHubImage(ImageEntity):
             event_data: Event configuration containing image settings
         """
         super().__init__(hass)
-        
+
         self._config_entry = config_entry
         self._event_data = event_data
         # Use translation system for entity name
@@ -130,7 +127,7 @@ class WhenHubImage(ImageEntity):
             Dictionary with image_type and image_path information
         """
         attributes = {}
-        
+
         # Determine and report image source type
         if self._image_data:
             # Base64 uploaded image
@@ -144,7 +141,7 @@ class WhenHubImage(ImageEntity):
             # Default system-generated SVG
             attributes["image_type"] = "system_defined"
             attributes["image_path"] = "default_svg"
-        
+
         return attributes
 
     async def async_image(self) -> bytes | None:
@@ -165,16 +162,16 @@ class WhenHubImage(ImageEntity):
                 except Exception as err:
                     _LOGGER.warning("Error decoding Base64 image for %s: %s",
                                    self._config_entry.title, err)
-            
+
             # Priority 2: Try user-provided file path
             if self._image_path:
                 image_bytes = self._load_image_from_path(self._image_path)
                 if image_bytes:
                     return image_bytes
-            
+
             # Priority 3: Return default auto-generated SVG
             return self._get_default_image()
-                
+
         except Exception as err:
             _LOGGER.warning("Error loading image for %s: %s",
                            self._config_entry.title, err)
@@ -197,23 +194,23 @@ class WhenHubImage(ImageEntity):
             if path.startswith("/local/"):
                 local_path = path.replace("/local/", "")
                 file_path = os.path.join(self.hass.config.config_dir, "www", local_path)
-                
+
                 if os.path.exists(file_path):
                     with open(file_path, "rb") as f:
                         return f.read()
                 else:
                     _LOGGER.warning("Image file not found: %s", file_path)
-            
+
             # Handle absolute file system paths
             elif os.path.exists(path):
                 with open(path, "rb") as f:
                     return f.read()
             else:
                 _LOGGER.warning("Image file not found at path: %s", path)
-                
+
         except Exception as err:
             _LOGGER.warning("Error loading image from path %s: %s", path, err)
-        
+
         return None
 
     def _get_default_image(self) -> bytes:
@@ -229,7 +226,7 @@ class WhenHubImage(ImageEntity):
         """
         # Get event type for appropriate styling
         event_type = self._event_data.get(CONF_EVENT_TYPE, EVENT_TYPE_TRIP)
-        
+
         # Define event-specific colors and icons
         if event_type == EVENT_TYPE_TRIP:
             color = "#4a90e2"  # Blue for travel/trips
@@ -248,7 +245,7 @@ class WhenHubImage(ImageEntity):
             # Fallback for unknown event types
             color = "#4a90e2"  # Default blue
             icon_path = "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
-        
+
         # Generate 400x300 SVG with centered icon
         svg_content = f'''<?xml version="1.0" encoding="UTF-8"?>
 <svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">

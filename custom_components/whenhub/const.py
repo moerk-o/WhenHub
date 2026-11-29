@@ -14,7 +14,7 @@ DOMAIN = "whenhub"
 
 # Event Types
 EVENT_TYPE_TRIP = "trip"
-EVENT_TYPE_MILESTONE = "milestone"  
+EVENT_TYPE_MILESTONE = "milestone"
 EVENT_TYPE_ANNIVERSARY = "anniversary"
 EVENT_TYPE_SPECIAL = "special"
 

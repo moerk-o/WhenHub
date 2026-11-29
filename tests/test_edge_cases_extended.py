@@ -6,7 +6,6 @@ import pytest
 from freezegun import freeze_time
 from homeassistant.core import HomeAssistant
 
-
 # =============================================================================
 # Unicode Event Names Tests
 # =============================================================================

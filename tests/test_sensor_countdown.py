@@ -1,9 +1,9 @@
 """Test countdown sensor calculations for WhenHub integration."""
 import pytest
+from conftest import get_date_from_state
 from freezegun import freeze_time
 from homeassistant.core import HomeAssistant
 
-from conftest import get_date_from_state
 
 @pytest.mark.asyncio
 async def test_trip_countdown_future_18_days(hass: HomeAssistant, trip_config_entry):
@@ -28,7 +28,7 @@ async def test_trip_countdown_future_18_days(hass: HomeAssistant, trip_config_en
 async def test_trip_active_during_trip(hass: HomeAssistant, trip_config_entry):
     """Test trip sensors during active trip."""
     trip_config_entry.add_to_hass(hass)
-    
+
     with freeze_time("2026-07-15 10:00:00+00:00"):  # During trip
         assert await hass.config_entries.async_setup(trip_config_entry.entry_id)
         await hass.async_block_till_done()
@@ -37,7 +37,7 @@ async def test_trip_active_during_trip(hass: HomeAssistant, trip_config_entry):
         binary = hass.states.get("binary_sensor.danemark_2026_trip_active_today")
         assert binary is not None
         assert binary.state == "on"
-        
+
         # Check remaining days (12 days left from 15th to 26th, inclusive)
         remaining = hass.states.get("sensor.danemark_2026_trip_left_days")
         assert remaining is not None
@@ -47,7 +47,7 @@ async def test_trip_active_during_trip(hass: HomeAssistant, trip_config_entry):
 async def test_milestone_countdown_future(hass: HomeAssistant, milestone_config_entry):
     """Test milestone countdown for future date."""
     milestone_config_entry.add_to_hass(hass)
-    
+
     with freeze_time("2026-03-01 08:00:00+00:00"):  # 14 days before 2026-03-15
         assert await hass.config_entries.async_setup(milestone_config_entry.entry_id)
         await hass.async_block_till_done()
@@ -60,7 +60,7 @@ async def test_milestone_countdown_future(hass: HomeAssistant, milestone_config_
 async def test_milestone_is_today(hass: HomeAssistant, milestone_config_entry):
     """Test milestone binary sensor on target date."""
     milestone_config_entry.add_to_hass(hass)
-    
+
     with freeze_time("2026-03-15 10:00:00+00:00"):  # On target date
         assert await hass.config_entries.async_setup(milestone_config_entry.entry_id)
         await hass.async_block_till_done()
@@ -69,7 +69,7 @@ async def test_milestone_is_today(hass: HomeAssistant, milestone_config_entry):
         binary = hass.states.get("binary_sensor.projektabgabe_is_today")
         assert binary is not None
         assert binary.state == "on"
-        
+
         # Days until should be 0
         sensor = hass.states.get("sensor.projektabgabe_days_until")
         assert sensor is not None
@@ -79,7 +79,7 @@ async def test_milestone_is_today(hass: HomeAssistant, milestone_config_entry):
 async def test_anniversary_next_occurrence(hass: HomeAssistant, anniversary_config_entry):
     """Test anniversary calculates next occurrence correctly."""
     anniversary_config_entry.add_to_hass(hass)
-    
+
     with freeze_time("2026-05-01 08:00:00+00:00"):  # 19 days before anniversary
         assert await hass.config_entries.async_setup(anniversary_config_entry.entry_id)
         await hass.async_block_till_done()
@@ -88,12 +88,12 @@ async def test_anniversary_next_occurrence(hass: HomeAssistant, anniversary_conf
         sensor = hass.states.get("sensor.geburtstag_max_days_until_next")
         assert sensor is not None
         assert int(sensor.state) == 19
-        
+
         # Check occurrences count (16 occurrences from 2010-2025, including birth year)
         count = hass.states.get("sensor.geburtstag_max_occurrences_count")
         assert count is not None
         assert int(count.state) == 16  # 16 occurrences (2010-2025)
-        
+
         # Check next date
         next_date = hass.states.get("sensor.geburtstag_max_next_date")
         assert next_date is not None

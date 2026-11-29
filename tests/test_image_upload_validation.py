@@ -5,22 +5,23 @@ unsupported file extensions are rejected with 'image_upload_failed'.
 """
 from __future__ import annotations
 
-import sys
 import os
-from pathlib import Path
-from unittest.mock import MagicMock, patch, mock_open
+import sys
 from contextlib import contextmanager
-
-import pytest
+from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from custom_components.whenhub.config_flow import (
-    _process_image_upload,
     _apply_image_changes,
+    _process_image_upload,
 )
-from custom_components.whenhub.const import CONF_IMAGE_UPLOAD, CONF_IMAGE_DELETE, CONF_IMAGE_MIME
-
+from custom_components.whenhub.const import (
+    CONF_IMAGE_DELETE,
+    CONF_IMAGE_MIME,
+    CONF_IMAGE_UPLOAD,
+)
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -189,8 +190,8 @@ class TestProcessImageUpload:
 
     def test_file_exactly_at_limit_accepted(self):
         """File exactly at 5 MB limit is accepted."""
+
         from custom_components.whenhub.config_flow import _MAX_IMAGE_SIZE_BYTES
-        import base64
 
         content = b"x" * _MAX_IMAGE_SIZE_BYTES
         fake_path = MagicMock(spec=Path)

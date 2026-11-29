@@ -3,10 +3,9 @@
 Each test verifies that the pattern produces the expected next-occurrence date
 for 2026, using the exact configuration documented in the README.
 """
-import pytest
-from datetime import date
-import sys
 import os
+import sys
+from datetime import date
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 

@@ -9,10 +9,10 @@ This module exports the sensor classes for all WhenHub event types:
 Each sensor class inherits from BaseCountdownSensor and provides
 event-specific calculations and attributes.
 """
-from .trip import TripSensor
-from .milestone import MilestoneSensor
 from .anniversary import AnniversarySensor
+from .milestone import MilestoneSensor
 from .special import SpecialEventSensor
-from .url_memo import WhenHubUrlSensor, WhenHubMemoSensor
+from .trip import TripSensor
+from .url_memo import WhenHubMemoSensor, WhenHubUrlSensor
 
 __all__ = ["TripSensor", "MilestoneSensor", "AnniversarySensor", "SpecialEventSensor", "WhenHubUrlSensor", "WhenHubMemoSensor"]

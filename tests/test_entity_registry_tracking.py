@@ -12,31 +12,28 @@ Tests:
 """
 from __future__ import annotations
 
-import sys
 import os
+import sys
 from unittest.mock import MagicMock, patch
-
-import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from custom_components.whenhub.const import (
-    DOMAIN,
-    CONF_EVENT_DATE_USE_ENTITY,
-    CONF_EVENT_DATE_ENTITY_ID,
-    CONF_START_DATE_USE_ENTITY,
-    CONF_START_DATE_ENTITY_ID,
-    CONF_END_DATE_USE_ENTITY,
-    CONF_END_DATE_ENTITY_ID,
-)
 from custom_components.whenhub import (
+    _RESTORE_LISTENER_KEY,
+    _check_entity_source_availability,
     _get_source_entity_map,
     _setup_entity_registry_listener,
-    _check_entity_source_availability,
     async_remove_entry,
-    _RESTORE_LISTENER_KEY,
 )
-
+from custom_components.whenhub.const import (
+    CONF_END_DATE_ENTITY_ID,
+    CONF_END_DATE_USE_ENTITY,
+    CONF_EVENT_DATE_ENTITY_ID,
+    CONF_EVENT_DATE_USE_ENTITY,
+    CONF_START_DATE_ENTITY_ID,
+    CONF_START_DATE_USE_ENTITY,
+    DOMAIN,
+)
 
 # ---------------------------------------------------------------------------
 # Patch targets (functions imported into custom_components/whenhub/__init__.py)

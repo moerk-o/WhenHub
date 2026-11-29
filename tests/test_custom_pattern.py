@@ -4,21 +4,18 @@ Tests cover all frequency types (yearly, monthly, weekly, daily),
 day rules (nth_weekday, last_weekday, fixed_day), end conditions
 (none, until, count), EXDATE via rruleset, and occurrence counting.
 """
-import pytest
-from datetime import date
-import sys
 import os
+import sys
+from datetime import date
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from custom_components.whenhub.calculations import (
-    build_rrule_from_config,
-    next_custom_pattern,
-    last_custom_pattern,
-    occurrence_count_custom_pattern,
     custom_pattern_occurrences,
+    last_custom_pattern,
+    next_custom_pattern,
+    occurrence_count_custom_pattern,
 )
-
 
 # =============================================================================
 # Helpers

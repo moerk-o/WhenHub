@@ -1,6 +1,6 @@
 """Tests for Special Events in WhenHub integration."""
+
 import pytest
-from datetime import date
 from homeassistant.core import HomeAssistant
 
 

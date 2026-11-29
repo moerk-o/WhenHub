@@ -7,11 +7,9 @@ or "anniversary is today". These are useful for automations and notifications.
 from __future__ import annotations
 
 import logging
-from datetime import date
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.binary_sensor import (
-    BinarySensorDeviceClass,
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
@@ -22,25 +20,24 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
-    DOMAIN,
-    EVENT_TYPE_TRIP,
-    EVENT_TYPE_MILESTONE,
-    EVENT_TYPE_ANNIVERSARY,
-    EVENT_TYPE_SPECIAL,
-    CONF_EVENT_TYPE,
-    CONF_SPECIAL_CATEGORY,
-    CONF_IMAGE_PATH,
-    TRIP_BINARY_SENSOR_TYPES,
-    MILESTONE_BINARY_SENSOR_TYPES,
     ANNIVERSARY_BINARY_SENSOR_TYPES,
-    SPECIAL_BINARY_SENSOR_TYPES,
-    DST_BINARY_SENSOR_TYPES,
+    BINARY_UNIQUE_ID_PATTERN,
+    CONF_EVENT_TYPE,
+    CONF_IMAGE_PATH,
+    CONF_SPECIAL_CATEGORY,
     CUSTOM_PATTERN_BINARY_SENSOR_TYPES,
     DEFAULT_IMAGE,
-    BINARY_UNIQUE_ID_PATTERN,
+    DOMAIN,
+    DST_BINARY_SENSOR_TYPES,
+    EVENT_TYPE_ANNIVERSARY,
+    EVENT_TYPE_MILESTONE,
+    EVENT_TYPE_SPECIAL,
+    EVENT_TYPE_TRIP,
+    MILESTONE_BINARY_SENSOR_TYPES,
+    SPECIAL_BINARY_SENSOR_TYPES,
+    TRIP_BINARY_SENSOR_TYPES,
 )
 from .sensors.base import get_device_info
-
 
 # Device class mapping from string to enum for binary sensors
 # Note: We intentionally use None for most sensors to show simple "On"/"Off" states
@@ -93,7 +90,7 @@ async def async_setup_entry(
         async_add_entities: Callback to add entities to Home Assistant
     """
     data = hass.data[DOMAIN][config_entry.entry_id]
-    coordinator: "WhenHubCoordinator" = data["coordinator"]
+    coordinator: WhenHubCoordinator = data["coordinator"]
     event_data: dict = data["event_data"]
     event_type = event_data.get(CONF_EVENT_TYPE, EVENT_TYPE_TRIP)
 
@@ -160,7 +157,7 @@ class BaseBinarySensor(CoordinatorEntity["WhenHubCoordinator"], BinarySensorEnti
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
         sensor_type: str,
@@ -248,7 +245,7 @@ class TripBinarySensor(BaseBinarySensor):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
         sensor_type: str,
@@ -290,7 +287,7 @@ class MilestoneBinarySensor(BaseBinarySensor):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
         sensor_type: str,
@@ -340,7 +337,7 @@ class AnniversaryBinarySensor(BaseBinarySensor):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
         sensor_type: str,
@@ -396,7 +393,7 @@ class SpecialBinarySensor(BaseBinarySensor):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
         sensor_type: str,
@@ -451,7 +448,7 @@ class DSTBinarySensor(BaseBinarySensor):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
         sensor_type: str,
@@ -520,7 +517,7 @@ class CustomPatternBinarySensor(BaseBinarySensor):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
         sensor_type: str,

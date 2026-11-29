@@ -10,61 +10,65 @@ import logging
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.helpers.issue_registry import IssueSeverity, async_create_issue, async_delete_issue
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.issue_registry import (
+    IssueSeverity,
+    async_create_issue,
+    async_delete_issue,
+)
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .const import (
-    DOMAIN,
-    CONF_EVENT_TYPE,
-    CONF_EVENT_NAME,
-    CONF_START_DATE,
-    CONF_END_DATE,
-    CONF_TARGET_DATE,
-    CONF_SPECIAL_TYPE,
-    CONF_SPECIAL_CATEGORY,
-    CONF_DST_TYPE,
-    CONF_DST_REGION,
-    CONF_NOTIFY_ON_EXPIRY,
-    CONF_CP_END_TYPE,
-    CONF_CP_UNTIL,
-    CONF_EVENT_DATE_USE_ENTITY,
-    CONF_EVENT_DATE_ENTITY_ID,
-    CONF_START_DATE_USE_ENTITY,
-    CONF_START_DATE_ENTITY_ID,
-    CONF_END_DATE_USE_ENTITY,
-    CONF_END_DATE_ENTITY_ID,
-    EVENT_TYPE_TRIP,
-    EVENT_TYPE_MILESTONE,
-    EVENT_TYPE_ANNIVERSARY,
-    EVENT_TYPE_SPECIAL,
-    SPECIAL_EVENTS,
-    DST_REGIONS,
-)
 from .calculations import (
-    parse_date,
-    days_until,
+    anniversary_count,
+    countdown_breakdown,
     days_between,
+    days_until,
+    format_countdown_text,
+    is_date_today,
+    is_dst_active,
+    is_trip_active,
+    last_anniversary,
+    last_custom_pattern,
+    last_dst_event,
+    last_special_event,
+    next_anniversary,
+    next_custom_pattern,
+    next_dst_event,
+    next_special_event,
+    occurrence_count_custom_pattern,
+    parse_date,
     trip_left_days,
     trip_left_percent,
-    is_trip_active,
-    is_date_today,
-    countdown_breakdown,
-    format_countdown_text,
-    next_anniversary,
-    last_anniversary,
-    anniversary_count,
-    next_special_event,
-    last_special_event,
-    next_dst_event,
-    last_dst_event,
-    is_dst_active,
-    next_custom_pattern,
-    last_custom_pattern,
-    occurrence_count_custom_pattern,
+)
+from .const import (
+    CONF_CP_END_TYPE,
+    CONF_CP_UNTIL,
+    CONF_DST_REGION,
+    CONF_DST_TYPE,
+    CONF_END_DATE,
+    CONF_END_DATE_ENTITY_ID,
+    CONF_END_DATE_USE_ENTITY,
+    CONF_EVENT_DATE_ENTITY_ID,
+    CONF_EVENT_DATE_USE_ENTITY,
+    CONF_EVENT_NAME,
+    CONF_EVENT_TYPE,
+    CONF_NOTIFY_ON_EXPIRY,
+    CONF_SPECIAL_CATEGORY,
+    CONF_SPECIAL_TYPE,
+    CONF_START_DATE,
+    CONF_START_DATE_ENTITY_ID,
+    CONF_START_DATE_USE_ENTITY,
+    CONF_TARGET_DATE,
+    DOMAIN,
+    DST_REGIONS,
+    EVENT_TYPE_ANNIVERSARY,
+    EVENT_TYPE_MILESTONE,
+    EVENT_TYPE_SPECIAL,
+    EVENT_TYPE_TRIP,
+    SPECIAL_EVENTS,
 )
 
 _LOGGER = logging.getLogger(__name__)

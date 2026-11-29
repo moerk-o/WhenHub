@@ -8,14 +8,14 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 
 from ..const import (
-    MILESTONE_SENSOR_TYPES,
-    CONF_EVENT_DATE_USE_ENTITY,
     CONF_EVENT_DATE_ENTITY_ID,
+    CONF_EVENT_DATE_USE_ENTITY,
+    MILESTONE_SENSOR_TYPES,
 )
 from .base import BaseCountdownSensor
 
@@ -40,7 +40,7 @@ class MilestoneSensor(BaseCountdownSensor):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
         sensor_type: str,

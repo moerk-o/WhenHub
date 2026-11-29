@@ -5,35 +5,31 @@ HA repairs functions and lightweight stubs — no HA runtime required.
 """
 from __future__ import annotations
 
-import sys
 import os
+import sys
 from datetime import date
-from unittest.mock import MagicMock, patch, call
-
-import pytest
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from custom_components.whenhub.const import (
-    DOMAIN,
-    CONF_NOTIFY_ON_EXPIRY,
-    CONF_START_DATE,
-    CONF_END_DATE,
-    CONF_TARGET_DATE,
-    CONF_CP_END_TYPE,
-    CONF_CP_UNTIL,
+    CONF_CP_BYDAY_LIST,
+    CONF_CP_DAY_RULE,
     CONF_CP_DTSTART,
+    CONF_CP_END_TYPE,
     CONF_CP_FREQ,
     CONF_CP_INTERVAL,
-    CONF_CP_DAY_RULE,
-    CONF_CP_BYDAY_LIST,
+    CONF_CP_UNTIL,
+    CONF_END_DATE,
+    CONF_NOTIFY_ON_EXPIRY,
     CONF_SPECIAL_CATEGORY,
-    EVENT_TYPE_TRIP,
-    EVENT_TYPE_MILESTONE,
+    CONF_TARGET_DATE,
+    DOMAIN,
     EVENT_TYPE_ANNIVERSARY,
+    EVENT_TYPE_MILESTONE,
     EVENT_TYPE_SPECIAL,
+    EVENT_TYPE_TRIP,
 )
-
 
 # ---------------------------------------------------------------------------
 # Stubs

@@ -32,6 +32,8 @@ from pathlib import Path
 import pytest
 from homeassistant.components.file_upload import (
     DOMAIN as FILE_UPLOAD_DOMAIN,
+)
+from homeassistant.components.file_upload import (
     FileUploadData,
 )
 from homeassistant.core import HomeAssistant

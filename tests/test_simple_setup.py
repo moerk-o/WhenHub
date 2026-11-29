@@ -3,6 +3,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
+
 @pytest.mark.asyncio
 async def test_whenhub_integration_loads(hass: HomeAssistant):
     """Test that we can at least import the integration."""
@@ -22,25 +23,25 @@ async def test_setup_component_minimal(hass: HomeAssistant):
     # Just try to load the component
     assert await async_setup_component(hass, "whenhub", {})
     await hass.async_block_till_done()
-    
+
     # Check if it's loaded
     assert "whenhub" in hass.config.components
     print("✅ Component loaded into Home Assistant")
 
-@pytest.mark.asyncio  
+@pytest.mark.asyncio
 async def test_manual_config_entry_setup(hass: HomeAssistant, trip_config_entry):
     """Test manual config entry setup using proper Home Assistant flow."""
     # Add the entry to hass
     trip_config_entry.add_to_hass(hass)
-    
+
     # Use the proper Home Assistant setup flow
     assert await hass.config_entries.async_setup(trip_config_entry.entry_id)
     await hass.async_block_till_done()
-    
+
     # Verify the entry is loaded
     from homeassistant.config_entries import ConfigEntryState
     assert trip_config_entry.state == ConfigEntryState.LOADED
-    
+
     # Verify entities were created
     assert hass.states.get("sensor.danemark_2026_days_until") is not None
     print("✅ Config entry setup through Home Assistant flow works")

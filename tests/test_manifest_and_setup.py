@@ -2,6 +2,7 @@
 import pytest
 from homeassistant.core import HomeAssistant
 
+
 @pytest.mark.asyncio
 async def test_trip_setup_creates_entities(hass: HomeAssistant, trip_config_entry):
     """Test that trip setup creates all expected entities."""
@@ -15,12 +16,12 @@ async def test_trip_setup_creates_entities(hass: HomeAssistant, trip_config_entr
     assert hass.states.get("sensor.danemark_2026_event_date") is not None
     assert hass.states.get("sensor.danemark_2026_trip_left_days") is not None
     assert hass.states.get("sensor.danemark_2026_trip_left_percent") is not None
-    
+
     # Check binary sensor entities
     assert hass.states.get("binary_sensor.danemark_2026_trip_starts_today") is not None
     assert hass.states.get("binary_sensor.danemark_2026_trip_active_today") is not None
     assert hass.states.get("binary_sensor.danemark_2026_trip_ends_today") is not None
-    
+
     # Check image entity
     assert hass.states.get("image.danemark_2026_event_image") is not None
 
@@ -34,10 +35,10 @@ async def test_milestone_setup_creates_entities(hass: HomeAssistant, milestone_c
     # Check sensor entities
     assert hass.states.get("sensor.projektabgabe_days_until") is not None
     assert hass.states.get("sensor.projektabgabe_event_date") is not None
-    
+
     # Check binary sensor entity
     assert hass.states.get("binary_sensor.projektabgabe_is_today") is not None
-    
+
     # Check image entity
     assert hass.states.get("image.projektabgabe_event_image") is not None
 
@@ -55,10 +56,10 @@ async def test_anniversary_setup_creates_entities(hass: HomeAssistant, anniversa
     assert hass.states.get("sensor.geburtstag_max_occurrences_count") is not None
     assert hass.states.get("sensor.geburtstag_max_next_date") is not None
     assert hass.states.get("sensor.geburtstag_max_last_date") is not None
-    
+
     # Check binary sensor entity
     assert hass.states.get("binary_sensor.geburtstag_max_is_today") is not None
-    
+
     # Check image entity
     assert hass.states.get("image.geburtstag_max_event_image") is not None
 
@@ -75,9 +76,9 @@ async def test_special_setup_creates_entities(hass: HomeAssistant, special_confi
     assert hass.states.get("sensor.weihnachts_countdown_event_date") is not None
     assert hass.states.get("sensor.weihnachts_countdown_next_date") is not None
     assert hass.states.get("sensor.weihnachts_countdown_last_date") is not None
-    
+
     # Check binary sensor entity
     assert hass.states.get("binary_sensor.weihnachts_countdown_is_today") is not None
-    
+
     # Check image entity
     assert hass.states.get("image.weihnachts_countdown_event_image") is not None
