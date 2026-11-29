@@ -176,6 +176,41 @@ class TestConfigFlowCompleteFlow:
         assert result["data"]["event_type"] == "milestone"
         assert result["data"]["target_date"] == "2026-12-31"
 
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("language", "expected_title"),
+        [
+            ("en", "Christmas Eve"),
+            ("de", "Heilig Abend"),
+            ("de-CH", "Heilig Abend"),  # region suffix maps to the base language
+            ("fr", "Christmas Eve"),  # no French translation: English fallback
+        ],
+    )
+    async def test_special_event_title_is_translated(
+        self, hass: HomeAssistant, language: str, expected_title: str
+    ):
+        """The suggested title is the translated special event name.
+
+        The name comes from Home Assistant's translation cache rather than a
+        file read in the event loop; the language handling stays the same.
+        """
+        hass.config.language = language
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "user"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"event_type": "special"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"special_category": "traditional"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"special_type": "christmas_eve"}
+        )
+
+        assert result["type"] == FlowResultType.CREATE_ENTRY
+        assert result["title"] == expected_title
+
 
 class TestOptionsFlow:
     """Tests for options flow (reconfiguring existing entries)."""

@@ -2,9 +2,7 @@
 from __future__ import annotations
 
 import base64
-import json
 import logging
-import pathlib
 from datetime import date
 from typing import Any
 
@@ -30,6 +28,7 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
+from homeassistant.helpers.translation import async_get_translations
 
 from .const import (
     ATTR_AUTO_RENAME,
@@ -136,6 +135,8 @@ def _process_image_upload(
     - (data, mime, None): upload successful
     - (None, None, "image_upload_failed"): unsupported file type
     - (None, None, "image_too_large"): file exceeds _MAX_IMAGE_SIZE_BYTES
+
+    Blocking file I/O: call it via _async_process_image_upload.
     """
     upload_id = user_input.get(CONF_IMAGE_UPLOAD)
     if not upload_id:
@@ -155,6 +156,28 @@ def _process_image_upload(
         return None, None, None
 
 
+async def _async_process_image_upload(
+    hass: HomeAssistant, user_input: dict
+) -> tuple[str | None, str | None, str | None]:
+    """Run _process_image_upload in the executor.
+
+    Reading the uploaded file is blocking I/O and must not run in the event
+    loop. Without an upload there is nothing to read, so no executor job.
+    """
+    if not user_input.get(CONF_IMAGE_UPLOAD):
+        return None, None, None
+    return await hass.async_add_executor_job(_process_image_upload, hass, user_input)
+
+
+async def _async_apply_image_changes(
+    hass: HomeAssistant, new_data: dict, user_input: dict
+) -> str | None:
+    """Run _apply_image_changes in the executor (it may read an upload)."""
+    return await hass.async_add_executor_job(
+        _apply_image_changes, hass, new_data, user_input
+    )
+
+
 def _apply_image_changes(
     hass: HomeAssistant, new_data: dict, user_input: dict
 ) -> str | None:
@@ -165,7 +188,9 @@ def _apply_image_changes(
     - Else: leaves existing image_data / image_mime untouched.
     Always removes the temporary UI-only keys from new_data.
     Returns an error key string if the uploaded file type is unsupported,
-    None otherwise.,
+    None otherwise.
+
+    Blocking file I/O: call it via _async_apply_image_changes.
     """
     if user_input.get(CONF_IMAGE_DELETE):
         new_data["image_data"] = None
@@ -525,26 +550,23 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             counter += 1
         return f"{base} {counter}"
 
-    def _get_translated_selector_option(self, selector: str, key: str) -> str:
-        """Look up a translated selector option from the translation file."""
+    async def _async_get_translated_selector_option(
+        self, selector: str, key: str
+    ) -> str:
+        """Look up a translated selector option of this integration.
+
+        Reads Home Assistant's translation cache instead of the translation
+        file, so no file I/O runs in the event loop. The cache overlays the
+        requested language on English, which keeps the English fallback.
+        """
         lang = (self.hass.config.language or "en").split("-")[0]
-        translations_dir = pathlib.Path(__file__).parent / "translations"
-        for try_lang in [lang, "en"]:
-            trans_file = translations_dir / f"{try_lang}.json"
-            if trans_file.exists():
-                try:
-                    data = json.loads(trans_file.read_text(encoding="utf-8"))
-                    name = (
-                        data.get("selector", {})
-                        .get(selector, {})
-                        .get("options", {})
-                        .get(key, "")
-                    )
-                    if name:
-                        return name
-                except Exception:
-                    pass
-        return key.replace("_", " ").title()
+        translations = await async_get_translations(
+            self.hass, lang, "selector", [DOMAIN]
+        )
+        name = translations.get(
+            f"component.{DOMAIN}.selector.{selector}.options.{key}"
+        )
+        return name or key.replace("_", " ").title()
 
     async def async_step_calendar(
         self, user_input: dict[str, Any] | None = None
@@ -661,9 +683,8 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if not errors:
             user_input[CONF_EVENT_TYPE] = self._event_type
-            image_data, image_mime, img_error = _process_image_upload(
-                self.hass, user_input
-            )
+            upload = await _async_process_image_upload(self.hass, user_input)
+            image_data, image_mime, img_error = upload
             if img_error:
                 errors["base"] = img_error
             else:
@@ -763,7 +784,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return await self._show_milestone_form()
 
         user_input[CONF_EVENT_TYPE] = self._event_type
-        image_data, image_mime, img_error = _process_image_upload(self.hass, user_input)
+        image_data, image_mime, img_error = await _async_process_image_upload(
+            self.hass, user_input
+        )
         if img_error:
             return await self._show_milestone_form(user_input, {"base": img_error})
         if image_data:
@@ -832,7 +855,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return await self._show_anniversary_form()
 
         user_input[CONF_EVENT_TYPE] = self._event_type
-        image_data, image_mime, img_error = _process_image_upload(self.hass, user_input)
+        image_data, image_mime, img_error = await _async_process_image_upload(
+            self.hass, user_input
+        )
         if img_error:
             return await self._show_anniversary_form(user_input, {"base": img_error})
         if image_data:
@@ -935,7 +960,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         user_input[CONF_EVENT_TYPE] = self._event_type
         user_input[CONF_SPECIAL_CATEGORY] = self._special_category
-        image_data, image_mime, img_error = _process_image_upload(self.hass, user_input)
+        image_data, image_mime, img_error = await _async_process_image_upload(
+            self.hass, user_input
+        )
         if img_error:
             return await self._show_special_event_form(user_input, {"base": img_error})
         if image_data:
@@ -943,7 +970,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             user_input[CONF_IMAGE_MIME] = image_mime
         user_input.pop(CONF_IMAGE_UPLOAD, None)
         special_type = user_input.get(CONF_SPECIAL_TYPE, "special_event")
-        base_name = self._get_translated_selector_option("special_type", special_type)
+        base_name = await self._async_get_translated_selector_option(
+            "special_type", special_type
+        )
         return self.async_create_entry(
             title=self._suggest_event_name(base_name), data=user_input
         )
@@ -995,7 +1024,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         user_input[CONF_EVENT_TYPE] = self._event_type
         user_input[CONF_SPECIAL_CATEGORY] = self._special_category
-        image_data, image_mime, img_error = _process_image_upload(self.hass, user_input)
+        image_data, image_mime, img_error = await _async_process_image_upload(
+            self.hass, user_input
+        )
         if img_error:
             return await self._show_dst_event_form(user_input, {"base": img_error})
         if image_data:
@@ -1219,7 +1250,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             )
         # An upload id is single-use (process_uploaded_file removes the file),
         # so read it exactly once here and keep the result, not the id.
-        image_data, image_mime, img_error = _process_image_upload(self.hass, user_input)
+        image_data, image_mime, img_error = await _async_process_image_upload(
+            self.hass, user_input
+        )
         if img_error:
             return self.async_show_form(
                 step_id="cp_image",
@@ -1329,7 +1362,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
                 new_data = dict(self.config_entry.data)
                 new_data.update(user_input)
-                img_error = _apply_image_changes(self.hass, new_data, user_input)
+                img_error = await _async_apply_image_changes(
+                    self.hass, new_data, user_input
+                )
                 if img_error:
                     errors["base"] = img_error
                 else:
@@ -1415,7 +1450,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
             new_data = dict(self.config_entry.data)
             new_data.update(user_input)
-            img_error = _apply_image_changes(self.hass, new_data, user_input)
+            img_error = await _async_apply_image_changes(
+                self.hass, new_data, user_input
+            )
             if img_error:
                 errors["base"] = img_error
             else:
@@ -1474,7 +1511,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
             new_data = dict(self.config_entry.data)
             new_data.update(user_input)
-            img_error = _apply_image_changes(self.hass, new_data, user_input)
+            img_error = await _async_apply_image_changes(
+                self.hass, new_data, user_input
+            )
             if img_error:
                 errors["base"] = img_error
             else:
@@ -1532,7 +1571,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
             new_data = dict(self.config_entry.data)
             new_data.update(user_input)
-            img_error = _apply_image_changes(self.hass, new_data, user_input)
+            img_error = await _async_apply_image_changes(
+                self.hass, new_data, user_input
+            )
             if img_error:
                 errors["base"] = img_error
             else:
@@ -1597,7 +1638,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
             new_data = dict(self.config_entry.data)
             new_data.update(user_input)
-            img_error = _apply_image_changes(self.hass, new_data, user_input)
+            img_error = await _async_apply_image_changes(
+                self.hass, new_data, user_input
+            )
             if img_error:
                 errors["base"] = img_error
             else:
@@ -1920,7 +1963,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         # so apply the image choices exactly once here. A checked delete box
         # wins over an upload submitted at the same time (_apply_image_changes).
         image_changes = {CONF_IMAGE_PATH: user_input.get(CONF_IMAGE_PATH, "")}
-        img_error = _apply_image_changes(self.hass, image_changes, user_input)
+        img_error = await _async_apply_image_changes(
+            self.hass, image_changes, user_input
+        )
         if img_error:
             data_schema = (
                 _schema_cp_image(merged, show_delete=has_image)

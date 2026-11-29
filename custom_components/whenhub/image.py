@@ -171,7 +171,9 @@ class WhenHubImage(ImageEntity):
 
             # Priority 2: Try user-provided file path
             if self._image_path:
-                image_bytes = self._load_image_from_path(self._image_path)
+                image_bytes = await self.hass.async_add_executor_job(
+                    self._load_image_from_path, self._image_path
+                )
                 if image_bytes:
                     return image_bytes
 
@@ -188,6 +190,7 @@ class WhenHubImage(ImageEntity):
 
         Supports both Home Assistant /local/ paths (mapped to www directory)
         and absolute file system paths with appropriate security considerations.
+        Blocking file I/O: async_image runs it in the executor.
 
         Args:
             path: File path to load image from

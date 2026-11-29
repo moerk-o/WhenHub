@@ -8,6 +8,7 @@ corrected behaviour.
 from __future__ import annotations
 
 import base64
+from unittest.mock import patch
 
 import pytest
 from freezegun import freeze_time
@@ -186,6 +187,60 @@ class TestContentType:
         await setup_entry(hass, create_trip_entry(image_data=PNG_BASE64))
 
         assert _get_image_entity(hass).content_type == "image/jpeg"
+
+
+# ---------------------------------------------------------------------------
+# image bytes from a file path
+# ---------------------------------------------------------------------------
+
+class TestImageFromPath:
+    """A configured image path is read from disk outside the event loop."""
+
+    @pytest.mark.asyncio
+    async def test_absolute_path_is_read_in_executor(
+        self, hass: HomeAssistant, tmp_path
+    ):
+        """The file is served, and the read runs as an executor job."""
+        image_file = tmp_path / "trip.png"
+        image_file.write_bytes(b"png_from_disk")
+        await setup_entry(hass, create_trip_entry(image_path=str(image_file)))
+        entity = _get_image_entity(hass)
+
+        with patch.object(
+            hass, "async_add_executor_job", wraps=hass.async_add_executor_job
+        ) as executor_job:
+            image = await entity.async_image()
+
+        assert image == b"png_from_disk"
+        executor_job.assert_called_once_with(
+            entity._load_image_from_path, str(image_file)
+        )
+
+    @pytest.mark.asyncio
+    async def test_local_path_maps_to_www(self, hass: HomeAssistant, tmp_path):
+        """A /local/ path is resolved below the config directory's www folder."""
+        (tmp_path / "www" / "images").mkdir(parents=True)
+        (tmp_path / "www" / "images" / "trip.png").write_bytes(b"png_from_www")
+        await setup_entry(
+            hass, create_trip_entry(image_path="/local/images/trip.png")
+        )
+        hass.config.config_dir = str(tmp_path)
+
+        assert await _get_image_entity(hass).async_image() == b"png_from_www"
+
+    @pytest.mark.asyncio
+    async def test_missing_file_falls_back_to_default_svg(
+        self, hass: HomeAssistant, tmp_path
+    ):
+        """A path that does not exist serves the generated SVG."""
+        await setup_entry(
+            hass, create_trip_entry(image_path=str(tmp_path / "missing.png"))
+        )
+
+        image = await _get_image_entity(hass).async_image()
+
+        assert image is not None
+        assert image.startswith(b"<?xml")
 
 
 def _get_image_entity(hass: HomeAssistant) -> WhenHubImage:
