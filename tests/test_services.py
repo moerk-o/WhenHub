@@ -147,7 +147,9 @@ class TestServiceRegistration:
         self, hass: HomeAssistant, whenhub
     ):
         """All three services can be called with or without a response."""
-        for service in (SERVICE_CREATE_EVENT, SERVICE_UPDATE_EVENT, SERVICE_DELETE_EVENT):
+        for service in (
+            SERVICE_CREATE_EVENT, SERVICE_UPDATE_EVENT, SERVICE_DELETE_EVENT
+        ):
             assert (
                 hass.services.async_services()[DOMAIN][service].supports_response
                 is SupportsResponse.OPTIONAL
@@ -406,7 +408,10 @@ class TestCreateEventErrors:
         )
 
         assert response["name"] == "Deadline 2"
-        assert hass.config_entries.async_get_entry(response["entry_id"]).title == "Deadline 2"
+        assert (
+            hass.config_entries.async_get_entry(response["entry_id"]).title
+            == "Deadline 2"
+        )
 
     async def test_end_date_before_start_date(self, hass: HomeAssistant, whenhub):
         """A trip that ends before it starts is rejected."""
@@ -1216,7 +1221,8 @@ class TestDeleteEvent:
     async def test_delete_removes_entity_source_repair(
         self, hass: HomeAssistant, whenhub
     ):
-        """A repair about a deleted date source entity does not outlive the event (#28)."""
+        """A repair about a deleted date source entity does not outlive the event
+        (#28)."""
         entity_registry = er.async_get(hass)
         source = entity_registry.async_get_or_create(
             "sensor", "demo", "source_uid", suggested_object_id="target_day"

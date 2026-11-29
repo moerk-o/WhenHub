@@ -72,17 +72,27 @@ async def async_setup_entry(
             sensors.extend(_create_trip_sensors(coordinator, config_entry, event_data))
 
         elif event_type == EVENT_TYPE_MILESTONE:
-            sensors.extend(_create_milestone_sensors(coordinator, config_entry, event_data))
+            sensors.extend(
+                _create_milestone_sensors(coordinator, config_entry, event_data)
+            )
 
         elif event_type == EVENT_TYPE_ANNIVERSARY:
-            sensors.extend(_create_anniversary_sensors(coordinator, config_entry, event_data))
+            sensors.extend(
+                _create_anniversary_sensors(coordinator, config_entry, event_data)
+            )
 
         elif event_type == EVENT_TYPE_SPECIAL:
             special_category = event_data.get(CONF_SPECIAL_CATEGORY)
             if special_category == "custom_pattern":
-                sensors.extend(_create_custom_pattern_sensors(coordinator, config_entry, event_data))
+                sensors.extend(
+                    _create_custom_pattern_sensors(
+                        coordinator, config_entry, event_data
+                    )
+                )
             else:
-                sensors.extend(_create_special_sensors(coordinator, config_entry, event_data))
+                sensors.extend(
+                    _create_special_sensors(coordinator, config_entry, event_data)
+                )
 
         else:
             # Fallback for unknown event types - use trip sensors as default

@@ -353,8 +353,11 @@ class TestCalendarConfigFlow:
     """Tests for calendar setup via config flow."""
 
     @pytest.mark.asyncio
-    async def test_first_step_shows_event_type_with_calendar_option(self, hass: HomeAssistant):
-        """First step must show event_type selector that includes 'calendar' as an option."""
+    async def test_first_step_shows_event_type_with_calendar_option(
+        self, hass: HomeAssistant
+    ):
+        """First step must show event_type selector that includes 'calendar' as an
+        option."""
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": "user"}
         )
@@ -404,7 +407,9 @@ class TestCalendarConfigFlow:
         assert result["data"][CONF_CALENDAR_SCOPE] == "all"
 
     @pytest.mark.asyncio
-    async def test_calendar_scope_by_type_shows_type_selection(self, hass: HomeAssistant):
+    async def test_calendar_scope_by_type_shows_type_selection(
+        self, hass: HomeAssistant
+    ):
         """Selecting 'by_type' shows event type checkboxes as next step."""
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": "user"}
@@ -663,7 +668,8 @@ class TestMultipleCalendars:
 
     @pytest.mark.asyncio
     async def test_auto_increment_title_when_first_exists(self, hass: HomeAssistant):
-        """When 'WhenHub Calendar' exists, second calendar gets title 'WhenHub Calendar 2'."""
+        """When 'WhenHub Calendar' exists, second calendar gets title 'WhenHub
+        Calendar 2'."""
         hass.config.language = "en"
         # Create first calendar via flow
         r = await hass.config_entries.flow.async_init(
@@ -998,8 +1004,16 @@ class TestCalendarEventsTrip:
         )
         assert len(events) == 1
         event = events[0]
-        start = event["start"].date() if hasattr(event["start"], "date") else date.fromisoformat(str(event["start"]))
-        end = event["end"].date() if hasattr(event["end"], "date") else date.fromisoformat(str(event["end"]))
+        start = (
+            event["start"].date()
+            if hasattr(event["start"], "date")
+            else date.fromisoformat(str(event["start"]))
+        )
+        end = (
+            event["end"].date()
+            if hasattr(event["end"], "date")
+            else date.fromisoformat(str(event["end"]))
+        )
         assert start == date(2026, 7, 12)
         assert end == date(2026, 7, 26)
 
@@ -1149,14 +1163,16 @@ class TestCalendarEventsTrip:
         trip_a = MockConfigEntry(
             domain=DOMAIN,
             data={"event_name": "Trip A", "event_type": "trip",
-                  "start_date": "2026-07-01", "end_date": "2026-07-07", "image_path": ""},
+                  "start_date": "2026-07-01", "end_date": "2026-07-07",
+                  "image_path": ""},
             title="Trip A",
             unique_id="whenhub_trip_a", version=1,
         )
         trip_b = MockConfigEntry(
             domain=DOMAIN,
             data={"event_name": "Trip B", "event_type": "trip",
-                  "start_date": "2026-07-15", "end_date": "2026-07-20", "image_path": ""},
+                  "start_date": "2026-07-15", "end_date": "2026-07-20",
+                  "image_path": ""},
             title="Trip B",
             unique_id="whenhub_trip_b", version=1,
         )
@@ -1271,8 +1287,16 @@ class TestCalendarEventsMilestone:
         )
         assert len(events) == 1
         event = events[0]
-        start = event["start"].date() if hasattr(event["start"], "date") else date.fromisoformat(str(event["start"]))
-        end = event["end"].date() if hasattr(event["end"], "date") else date.fromisoformat(str(event["end"]))
+        start = (
+            event["start"].date()
+            if hasattr(event["start"], "date")
+            else date.fromisoformat(str(event["start"]))
+        )
+        end = (
+            event["end"].date()
+            if hasattr(event["end"], "date")
+            else date.fromisoformat(str(event["end"]))
+        )
         assert end == start + timedelta(days=1)
 
     @pytest.mark.asyncio
@@ -1431,8 +1455,16 @@ class TestCalendarEventsAnniversary:
         )
         assert len(events) == 1
         event = events[0]
-        start = event["start"].date() if hasattr(event["start"], "date") else date.fromisoformat(str(event["start"]))
-        end = event["end"].date() if hasattr(event["end"], "date") else date.fromisoformat(str(event["end"]))
+        start = (
+            event["start"].date()
+            if hasattr(event["start"], "date")
+            else date.fromisoformat(str(event["start"]))
+        )
+        end = (
+            event["end"].date()
+            if hasattr(event["end"], "date")
+            else date.fromisoformat(str(event["end"]))
+        )
         assert end == start + timedelta(days=1)
 
     @pytest.mark.asyncio
@@ -1440,7 +1472,8 @@ class TestCalendarEventsAnniversary:
     async def test_anniversary_leap_year_feb29_non_leap_year(
         self, hass: HomeAssistant, calendar_entry_all, anniversary_leap
     ):
-        """Feb 29 anniversary in non-leap year returns a valid date (Feb 28 or Mar 1)."""
+        """Feb 29 anniversary in non-leap year returns a valid date (Feb 28 or Mar
+        1)."""
         anniversary_leap.add_to_hass(hass)
         assert await hass.config_entries.async_setup(anniversary_leap.entry_id)
         await hass.async_block_till_done()
@@ -1536,7 +1569,12 @@ class TestCalendarEventsSpecial:
             hass, CALENDAR_ENTITY_ID,
             _dt("2026-12-01"), _dt("2028-01-01")
         )
-        christmas_events = [e for e in events if "Heilig Abend" in e.get("summary", "") or "Weihnachts" in e.get("summary", "")]
+        christmas_events = [
+            e
+            for e in events
+            if "Heilig Abend" in e.get("summary", "")
+            or "Weihnachts" in e.get("summary", "")
+        ]
         assert len(christmas_events) == 2
 
     @pytest.mark.asyncio
@@ -1658,7 +1696,9 @@ class TestCalendarScope:
         assert await hass.config_entries.async_setup(milestone_march.entry_id)
         await hass.async_block_till_done()
         calendar_entry_by_type_trips.add_to_hass(hass)
-        assert await hass.config_entries.async_setup(calendar_entry_by_type_trips.entry_id)
+        assert await hass.config_entries.async_setup(
+            calendar_entry_by_type_trips.entry_id
+        )
         await hass.async_block_till_done()
 
         events = await get_calendar_events(
@@ -1675,7 +1715,8 @@ class TestCalendarScope:
         self, hass: HomeAssistant, calendar_entry_by_type_trips_and_anniversaries,
         trip_2026, milestone_march, anniversary_2010
     ):
-        """Scope 'by_type' with trips + anniversaries returns both but not milestones."""
+        """Scope 'by_type' with trips + anniversaries returns both but not
+        milestones."""
         trip_2026.add_to_hass(hass)
         assert await hass.config_entries.async_setup(trip_2026.entry_id)
         await hass.async_block_till_done()
@@ -1686,7 +1727,9 @@ class TestCalendarScope:
         assert await hass.config_entries.async_setup(anniversary_2010.entry_id)
         await hass.async_block_till_done()
         calendar_entry_by_type_trips_and_anniversaries.add_to_hass(hass)
-        assert await hass.config_entries.async_setup(calendar_entry_by_type_trips_and_anniversaries.entry_id)
+        assert await hass.config_entries.async_setup(
+            calendar_entry_by_type_trips_and_anniversaries.entry_id
+        )
         await hass.async_block_till_done()
 
         events = await get_calendar_events(
@@ -1871,7 +1914,8 @@ class TestCalendarEdgeCases:
         trip = MockConfigEntry(
             domain=DOMAIN,
             data={"event_name": "Urlaub am Geburtstag", "event_type": "trip",
-                  "start_date": "2026-05-20", "end_date": "2026-05-27", "image_path": ""},
+                  "start_date": "2026-05-20", "end_date": "2026-05-27",
+                  "image_path": ""},
             title="Urlaub am Geburtstag",
             unique_id="whenhub_same_date_trip", version=1,
         )
@@ -2030,7 +2074,8 @@ class TestCalendarEntityDateSources:
     async def test_trip_start_from_entity_uses_resolved_date(
         self, hass: HomeAssistant, calendar_entry_all
     ):
-        """Trip start from an entity: calendar shows the entity date, not the placeholder."""
+        """Trip start from an entity: calendar shows the entity date, not the
+        placeholder."""
         source = _date_source(hass, "trip_start", "2026-07-12")
         trip = MockConfigEntry(
             domain=DOMAIN,
@@ -2061,7 +2106,8 @@ class TestCalendarEntityDateSources:
     async def test_trip_end_from_entity_uses_resolved_date(
         self, hass: HomeAssistant, calendar_entry_all
     ):
-        """Trip end from an entity: calendar shows the entity date, not the placeholder."""
+        """Trip end from an entity: calendar shows the entity date, not the
+        placeholder."""
         source = _date_source(hass, "trip_end", "2026-07-26")
         trip = MockConfigEntry(
             domain=DOMAIN,
@@ -2184,7 +2230,8 @@ class TestCalendarEntityDateSources:
     async def test_anniversary_from_entity_uses_resolved_original_date(
         self, hass: HomeAssistant, calendar_entry_all
     ):
-        """Anniversary from an entity: occurrences and ordinal follow the entity date."""
+        """Anniversary from an entity: occurrences and ordinal follow the entity
+        date."""
         source = _date_source(hass, "anniversary_date", "2010-05-20")
         anniversary = MockConfigEntry(
             domain=DOMAIN,
@@ -2214,7 +2261,8 @@ class TestCalendarEntityDateSources:
     async def test_calendar_follows_entity_value_change(
         self, hass: HomeAssistant, calendar_entry_all
     ):
-        """After the entity changes and the coordinator refreshes, the calendar follows."""
+        """After the entity changes and the coordinator refreshes, the calendar
+        follows."""
         source = _date_source(hass, "moving_date", "2026-09-15")
         milestone = MockConfigEntry(
             domain=DOMAIN,
@@ -2384,7 +2432,8 @@ class TestCalendarEntityDateSources:
     async def test_trip_without_placeholder_keys_state_does_not_raise(
         self, hass: HomeAssistant, calendar_entry_all
     ):
-        """The state property must not raise for an entry without the fixed date keys."""
+        """The state property must not raise for an entry without the fixed date
+        keys."""
         start_source = _date_source(hass, "nokey_state_start", "2026-07-12")
         end_source = _date_source(hass, "nokey_state_end", "2026-07-26")
         trip = MockConfigEntry(
@@ -2441,7 +2490,8 @@ class TestCalendarEntityDateSources:
     async def test_anniversary_without_placeholder_key_does_not_raise(
         self, hass: HomeAssistant, calendar_entry_all
     ):
-        """An anniversary entry without `target_date` must not raise a KeyError (#27)."""
+        """An anniversary entry without `target_date` must not raise a KeyError
+        (#27)."""
         source = _date_source(hass, "nokey_anniversary", "2010-05-20")
         anniversary = MockConfigEntry(
             domain=DOMAIN,
@@ -2470,7 +2520,8 @@ class TestCalendarEntityDateSources:
     async def test_special_event_unaffected_by_resolved_dates(
         self, hass: HomeAssistant, calendar_entry_all, christmas_entry
     ):
-        """Special events derive their date from the pattern and are unaffected (#27)."""
+        """Special events derive their date from the pattern and are unaffected
+        (#27)."""
         await _setup(hass, christmas_entry)
         await _setup(hass, calendar_entry_all)
 

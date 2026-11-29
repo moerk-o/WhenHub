@@ -15,4 +15,11 @@ from .special import SpecialEventSensor
 from .trip import TripSensor
 from .url_memo import WhenHubMemoSensor, WhenHubUrlSensor
 
-__all__ = ["TripSensor", "MilestoneSensor", "AnniversarySensor", "SpecialEventSensor", "WhenHubUrlSensor", "WhenHubMemoSensor"]
+__all__ = [
+    "TripSensor",
+    "MilestoneSensor",
+    "AnniversarySensor",
+    "SpecialEventSensor",
+    "WhenHubUrlSensor",
+    "WhenHubMemoSensor",
+]

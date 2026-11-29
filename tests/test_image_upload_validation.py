@@ -31,7 +31,9 @@ def _fake_hass():
     return MagicMock()
 
 
-def _mock_upload(suffix: str, content: bytes = b"fake_image_data", size: int | None = None):
+def _mock_upload(
+    suffix: str, content: bytes = b"fake_image_data", size: int | None = None
+):
     """Context manager that simulates process_uploaded_file returning a path."""
     fake_path = MagicMock(spec=Path)
     fake_path.suffix = suffix

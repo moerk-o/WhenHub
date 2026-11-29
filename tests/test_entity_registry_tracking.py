@@ -96,11 +96,19 @@ class TestGetSourceEntityMap:
         assert _get_source_entity_map({}) == {}
 
     def test_milestone_entity_source(self):
-        data = {CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"}
-        assert _get_source_entity_map(data) == {CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"}
+        data = {
+            CONF_EVENT_DATE_USE_ENTITY: True,
+            CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+        }
+        assert _get_source_entity_map(data) == {
+            CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"
+        }
 
     def test_trip_start_only(self):
-        data = {CONF_START_DATE_USE_ENTITY: True, CONF_START_DATE_ENTITY_ID: "sensor.dep"}
+        data = {
+            CONF_START_DATE_USE_ENTITY: True,
+            CONF_START_DATE_ENTITY_ID: "sensor.dep",
+        }
         assert _get_source_entity_map(data) == {CONF_START_DATE_ENTITY_ID: "sensor.dep"}
 
     def test_trip_end_only(self):
@@ -118,7 +126,10 @@ class TestGetSourceEntityMap:
         }
 
     def test_use_entity_false_excluded(self):
-        data = {CONF_EVENT_DATE_USE_ENTITY: False, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"}
+        data = {
+            CONF_EVENT_DATE_USE_ENTITY: False,
+            CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+        }
         assert _get_source_entity_map(data) == {}
 
     def test_missing_entity_id_excluded(self):
@@ -134,7 +145,12 @@ class TestListenerRegistration:
     """_setup_entity_registry_listener() registers only when entity sources exist."""
 
     def test_registers_listener_when_entity_source_present(self):
-        entry = _FakeEntry(data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.x"})
+        entry = _FakeEntry(
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.x",
+            }
+        )
         hass = _FakeHass(entry.entry_id)
 
         _setup_entity_registry_listener(hass, entry)
@@ -143,7 +159,9 @@ class TestListenerRegistration:
         entry.async_on_unload.assert_called_once()
 
     def test_no_listener_without_entity_source(self):
-        entry = _FakeEntry(data={"event_type": "milestone", "target_date": "2025-01-01"})
+        entry = _FakeEntry(
+            data={"event_type": "milestone", "target_date": "2025-01-01"}
+        )
         hass = _FakeHass(entry.entry_id)
 
         _setup_entity_registry_listener(hass, entry)
@@ -160,7 +178,12 @@ class TestEntityRename:
     """Auto-migration when entity-id changes in the registry."""
 
     def test_rename_milestone_entity_updates_config_data(self):
-        entry = _FakeEntry(data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.old"})
+        entry = _FakeEntry(
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.old",
+            }
+        )
         hass = _FakeHass(entry.entry_id)
         cb = _setup_and_get_callback(hass, entry)
 
@@ -172,13 +195,18 @@ class TestEntityRename:
 
     def test_rename_trip_start_entity_updates_config_data(self):
         entry = _FakeEntry(data={
-            CONF_START_DATE_USE_ENTITY: True, CONF_START_DATE_ENTITY_ID: "sensor.dep_old",
+            CONF_START_DATE_USE_ENTITY: True,
+            CONF_START_DATE_ENTITY_ID: "sensor.dep_old",
             CONF_END_DATE_USE_ENTITY: True, CONF_END_DATE_ENTITY_ID: "sensor.ret",
         })
         hass = _FakeHass(entry.entry_id)
         cb = _setup_and_get_callback(hass, entry)
 
-        cb(_make_event("update", "sensor.dep_new", changes={"entity_id": "sensor.dep_old"}))
+        cb(
+            _make_event(
+                "update", "sensor.dep_new", changes={"entity_id": "sensor.dep_old"}
+            )
+        )
 
         new_data = hass.config_entries.async_update_entry.call_args[1]["data"]
         assert new_data[CONF_START_DATE_ENTITY_ID] == "sensor.dep_new"
@@ -192,24 +220,44 @@ class TestEntityRename:
         hass = _FakeHass(entry.entry_id)
         cb = _setup_and_get_callback(hass, entry)
 
-        cb(_make_event("update", "sensor.ret_new", changes={"entity_id": "sensor.ret_old"}))
+        cb(
+            _make_event(
+                "update", "sensor.ret_new", changes={"entity_id": "sensor.ret_old"}
+            )
+        )
 
         new_data = hass.config_entries.async_update_entry.call_args[1]["data"]
         assert new_data[CONF_END_DATE_ENTITY_ID] == "sensor.ret_new"
         assert new_data[CONF_START_DATE_ENTITY_ID] == "sensor.dep"
 
     def test_rename_non_source_entity_no_change(self):
-        entry = _FakeEntry(data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"})
+        entry = _FakeEntry(
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            }
+        )
         hass = _FakeHass(entry.entry_id)
         cb = _setup_and_get_callback(hass, entry)
 
-        cb(_make_event("update", "sensor.other_new", changes={"entity_id": "sensor.other_old"}))
+        cb(
+            _make_event(
+                "update", "sensor.other_new", changes={"entity_id": "sensor.other_old"}
+            )
+        )
 
         hass.config_entries.async_update_entry.assert_not_called()
 
     def test_update_without_entity_id_in_changes_is_ignored(self):
-        """Only changes containing 'entity_id' trigger migration (e.g. name changes are skipped)."""
-        entry = _FakeEntry(data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"})
+        """Only changes containing 'entity_id' trigger migration (e.g. name changes are
+        skipped).
+        """
+        entry = _FakeEntry(
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            }
+        )
         hass = _FakeHass(entry.entry_id)
         cb = _setup_and_get_callback(hass, entry)
 
@@ -228,7 +276,10 @@ class TestEntityDelete:
     def test_delete_milestone_entity_creates_repair(self):
         entry = _FakeEntry(
             entry_id="abc123", title="My Birthday",
-            data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"},
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            },
         )
         hass = _FakeHass(entry.entry_id)
         cb = _setup_and_get_callback(hass, entry)
@@ -246,7 +297,10 @@ class TestEntityDelete:
     def test_delete_uses_correct_issue_id(self):
         entry = _FakeEntry(
             entry_id="uniquekey",
-            data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"},
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            },
         )
         hass = _FakeHass(entry.entry_id)
         cb = _setup_and_get_callback(hass, entry)
@@ -258,7 +312,12 @@ class TestEntityDelete:
         assert positional[2] == "entity_deleted_uniquekey"
 
     def test_delete_non_source_entity_no_repair(self):
-        entry = _FakeEntry(data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"})
+        entry = _FakeEntry(
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            }
+        )
         hass = _FakeHass(entry.entry_id)
         cb = _setup_and_get_callback(hass, entry)
 
@@ -271,7 +330,8 @@ class TestEntityDelete:
         entry = _FakeEntry(
             entry_id="trip1", title="My Trip",
             data={
-                CONF_START_DATE_USE_ENTITY: True, CONF_START_DATE_ENTITY_ID: "sensor.dep",
+                CONF_START_DATE_USE_ENTITY: True,
+                CONF_START_DATE_ENTITY_ID: "sensor.dep",
                 CONF_END_DATE_USE_ENTITY: True, CONF_END_DATE_ENTITY_ID: "sensor.ret",
             },
         )
@@ -282,7 +342,10 @@ class TestEntityDelete:
             cb(_make_event("remove", "sensor.dep"))
 
         mock_create.assert_called_once()
-        assert mock_create.call_args[1]["translation_placeholders"]["entity_id"] == "sensor.dep"
+        assert (
+            mock_create.call_args[1]["translation_placeholders"]["entity_id"]
+            == "sensor.dep"
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -295,7 +358,10 @@ class TestEntityCreate:
     def test_restore_source_entity_deletes_repair(self):
         entry = _FakeEntry(
             entry_id="abc123",
-            data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"},
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            },
         )
         hass = _FakeHass(entry.entry_id)
         cb = _setup_and_get_callback(hass, entry)
@@ -308,7 +374,10 @@ class TestEntityCreate:
     def test_restore_source_entity_triggers_coordinator_refresh(self):
         entry = _FakeEntry(
             entry_id="abc123",
-            data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"},
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            },
         )
         hass = _FakeHass(entry.entry_id)
         cb = _setup_and_get_callback(hass, entry)
@@ -319,7 +388,12 @@ class TestEntityCreate:
         hass.async_create_task.assert_called_once()
 
     def test_create_non_source_entity_no_effect(self):
-        entry = _FakeEntry(data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"})
+        entry = _FakeEntry(
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            }
+        )
         hass = _FakeHass(entry.entry_id)
         cb = _setup_and_get_callback(hass, entry)
 
@@ -356,7 +430,12 @@ class TestAutoMigrate:
 
     def test_async_update_entry_receives_entry_reference(self):
         """async_update_entry is called with the correct entry object."""
-        entry = _FakeEntry(data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.old"})
+        entry = _FakeEntry(
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.old",
+            }
+        )
         hass = _FakeHass(entry.entry_id)
         cb = _setup_and_get_callback(hass, entry)
 
@@ -381,13 +460,20 @@ def _make_entity_reg(existing_ids: list[str]) -> MagicMock:
 
 
 class TestCheckEntitySourceAvailability:
-    """_check_entity_source_availability() recreates or clears the Repairs issue on setup."""
+    """_check_entity_source_availability() recreates or clears the Repairs issue on
+    setup.
+    """
 
     def test_missing_entity_creates_issue_on_setup(self):
-        """If source entity is absent from registry → create issue (e.g. after HA restart)."""
+        """If source entity is absent from registry → create issue (e.g. after HA
+        restart).
+        """
         entry = _FakeEntry(
             entry_id="abc123", title="My Birthday",
-            data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"},
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            },
         )
         hass = _FakeHass(entry.entry_id)
 
@@ -404,7 +490,10 @@ class TestCheckEntitySourceAvailability:
         """If source entity exists → delete any lingering issue."""
         entry = _FakeEntry(
             entry_id="abc123",
-            data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"},
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            },
         )
         hass = _FakeHass(entry.entry_id)
 
@@ -415,7 +504,9 @@ class TestCheckEntitySourceAvailability:
         mock_delete.assert_called_once_with(hass, DOMAIN, "entity_deleted_abc123")
 
     def test_no_entity_source_deletes_lingering_issue(self):
-        """Entry without entity sources clears any leftover issue (e.g. user disabled source)."""
+        """Entry without entity sources clears any leftover issue (e.g. user disabled
+        source).
+        """
         entry = _FakeEntry(entry_id="abc123", data={"event_type": "milestone"})
         hass = _FakeHass(entry.entry_id)
 
@@ -429,7 +520,8 @@ class TestCheckEntitySourceAvailability:
         entry = _FakeEntry(
             entry_id="trip1",
             data={
-                CONF_START_DATE_USE_ENTITY: True, CONF_START_DATE_ENTITY_ID: "sensor.dep",
+                CONF_START_DATE_USE_ENTITY: True,
+                CONF_START_DATE_ENTITY_ID: "sensor.dep",
                 CONF_END_DATE_USE_ENTITY: True, CONF_END_DATE_ENTITY_ID: "sensor.ret",
             },
         )
@@ -446,14 +538,21 @@ class TestCheckEntitySourceAvailability:
         entry = _FakeEntry(
             entry_id="trip1",
             data={
-                CONF_START_DATE_USE_ENTITY: True, CONF_START_DATE_ENTITY_ID: "sensor.dep",
+                CONF_START_DATE_USE_ENTITY: True,
+                CONF_START_DATE_ENTITY_ID: "sensor.dep",
                 CONF_END_DATE_USE_ENTITY: True, CONF_END_DATE_ENTITY_ID: "sensor.ret",
             },
         )
         hass = _FakeHass(entry.entry_id)
 
-        with patch(PATCH_ER_GET, return_value=_make_entity_reg(["sensor.dep", "sensor.ret"])), \
-             patch(PATCH_DELETE) as mock_delete, patch(PATCH_CREATE):
+        with (
+            patch(
+                PATCH_ER_GET,
+                return_value=_make_entity_reg(["sensor.dep", "sensor.ret"]),
+            ),
+            patch(PATCH_DELETE) as mock_delete,
+            patch(PATCH_CREATE),
+        ):
             _check_entity_source_availability(hass, entry)
 
         mock_delete.assert_called_once()
@@ -463,8 +562,12 @@ class TestCheckEntitySourceAvailability:
 # Restore listener (registered when entity is missing, for retry-mode resolution)
 # ---------------------------------------------------------------------------
 
-def _call_check_and_get_restore_cb(hass: _FakeHass, entry: _FakeEntry, missing_ids: list[str]):
-    """Run _check_entity_source_availability with missing entities and return restore callback."""
+def _call_check_and_get_restore_cb(
+    hass: _FakeHass, entry: _FakeEntry, missing_ids: list[str]
+):
+    """Run _check_entity_source_availability with missing entities and return restore
+    callback.
+    """
     captured = [None]
 
     def capture_listen(event_name, cb):
@@ -486,7 +589,10 @@ class TestRestoreListener:
     def test_restore_listener_registered_when_entity_missing(self):
         entry = _FakeEntry(
             entry_id="abc123",
-            data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"},
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            },
         )
         hass = _FakeHass(entry.entry_id)
 
@@ -500,7 +606,10 @@ class TestRestoreListener:
     def test_restore_listener_not_registered_when_entity_present(self):
         entry = _FakeEntry(
             entry_id="abc123",
-            data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"},
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            },
         )
         hass = _FakeHass(entry.entry_id)
 
@@ -514,7 +623,10 @@ class TestRestoreListener:
         """When missing entity is created → issue deleted + reload triggered."""
         entry = _FakeEntry(
             entry_id="abc123",
-            data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"},
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            },
         )
         hass = _FakeHass(entry.entry_id)
         cb = _call_check_and_get_restore_cb(hass, entry, ["sensor.bday"])
@@ -527,7 +639,10 @@ class TestRestoreListener:
 
     def test_restore_listener_ignores_remove_action(self):
         entry = _FakeEntry(
-            data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"},
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            },
         )
         hass = _FakeHass(entry.entry_id)
         cb = _call_check_and_get_restore_cb(hass, entry, ["sensor.bday"])
@@ -540,7 +655,10 @@ class TestRestoreListener:
 
     def test_restore_listener_ignores_update_action(self):
         entry = _FakeEntry(
-            data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"},
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            },
         )
         hass = _FakeHass(entry.entry_id)
         cb = _call_check_and_get_restore_cb(hass, entry, ["sensor.bday"])
@@ -553,7 +671,10 @@ class TestRestoreListener:
 
     def test_restore_listener_ignores_wrong_entity(self):
         entry = _FakeEntry(
-            data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"},
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            },
         )
         hass = _FakeHass(entry.entry_id)
         cb = _call_check_and_get_restore_cb(hass, entry, ["sensor.bday"])
@@ -565,10 +686,15 @@ class TestRestoreListener:
         hass.async_create_task.assert_not_called()
 
     def test_previous_restore_listener_canceled_on_retry(self):
-        """On each retry, old restore listener is unsubscribed before new one is registered."""
+        """On each retry, old restore listener is unsubscribed before new one is
+        registered.
+        """
         entry = _FakeEntry(
             entry_id="abc123",
-            data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"},
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            },
         )
         hass = _FakeHass(entry.entry_id)
 
@@ -585,7 +711,10 @@ class TestRestoreListener:
         """After firing, the listener removes itself from restore_listeners."""
         entry = _FakeEntry(
             entry_id="abc123",
-            data={CONF_EVENT_DATE_USE_ENTITY: True, CONF_EVENT_DATE_ENTITY_ID: "sensor.bday"},
+            data={
+                CONF_EVENT_DATE_USE_ENTITY: True,
+                CONF_EVENT_DATE_ENTITY_ID: "sensor.bday",
+            },
         )
         hass = _FakeHass(entry.entry_id)
         cb = _call_check_and_get_restore_cb(hass, entry, ["sensor.bday"])
@@ -618,7 +747,8 @@ class TestAsyncRemoveEntry:
 
 
 class TestRemoveEntryEndToEnd:
-    """Unloading keeps the entity_source_deleted repair (#19), removing clears it (#28)."""
+    """Unloading keeps the entity_source_deleted repair (#19), removing clears it (#28).
+    """
 
     @staticmethod
     async def _entry_with_deleted_source(hass):

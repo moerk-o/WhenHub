@@ -76,7 +76,9 @@ async def test_milestone_is_today(hass: HomeAssistant, milestone_config_entry):
         assert int(sensor.state) == 0
 
 @pytest.mark.asyncio
-async def test_anniversary_next_occurrence(hass: HomeAssistant, anniversary_config_entry):
+async def test_anniversary_next_occurrence(
+    hass: HomeAssistant, anniversary_config_entry
+):
     """Test anniversary calculates next occurrence correctly."""
     anniversary_config_entry.add_to_hass(hass)
 

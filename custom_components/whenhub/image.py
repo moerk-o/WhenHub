@@ -72,7 +72,9 @@ class WhenHubImage(ImageEntity):
     reload, so an image changed via the options flow gets a new timestamp.
     """
 
-    def __init__(self, hass: HomeAssistant, config_entry: ConfigEntry, event_data: dict) -> None:
+    def __init__(
+        self, hass: HomeAssistant, config_entry: ConfigEntry, event_data: dict
+    ) -> None:
         """Initialize the image entity.
 
         Args:
@@ -85,7 +87,8 @@ class WhenHubImage(ImageEntity):
         self._config_entry = config_entry
         self._event_data = event_data
         # Use translation system for entity name
-        # Note: Do NOT set _attr_name when using translation_key - it would override translations
+        # Note: Do NOT set _attr_name when using translation_key - it would override
+        # translations
         self._attr_has_entity_name = True
         self._attr_translation_key = "event_image"
         self._attr_unique_id = f"{config_entry.entry_id}_image"
@@ -93,7 +96,8 @@ class WhenHubImage(ImageEntity):
         # Extract image configuration
         self._image_path = event_data.get(CONF_IMAGE_PATH)
         self._image_data = event_data.get("image_data")  # Base64 encoded image data
-        self._image_mime = event_data.get(CONF_IMAGE_MIME)  # Stored MIME type for uploads
+        # Stored MIME type for uploads
+        self._image_mime = event_data.get(CONF_IMAGE_MIME)
 
         self._attr_content_type = self._detect_content_type()
 
@@ -230,21 +234,39 @@ class WhenHubImage(ImageEntity):
         # Define event-specific colors and icons
         if event_type == EVENT_TYPE_TRIP:
             color = "#4a90e2"  # Blue for travel/trips
-            icon_path = "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"  # Airplane-style icon
+            # Airplane-style icon
+            icon_path = (
+                "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 "
+                "2 9.27l6.91-1.01L12 2z"
+            )
         elif event_type == EVENT_TYPE_MILESTONE:
             color = "#e74c3c"  # Red for important milestones
             icon_path = "M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z"  # Flag icon
         elif event_type == EVENT_TYPE_ANNIVERSARY:
             color = "#e91e63"  # Pink for celebrations/love
-            icon_path = "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"  # Heart icon
+            # Heart icon
+            icon_path = (
+                "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3"
+                "c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 "
+                "19.58 3 22 5.42 22 8.5"
+                "c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+            )
         elif event_type == EVENT_TYPE_SPECIAL:
             # Use consistent star icon and purple color for all special events
-            color = "#673ab7"  # Purple for special events (matches const.py icon color scheme)
-            icon_path = "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"  # Star icon
+            # Purple for special events (matches const.py icon color scheme)
+            color = "#673ab7"
+            # Star icon
+            icon_path = (
+                "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24"
+                "l5.46 4.73L5.82 21z"
+            )
         else:
             # Fallback for unknown event types
             color = "#4a90e2"  # Default blue
-            icon_path = "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+            icon_path = (
+                "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 "
+                "2 9.27l6.91-1.01L12 2z"
+            )
 
         # Generate 400x300 SVG with centered icon
         svg_content = f'''<?xml version="1.0" encoding="UTF-8"?>

@@ -193,7 +193,8 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             entity_id = self.event_data.get(entity_id_key)
             if not entity_id:
                 raise UpdateFailed(
-                    f"Entity date source enabled for '{date_key}' but no entity configured"
+                    f"Entity date source enabled for '{date_key}' "
+                    "but no entity configured"
                 )
             state = self.hass.states.get(entity_id)
             if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
@@ -203,7 +204,8 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             resolved = self._parse_entity_date(state)
             if resolved is None:
                 raise UpdateFailed(
-                    f"Cannot parse date from entity '{entity_id}' (state: {state.state!r})"
+                    f"Cannot parse date from entity '{entity_id}' "
+                    f"(state: {state.state!r})"
                 )
             return resolved
         raw = self.event_data.get(date_key)
@@ -261,7 +263,11 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "end_date": _date_to_datetime(end_date),
             "days_until": days_to_start,
             "days_until_end": days_until(end_date, today),
-            "countdown_text": format_countdown_text(start_date, today) if today <= start_date else "0 Tage",
+            "countdown_text": (
+                format_countdown_text(start_date, today)
+                if today <= start_date
+                else "0 Tage"
+            ),
             "countdown_breakdown": countdown,
             "trip_left_days": trip_left_days(start_date, end_date, today),
             "trip_left_percent": trip_left_percent(start_date, end_date, today),
@@ -282,16 +288,24 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             Dictionary with milestone sensor values
         """
         target_date = self._resolve_date(
-            CONF_TARGET_DATE, CONF_EVENT_DATE_USE_ENTITY, CONF_EVENT_DATE_ENTITY_ID
+            CONF_TARGET_DATE,
+            CONF_EVENT_DATE_USE_ENTITY,
+            CONF_EVENT_DATE_ENTITY_ID,
         )
 
-        countdown = countdown_breakdown(target_date, today) if today < target_date else {}
+        countdown = (
+            countdown_breakdown(target_date, today) if today < target_date else {}
+        )
 
         return {
             # Datetime object for sensors with device_class: timestamp
             "target_date": _date_to_datetime(target_date),
             "days_until": days_until(target_date, today),
-            "countdown_text": format_countdown_text(target_date, today) if today < target_date else "0 Tage",
+            "countdown_text": (
+                format_countdown_text(target_date, today)
+                if today < target_date
+                else "0 Tage"
+            ),
             "countdown_breakdown": countdown,
             # Binary sensor values
             "is_today": is_date_today(target_date, today),
@@ -307,7 +321,9 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             Dictionary with anniversary sensor values
         """
         original_date = self._resolve_date(
-            CONF_TARGET_DATE, CONF_EVENT_DATE_USE_ENTITY, CONF_EVENT_DATE_ENTITY_ID
+            CONF_TARGET_DATE,
+            CONF_EVENT_DATE_USE_ENTITY,
+            CONF_EVENT_DATE_ENTITY_ID,
         )
         next_ann = next_anniversary(original_date, today)
         last_ann = last_anniversary(original_date, today)
@@ -322,7 +338,11 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "last_anniversary": _date_to_datetime(last_ann),
             "days_until_next": days_to_next,
             "days_since_last": (today - last_ann).days if last_ann else None,
-            "countdown_text": format_countdown_text(next_ann, today) if days_to_next > 0 else "0 Tage",
+            "countdown_text": (
+                format_countdown_text(next_ann, today)
+                if days_to_next > 0
+                else "0 Tage"
+            ),
             "countdown_breakdown": countdown,
             "occurrences_count": anniversary_count(original_date, today),
             "years_on_next": next_ann.year - original_date.year,
@@ -353,7 +373,11 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         last_event = last_special_event(special_info, today)
 
         days_to_next = days_until(next_event, today) if next_event else 0
-        countdown = countdown_breakdown(next_event, today) if next_event and days_to_next > 0 else {}
+        countdown = (
+            countdown_breakdown(next_event, today)
+            if next_event and days_to_next > 0
+            else {}
+        )
 
         return {
             "special_type": special_type,
@@ -363,7 +387,11 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "last_date": _date_to_datetime(last_event),
             "days_until": days_to_next,
             "days_since_last": (today - last_event).days if last_event else None,
-            "countdown_text": format_countdown_text(next_event, today) if next_event and days_to_next > 0 else "0 Tage",
+            "countdown_text": (
+                format_countdown_text(next_event, today)
+                if next_event and days_to_next > 0
+                else "0 Tage"
+            ),
             "countdown_breakdown": countdown,
             # Binary sensor values
             "is_today": is_date_today(next_event, today) if next_event else False,
@@ -386,7 +414,11 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         last_event = last_dst_event(region_info, dst_type, today)
 
         days_to_next = days_until(next_event, today) if next_event else 0
-        countdown = countdown_breakdown(next_event, today) if next_event and days_to_next > 0 else {}
+        countdown = (
+            countdown_breakdown(next_event, today)
+            if next_event and days_to_next > 0
+            else {}
+        )
 
         return {
             "dst_type": dst_type,
@@ -397,7 +429,11 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "last_date": _date_to_datetime(last_event),
             "days_until": days_to_next,
             "days_since_last": (today - last_event).days if last_event else None,
-            "countdown_text": format_countdown_text(next_event, today) if next_event and days_to_next > 0 else "0 Tage",
+            "countdown_text": (
+                format_countdown_text(next_event, today)
+                if next_event and days_to_next > 0
+                else "0 Tage"
+            ),
             "countdown_breakdown": countdown,
             # Binary sensor values
             "is_today": is_date_today(next_event, today) if next_event else False,
@@ -419,15 +455,22 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         is_today_val = (next_event == today) if next_event else False
 
-        # For display, show the next *future* occurrence (not today even when today is an
+        # For display, show the next *future* occurrence (not today even when today
+        # is an
         # occurrence). This avoids next_date == last_date == today on occurrence days.
         if is_today_val:
-            next_display = next_custom_pattern(self.event_data, today + timedelta(days=1))
+            next_display = next_custom_pattern(
+                self.event_data, today + timedelta(days=1)
+            )
         else:
             next_display = next_event
 
         days_to_next = days_until(next_display, today) if next_display else 0
-        countdown = countdown_breakdown(next_display, today) if next_display and days_to_next > 0 else {}
+        countdown = (
+            countdown_breakdown(next_display, today)
+            if next_display and days_to_next > 0
+            else {}
+        )
 
         return {
             # Datetime objects for sensors with device_class: timestamp
@@ -435,7 +478,11 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "last_date": _date_to_datetime(last_event),
             "days_until": days_to_next,
             "days_since_last": (today - last_event).days if last_event else None,
-            "countdown_text": format_countdown_text(next_display, today) if next_display and days_to_next > 0 else "0 Tage",
+            "countdown_text": (
+                format_countdown_text(next_display, today)
+                if next_display and days_to_next > 0
+                else "0 Tage"
+            ),
             "countdown_breakdown": countdown,
             "occurrence_count": occ_count,
             # Binary sensor values
@@ -473,7 +520,9 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         elif self.event_type == EVENT_TYPE_MILESTONE:
             try:
                 target_date = self._resolve_date(
-                    CONF_TARGET_DATE, CONF_EVENT_DATE_USE_ENTITY, CONF_EVENT_DATE_ENTITY_ID
+                    CONF_TARGET_DATE,
+                    CONF_EVENT_DATE_USE_ENTITY,
+                    CONF_EVENT_DATE_ENTITY_ID,
                 )
             except UpdateFailed:
                 return  # Entity unavailable — skip expiry check

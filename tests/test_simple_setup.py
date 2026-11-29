@@ -13,6 +13,7 @@ async def test_whenhub_integration_loads(hass: HomeAssistant):
         from custom_components.whenhub.const import DOMAIN
         print(f"✅ Integration import works, domain: {DOMAIN}")
         assert DOMAIN == "whenhub"
+        assert callable(async_setup_entry)
     except ImportError as e:
         print(f"❌ Import failed: {e}")
         pytest.fail(f"Cannot import integration: {e}")

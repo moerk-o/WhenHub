@@ -44,7 +44,11 @@ _LOGGER = logging.getLogger(__name__)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 # Platforms per entry type
-EVENT_PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.IMAGE, Platform.BINARY_SENSOR]
+EVENT_PLATFORMS: list[Platform] = [
+    Platform.SENSOR,
+    Platform.IMAGE,
+    Platform.BINARY_SENSOR,
+]
 CALENDAR_PLATFORMS: list[Platform] = [Platform.CALENDAR]
 
 # Key in hass.data[DOMAIN] for tracking entity restore listeners (per entry_id)
@@ -74,9 +78,14 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     dependent). This migration renames them to always use the English sensor type key
     (e.g. 'event_date' instead of 'ereignisdatum' on German HA).
     Also affects English installs where the translated name differed from the type
-    key (e.g. 'days_until_start' → 'days_until', 'trip_days_remaining' → 'trip_left_days').
+    key (e.g. 'days_until_start' → 'days_until',
+    'trip_days_remaining' → 'trip_left_days').
     """
-    _LOGGER.info("Migrating WhenHub entry '%s' from version %s to 2", entry.title, entry.version)
+    _LOGGER.info(
+        "Migrating WhenHub entry '%s' from version %s to 2",
+        entry.title,
+        entry.version,
+    )
 
     if entry.version == 1:
         # Calendar entries have no sensor entities with language-dependent IDs.
@@ -106,7 +115,9 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             elif uid.startswith(entry_prefix):
                 english_suffix = uid[len(entry_prefix):]
             else:
-                _LOGGER.warning("Unexpected unique_id during migration: %s — skipping", uid)
+                _LOGGER.warning(
+                    "Unexpected unique_id during migration: %s — skipping", uid
+                )
                 continue
 
             expected_entity_id = f"{platform}.{device_slug}_{english_suffix}"
@@ -128,7 +139,11 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 entity_entry.entity_id,
                 new_entity_id=expected_entity_id,
             )
-            _LOGGER.debug("Renamed entity: %s → %s", entity_entry.entity_id, expected_entity_id)
+            _LOGGER.debug(
+                "Renamed entity: %s → %s",
+                entity_entry.entity_id,
+                expected_entity_id,
+            )
             renamed += 1
 
         hass.config_entries.async_update_entry(entry, version=2)
@@ -247,13 +262,16 @@ def _get_source_entity_map(data: dict) -> dict[str, str]:
 
 
 def _setup_entity_registry_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Register entity registry listener to track renames and deletions of entity date sources.
+    """Register entity registry listener to track entity date sources.
+
+    Tracks renames and deletions of the entities used as date sources.
 
     - On rename (action="update", entity_id changed): auto-migrates config entry data.
     - On delete (action="remove"): creates a Repairs issue.
     - On create (action="create"): auto-resolves a previous Repairs issue.
 
-    The listener is automatically removed when the entry is unloaded via entry.async_on_unload().
+    The listener is automatically removed when the entry is unloaded via
+    entry.async_on_unload().
     """
     if not _get_source_entity_map(entry.data):
         return
@@ -307,7 +325,9 @@ def _setup_entity_registry_listener(hass: HomeAssistant, entry: ConfigEntry) -> 
             hass.async_create_task(coordinator.async_request_refresh())
 
     entry.async_on_unload(
-        hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, _handle_entity_registry_update)
+        hass.bus.async_listen(
+            er.EVENT_ENTITY_REGISTRY_UPDATED, _handle_entity_registry_update
+        )
     )
 
 
@@ -363,7 +383,9 @@ def _check_entity_source_availability(hass: HomeAssistant, entry: ConfigEntry) -
             async_delete_issue(hass, DOMAIN, f"entity_deleted_{entry.entry_id}")
             hass.async_create_task(hass.config_entries.async_reload(entry.entry_id))
 
-        unsub = hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, _on_entity_restored)
+        unsub = hass.bus.async_listen(
+            er.EVENT_ENTITY_REGISTRY_UPDATED, _on_entity_restored
+        )
         restore_listeners[entry.entry_id] = unsub
     else:
         async_delete_issue(hass, DOMAIN, f"entity_deleted_{entry.entry_id}")

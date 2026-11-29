@@ -253,7 +253,9 @@ async def test_url_entity_enabled_when_url_set(hass):
         None,
     )
     assert url_entity is not None
-    assert url_entity.disabled_by is None, "URL sensor should be enabled when URL is set"
+    assert url_entity.disabled_by is None, (
+        "URL sensor should be enabled when URL is set"
+    )
 
 
 @pytest.mark.asyncio

@@ -539,12 +539,18 @@ def long_name_milestone_config_entry():
     return MockConfigEntry(
         domain="whenhub",
         data={
-            "event_name": "Dieser extrem lange Event-Name testet ob die Integration auch mit sehr langen Namen korrekt umgehen kann",
+            "event_name": (
+                "Dieser extrem lange Event-Name testet ob die Integration auch mit "
+                "sehr langen Namen korrekt umgehen kann"
+            ),
             "event_type": "milestone",
             "target_date": "2026-09-01",
             "image_path": "",
         },
-        title="Dieser extrem lange Event-Name testet ob die Integration auch mit sehr langen Namen korrekt umgehen kann",
+        title=(
+            "Dieser extrem lange Event-Name testet ob die Integration auch mit "
+            "sehr langen Namen korrekt umgehen kann"
+        ),
 
         unique_id="whenhub_long_name_test",
         version=1,

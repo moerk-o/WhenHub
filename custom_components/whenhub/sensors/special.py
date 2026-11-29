@@ -51,7 +51,9 @@ class SpecialEventSensor(BaseCountdownSensor):
             event_data: Dictionary containing special event configuration
             sensor_type: Type of sensor to create (from SPECIAL_SENSOR_TYPES)
         """
-        super().__init__(coordinator, config_entry, event_data, sensor_type, SPECIAL_SENSOR_TYPES)
+        super().__init__(
+            coordinator, config_entry, event_data, sensor_type, SPECIAL_SENSOR_TYPES
+        )
 
     @property
     def native_value(self) -> datetime | int | float | None:

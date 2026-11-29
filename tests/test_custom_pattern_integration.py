@@ -487,7 +487,8 @@ class TestCustomPatternSensors:
     @pytest.mark.asyncio
     @freeze_time("2026-04-06 00:00:00+00:00")  # Monday
     async def test_next_date_sensor_daily(self, hass: HomeAssistant):
-        """next_date sensor for daily pattern shows tomorrow when today is occurrence."""
+        """next_date sensor for daily pattern shows tomorrow when today is
+        occurrence."""
         entry = MockConfigEntry(
             domain=DOMAIN,
             data=_cp_daily(dtstart="2024-01-01"),
@@ -503,9 +504,11 @@ class TestCustomPatternSensors:
         assert "2026-04-07" in state.state
 
     @pytest.mark.asyncio
-    @freeze_time("2026-11-26 00:00:00+00:00")  # 4th Thursday of November 2026 = Thanksgiving
+    # 4th Thursday of November 2026 = Thanksgiving
+    @freeze_time("2026-11-26 00:00:00+00:00")
     async def test_yearly_thanksgiving_is_today(self, hass: HomeAssistant):
-        """On Thanksgiving day, is_today binary sensor is on; days_until points to next year."""
+        """On Thanksgiving day, is_today binary sensor is on; days_until points to
+        next year."""
         entry = MockConfigEntry(
             domain=DOMAIN,
             data=_cp_yearly_nth(dtstart="2020-01-01"),
@@ -680,7 +683,9 @@ class TestCalendarCustomPattern:
         from custom_components.whenhub.calendar import _custom_pattern_events
 
         data = _cp_daily(dtstart="2024-01-01")
-        events = _custom_pattern_events(data, date(2026, 4, 6), date(2026, 4, 6), "Test")
+        events = _custom_pattern_events(
+            data, date(2026, 4, 6), date(2026, 4, 6), "Test"
+        )
         assert events[0].description == "Custom Pattern"
 
     @pytest.mark.asyncio
@@ -689,7 +694,9 @@ class TestCalendarCustomPattern:
         from custom_components.whenhub.calendar import _custom_pattern_events
 
         data = _cp_daily(dtstart="2024-01-01")
-        events = _custom_pattern_events(data, date(2026, 4, 6), date(2026, 4, 6), "Test")
+        events = _custom_pattern_events(
+            data, date(2026, 4, 6), date(2026, 4, 6), "Test"
+        )
         assert events[0].end == date(2026, 4, 7)
 
     @pytest.mark.asyncio
@@ -698,7 +705,9 @@ class TestCalendarCustomPattern:
         from custom_components.whenhub.calendar import _custom_pattern_events
 
         data = _cp_daily(dtstart="2026-05-01")
-        events = _custom_pattern_events(data, date(2026, 4, 1), date(2026, 4, 30), "Test")
+        events = _custom_pattern_events(
+            data, date(2026, 4, 1), date(2026, 4, 30), "Test"
+        )
         assert len(events) == 0
 
     @pytest.mark.asyncio
@@ -716,7 +725,9 @@ class TestCalendarCustomPattern:
             "cp_count": 1,
         }
         # Only 2026-01-01 is the single occurrence
-        events = _custom_pattern_events(data, date(2026, 4, 1), date(2026, 4, 30), "Once")
+        events = _custom_pattern_events(
+            data, date(2026, 4, 1), date(2026, 4, 30), "Once"
+        )
         assert len(events) == 0
 
     @pytest.mark.asyncio

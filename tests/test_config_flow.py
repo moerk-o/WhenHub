@@ -37,8 +37,11 @@ class TestConfigFlowUserStep:
         assert result["step_id"] == "trip"
 
     @pytest.mark.asyncio
-    async def test_user_step_milestone_routes_to_milestone_step(self, hass: HomeAssistant):
-        """Test that selecting milestone event type routes to milestone configuration."""
+    async def test_user_step_milestone_routes_to_milestone_step(
+        self, hass: HomeAssistant
+    ):
+        """Test that selecting milestone event type routes to milestone
+        configuration."""
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": "user"}
         )
@@ -92,8 +95,11 @@ class TestConfigFlowSpecialEvents:
         assert result["step_id"] == "dst_event"
 
     @pytest.mark.asyncio
-    async def test_special_category_traditional_routes_to_special_step(self, hass: HomeAssistant):
-        """Test that selecting traditional category routes to special event selection."""
+    async def test_special_category_traditional_routes_to_special_step(
+        self, hass: HomeAssistant
+    ):
+        """Test that selecting traditional category routes to special event
+        selection."""
         # Start flow
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": "user"}
@@ -175,14 +181,18 @@ class TestOptionsFlow:
     """Tests for options flow (reconfiguring existing entries)."""
 
     @pytest.mark.asyncio
-    async def test_options_flow_trip_shows_form(self, hass: HomeAssistant, trip_config_entry):
+    async def test_options_flow_trip_shows_form(
+        self, hass: HomeAssistant, trip_config_entry
+    ):
         """Test that options flow for trip shows the correct form."""
         trip_config_entry.add_to_hass(hass)
         assert await hass.config_entries.async_setup(trip_config_entry.entry_id)
         await hass.async_block_till_done()
 
         # Start options flow
-        result = await hass.config_entries.options.async_init(trip_config_entry.entry_id)
+        result = await hass.config_entries.options.async_init(
+            trip_config_entry.entry_id
+        )
 
         assert result["type"] == FlowResultType.FORM
         assert result["step_id"] == "trip_options"
@@ -192,7 +202,9 @@ class TestOptionsFlow:
         assert any("end_date" in str(k) for k in schema_keys)
 
     @pytest.mark.asyncio
-    async def test_options_flow_trip_update(self, hass: HomeAssistant, trip_config_entry):
+    async def test_options_flow_trip_update(
+        self, hass: HomeAssistant, trip_config_entry
+    ):
         """Test that trip options can be updated."""
         from datetime import date
         trip_config_entry.add_to_hass(hass)
@@ -200,7 +212,9 @@ class TestOptionsFlow:
         await hass.async_block_till_done()
 
         # Start options flow
-        result = await hass.config_entries.options.async_init(trip_config_entry.entry_id)
+        result = await hass.config_entries.options.async_init(
+            trip_config_entry.entry_id
+        )
 
         # Update trip details
         result = await hass.config_entries.options.async_configure(
@@ -216,14 +230,18 @@ class TestOptionsFlow:
         assert trip_config_entry.data["start_date"] == date(2026, 9, 1)
 
     @pytest.mark.asyncio
-    async def test_options_flow_milestone_shows_form(self, hass: HomeAssistant, milestone_config_entry):
+    async def test_options_flow_milestone_shows_form(
+        self, hass: HomeAssistant, milestone_config_entry
+    ):
         """Test that options flow for milestone shows the correct form."""
         milestone_config_entry.add_to_hass(hass)
         assert await hass.config_entries.async_setup(milestone_config_entry.entry_id)
         await hass.async_block_till_done()
 
         # Start options flow
-        result = await hass.config_entries.options.async_init(milestone_config_entry.entry_id)
+        result = await hass.config_entries.options.async_init(
+            milestone_config_entry.entry_id
+        )
 
         assert result["type"] == FlowResultType.FORM
         assert result["step_id"] == "milestone_options"
@@ -231,7 +249,9 @@ class TestOptionsFlow:
         assert any("target_date" in str(k) for k in schema_keys)
 
     @pytest.mark.asyncio
-    async def test_options_flow_milestone_update(self, hass: HomeAssistant, milestone_config_entry):
+    async def test_options_flow_milestone_update(
+        self, hass: HomeAssistant, milestone_config_entry
+    ):
         """Test that milestone options can be updated."""
         from datetime import date
         milestone_config_entry.add_to_hass(hass)
@@ -239,7 +259,9 @@ class TestOptionsFlow:
         await hass.async_block_till_done()
 
         # Start options flow
-        result = await hass.config_entries.options.async_init(milestone_config_entry.entry_id)
+        result = await hass.config_entries.options.async_init(
+            milestone_config_entry.entry_id
+        )
 
         # Update milestone details
         result = await hass.config_entries.options.async_configure(
@@ -254,14 +276,18 @@ class TestOptionsFlow:
         assert milestone_config_entry.data["target_date"] == date(2026, 6, 30)
 
     @pytest.mark.asyncio
-    async def test_options_flow_anniversary_shows_form(self, hass: HomeAssistant, anniversary_config_entry):
+    async def test_options_flow_anniversary_shows_form(
+        self, hass: HomeAssistant, anniversary_config_entry
+    ):
         """Test that options flow for anniversary shows the correct form."""
         anniversary_config_entry.add_to_hass(hass)
         assert await hass.config_entries.async_setup(anniversary_config_entry.entry_id)
         await hass.async_block_till_done()
 
         # Start options flow
-        result = await hass.config_entries.options.async_init(anniversary_config_entry.entry_id)
+        result = await hass.config_entries.options.async_init(
+            anniversary_config_entry.entry_id
+        )
 
         assert result["type"] == FlowResultType.FORM
         assert result["step_id"] == "anniversary_options"
@@ -269,7 +295,9 @@ class TestOptionsFlow:
         assert any("target_date" in str(k) for k in schema_keys)
 
     @pytest.mark.asyncio
-    async def test_options_flow_anniversary_update(self, hass: HomeAssistant, anniversary_config_entry):
+    async def test_options_flow_anniversary_update(
+        self, hass: HomeAssistant, anniversary_config_entry
+    ):
         """Test that anniversary options can be updated."""
         from datetime import date
         anniversary_config_entry.add_to_hass(hass)
@@ -277,7 +305,9 @@ class TestOptionsFlow:
         await hass.async_block_till_done()
 
         # Start options flow
-        result = await hass.config_entries.options.async_init(anniversary_config_entry.entry_id)
+        result = await hass.config_entries.options.async_init(
+            anniversary_config_entry.entry_id
+        )
 
         # Update anniversary details
         result = await hass.config_entries.options.async_configure(
@@ -292,14 +322,18 @@ class TestOptionsFlow:
         assert anniversary_config_entry.data["target_date"] == date(2010, 6, 15)
 
     @pytest.mark.asyncio
-    async def test_options_flow_special_shows_form(self, hass: HomeAssistant, special_config_entry):
+    async def test_options_flow_special_shows_form(
+        self, hass: HomeAssistant, special_config_entry
+    ):
         """Test that options flow for special event shows the correct form."""
         special_config_entry.add_to_hass(hass)
         assert await hass.config_entries.async_setup(special_config_entry.entry_id)
         await hass.async_block_till_done()
 
         # Start options flow
-        result = await hass.config_entries.options.async_init(special_config_entry.entry_id)
+        result = await hass.config_entries.options.async_init(
+            special_config_entry.entry_id
+        )
 
         assert result["type"] == FlowResultType.FORM
         assert result["step_id"] == "special_options"
@@ -307,14 +341,18 @@ class TestOptionsFlow:
         assert any("image_path" in str(k) for k in schema_keys)
 
     @pytest.mark.asyncio
-    async def test_options_flow_special_update(self, hass: HomeAssistant, special_config_entry):
+    async def test_options_flow_special_update(
+        self, hass: HomeAssistant, special_config_entry
+    ):
         """Test that special event options can be updated."""
         special_config_entry.add_to_hass(hass)
         assert await hass.config_entries.async_setup(special_config_entry.entry_id)
         await hass.async_block_till_done()
 
         # Start options flow
-        result = await hass.config_entries.options.async_init(special_config_entry.entry_id)
+        result = await hass.config_entries.options.async_init(
+            special_config_entry.entry_id
+        )
 
         # Update special event details
         result = await hass.config_entries.options.async_configure(
@@ -327,14 +365,18 @@ class TestOptionsFlow:
         assert result["type"] == FlowResultType.CREATE_ENTRY
 
     @pytest.mark.asyncio
-    async def test_options_flow_dst_shows_form(self, hass: HomeAssistant, dst_eu_config_entry):
+    async def test_options_flow_dst_shows_form(
+        self, hass: HomeAssistant, dst_eu_config_entry
+    ):
         """Test that options flow for DST event shows the correct form."""
         dst_eu_config_entry.add_to_hass(hass)
         assert await hass.config_entries.async_setup(dst_eu_config_entry.entry_id)
         await hass.async_block_till_done()
 
         # Start options flow
-        result = await hass.config_entries.options.async_init(dst_eu_config_entry.entry_id)
+        result = await hass.config_entries.options.async_init(
+            dst_eu_config_entry.entry_id
+        )
 
         assert result["type"] == FlowResultType.FORM
         assert result["step_id"] == "dst_options"
@@ -342,14 +384,18 @@ class TestOptionsFlow:
         assert any("dst_region" in str(k) for k in schema_keys)
 
     @pytest.mark.asyncio
-    async def test_options_flow_dst_update(self, hass: HomeAssistant, dst_eu_config_entry):
+    async def test_options_flow_dst_update(
+        self, hass: HomeAssistant, dst_eu_config_entry
+    ):
         """Test that DST event options can be updated."""
         dst_eu_config_entry.add_to_hass(hass)
         assert await hass.config_entries.async_setup(dst_eu_config_entry.entry_id)
         await hass.async_block_till_done()
 
         # Start options flow
-        result = await hass.config_entries.options.async_init(dst_eu_config_entry.entry_id)
+        result = await hass.config_entries.options.async_init(
+            dst_eu_config_entry.entry_id
+        )
 
         # Update DST event details
         result = await hass.config_entries.options.async_configure(
@@ -365,7 +411,9 @@ class TestOptionsFlow:
         assert dst_eu_config_entry.data["dst_region"] == "eu"
 
     @pytest.mark.asyncio
-    async def test_options_flow_trip_invalid_dates(self, hass: HomeAssistant, trip_config_entry):
+    async def test_options_flow_trip_invalid_dates(
+        self, hass: HomeAssistant, trip_config_entry
+    ):
         """Test that trip options flow rejects invalid date range."""
         from datetime import date
         trip_config_entry.add_to_hass(hass)
@@ -373,7 +421,9 @@ class TestOptionsFlow:
         await hass.async_block_till_done()
 
         # Start options flow
-        result = await hass.config_entries.options.async_init(trip_config_entry.entry_id)
+        result = await hass.config_entries.options.async_init(
+            trip_config_entry.entry_id
+        )
 
         # Try to set end date before start date
         result = await hass.config_entries.options.async_configure(

@@ -40,7 +40,11 @@ async def test_entity_id_english_system_uses_english_keys(hass: HomeAssistant):
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    sensor_ids = [s.entity_id for s in hass.states.async_all() if s.entity_id.startswith("sensor.")]
+    sensor_ids = [
+        s.entity_id
+        for s in hass.states.async_all()
+        if s.entity_id.startswith("sensor.")
+    ]
 
     assert any("days_until" in eid for eid in sensor_ids), \
         f"Expected 'days_until' in entity IDs, got: {sensor_ids}"
@@ -64,7 +68,11 @@ async def test_entity_id_german_system_uses_english_keys(hass: HomeAssistant):
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    sensor_ids = [s.entity_id for s in hass.states.async_all() if s.entity_id.startswith("sensor.")]
+    sensor_ids = [
+        s.entity_id
+        for s in hass.states.async_all()
+        if s.entity_id.startswith("sensor.")
+    ]
 
     assert any("days_until" in eid for eid in sensor_ids), \
         f"Expected English 'days_until' even on German HA, got: {sensor_ids}"

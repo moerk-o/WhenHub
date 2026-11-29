@@ -32,7 +32,8 @@ class MilestoneSensor(BaseCountdownSensor):
     - days_until: Integer days until the milestone date
     - event_date: Target date of the milestone (ISO format)
 
-    Unlike Trip sensors (which have start/end dates) or Anniversary sensors (which repeat),
+    Unlike Trip sensors (which have start/end dates) or Anniversary sensors
+    (which repeat),
     Milestone sensors focus on a single target date that occurs once.
 
     Data is provided by the WhenHubCoordinator for efficient updates.
@@ -50,15 +51,20 @@ class MilestoneSensor(BaseCountdownSensor):
         Args:
             coordinator: The data update coordinator for this event
             config_entry: Home Assistant config entry for this integration
-            event_data: Dictionary containing milestone configuration (name, target_date, etc.)
+            event_data: Dictionary containing milestone configuration
+                (name, target_date, etc.)
             sensor_type: Type of sensor to create (from MILESTONE_SENSOR_TYPES)
         """
-        super().__init__(coordinator, config_entry, event_data, sensor_type, MILESTONE_SENSOR_TYPES)
+        super().__init__(
+            coordinator, config_entry, event_data, sensor_type, MILESTONE_SENSOR_TYPES
+        )
 
     @property
     def icon(self) -> str | None:
         """Return calendar-sync icon when date comes from an entity."""
-        if self._sensor_type == "event_date" and self._event_data.get(CONF_EVENT_DATE_USE_ENTITY):
+        if self._sensor_type == "event_date" and self._event_data.get(
+            CONF_EVENT_DATE_USE_ENTITY
+        ):
             return "mdi:calendar-sync"
         return self.entity_description.icon
 
@@ -84,7 +90,8 @@ class MilestoneSensor(BaseCountdownSensor):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return state attributes for this sensor.
 
-        Only event_date sensors get attributes - other milestone sensors return empty dict
+        Only event_date sensors get attributes - other milestone sensors return
+        an empty dict
         to keep the state clean and focused.
 
         Returns:
@@ -94,7 +101,9 @@ class MilestoneSensor(BaseCountdownSensor):
             attributes = self._get_base_attributes()
             attributes.update(self._get_countdown_attributes())
             if self._event_data.get(CONF_EVENT_DATE_USE_ENTITY):
-                attributes["date_source_entity"] = self._event_data.get(CONF_EVENT_DATE_ENTITY_ID)
+                attributes["date_source_entity"] = self._event_data.get(
+                    CONF_EVENT_DATE_ENTITY_ID
+                )
             return attributes
 
         return {}

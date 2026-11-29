@@ -49,7 +49,11 @@ class CustomPatternSensor(BaseCountdownSensor):
             sensor_type: Type of sensor to create (from CUSTOM_PATTERN_SENSOR_TYPES)
         """
         super().__init__(
-            coordinator, config_entry, event_data, sensor_type, CUSTOM_PATTERN_SENSOR_TYPES
+            coordinator,
+            config_entry,
+            event_data,
+            sensor_type,
+            CUSTOM_PATTERN_SENSOR_TYPES,
         )
 
     @property

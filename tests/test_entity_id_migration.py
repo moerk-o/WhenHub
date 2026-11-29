@@ -48,8 +48,13 @@ def _patch_registry(entities, registry_lookup=None):
     registry = MagicMock()
     registry.async_get.side_effect = lambda eid: (registry_lookup or {}).get(eid)
 
-    with patch("custom_components.whenhub.er.async_get", return_value=registry), \
-         patch("custom_components.whenhub.er.async_entries_for_config_entry", return_value=entities):
+    with (
+        patch("custom_components.whenhub.er.async_get", return_value=registry),
+        patch(
+            "custom_components.whenhub.er.async_entries_for_config_entry",
+            return_value=entities,
+        ),
+    ):
         yield registry
 
 
@@ -62,7 +67,13 @@ class TestMigrationV1ToV2German:
     @pytest.mark.asyncio
     async def test_event_date_renamed(self):
         entry = _make_entry(entry_id="abc123", title="Johns Geburtstag")
-        entities = [_make_entity("sensor.johns_geburtstag_ereignisdatum", "abc123_event_date", "sensor")]
+        entities = [
+            _make_entity(
+                "sensor.johns_geburtstag_ereignisdatum",
+                "abc123_event_date",
+                "sensor",
+            )
+        ]
         hass = MagicMock()
 
         with _patch_registry(entities) as reg:
@@ -78,7 +89,13 @@ class TestMigrationV1ToV2German:
     @pytest.mark.asyncio
     async def test_binary_sensor_renamed(self):
         entry = _make_entry(entry_id="abc123", title="Johns Geburtstag")
-        entities = [_make_entity("binary_sensor.johns_geburtstag_ist_heute", "abc123_binary_is_today", "binary_sensor")]
+        entities = [
+            _make_entity(
+                "binary_sensor.johns_geburtstag_ist_heute",
+                "abc123_binary_is_today",
+                "binary_sensor",
+            )
+        ]
         hass = MagicMock()
 
         with _patch_registry(entities) as reg:
@@ -93,7 +110,9 @@ class TestMigrationV1ToV2German:
     @pytest.mark.asyncio
     async def test_image_entity_renamed(self):
         entry = _make_entry(entry_id="abc123", title="Johns Geburtstag")
-        entities = [_make_entity("image.johns_geburtstag_ereignisbild", "abc123_image", "image")]
+        entities = [
+            _make_entity("image.johns_geburtstag_ereignisbild", "abc123_image", "image")
+        ]
         hass = MagicMock()
 
         with _patch_registry(entities) as reg:
@@ -109,10 +128,24 @@ class TestMigrationV1ToV2German:
     async def test_multiple_entities_all_renamed(self):
         entry = _make_entry(entry_id="abc123", title="Johns Geburtstag")
         entities = [
-            _make_entity("sensor.johns_geburtstag_tage_bis_nachster", "abc123_days_until_next", "sensor"),
-            _make_entity("sensor.johns_geburtstag_tage_seit_letzter", "abc123_days_since_last", "sensor"),
-            _make_entity("binary_sensor.johns_geburtstag_ist_heute", "abc123_binary_is_today", "binary_sensor"),
-            _make_entity("image.johns_geburtstag_ereignisbild", "abc123_image", "image"),
+            _make_entity(
+                "sensor.johns_geburtstag_tage_bis_nachster",
+                "abc123_days_until_next",
+                "sensor",
+            ),
+            _make_entity(
+                "sensor.johns_geburtstag_tage_seit_letzter",
+                "abc123_days_since_last",
+                "sensor",
+            ),
+            _make_entity(
+                "binary_sensor.johns_geburtstag_ist_heute",
+                "abc123_binary_is_today",
+                "binary_sensor",
+            ),
+            _make_entity(
+                "image.johns_geburtstag_ereignisbild", "abc123_image", "image"
+            ),
         ]
         hass = MagicMock()
 
@@ -131,7 +164,13 @@ class TestMigrationV1ToV2English:
     @pytest.mark.asyncio
     async def test_event_date_already_correct_not_renamed(self):
         entry = _make_entry(entry_id="abc123", title="Johns Birthday")
-        entities = [_make_entity("sensor.johns_birthday_event_date", "abc123_event_date", "sensor")]
+        entities = [
+            _make_entity(
+                "sensor.johns_birthday_event_date",
+                "abc123_event_date",
+                "sensor",
+            )
+        ]
         hass = MagicMock()
 
         with _patch_registry(entities) as reg:
@@ -142,7 +181,13 @@ class TestMigrationV1ToV2English:
     @pytest.mark.asyncio
     async def test_days_until_start_renamed_to_days_until(self):
         entry = _make_entry(entry_id="abc123", title="Denmark Vacation")
-        entities = [_make_entity("sensor.denmark_vacation_days_until_start", "abc123_days_until", "sensor")]
+        entities = [
+            _make_entity(
+                "sensor.denmark_vacation_days_until_start",
+                "abc123_days_until",
+                "sensor",
+            )
+        ]
         hass = MagicMock()
 
         with _patch_registry(entities) as reg:
@@ -156,7 +201,13 @@ class TestMigrationV1ToV2English:
     @pytest.mark.asyncio
     async def test_trip_days_remaining_renamed(self):
         entry = _make_entry(entry_id="abc123", title="Denmark Vacation")
-        entities = [_make_entity("sensor.denmark_vacation_trip_days_remaining", "abc123_trip_left_days", "sensor")]
+        entities = [
+            _make_entity(
+                "sensor.denmark_vacation_trip_days_remaining",
+                "abc123_trip_left_days",
+                "sensor",
+            )
+        ]
         hass = MagicMock()
 
         with _patch_registry(entities) as reg:
@@ -170,7 +221,13 @@ class TestMigrationV1ToV2English:
     @pytest.mark.asyncio
     async def test_trip_percent_remaining_renamed(self):
         entry = _make_entry(entry_id="abc123", title="Denmark Vacation")
-        entities = [_make_entity("sensor.denmark_vacation_trip_percent_remaining", "abc123_trip_left_percent", "sensor")]
+        entities = [
+            _make_entity(
+                "sensor.denmark_vacation_trip_percent_remaining",
+                "abc123_trip_left_percent",
+                "sensor",
+            )
+        ]
         hass = MagicMock()
 
         with _patch_registry(entities) as reg:
@@ -225,7 +282,9 @@ class TestMigrationCalendarEntry:
 
     @pytest.mark.asyncio
     async def test_calendar_entry_version_bumped(self):
-        entry = _make_entry(entry_id="cal1", title="WhenHub Calendar", entry_type=ENTRY_TYPE_CALENDAR)
+        entry = _make_entry(
+            entry_id="cal1", title="WhenHub Calendar", entry_type=ENTRY_TYPE_CALENDAR
+        )
         hass = MagicMock()
 
         result = await async_migrate_entry(hass, entry)
@@ -235,11 +294,17 @@ class TestMigrationCalendarEntry:
 
     @pytest.mark.asyncio
     async def test_calendar_entry_no_entity_registry_access(self):
-        entry = _make_entry(entry_id="cal1", title="WhenHub Calendar", entry_type=ENTRY_TYPE_CALENDAR)
+        entry = _make_entry(
+            entry_id="cal1", title="WhenHub Calendar", entry_type=ENTRY_TYPE_CALENDAR
+        )
         hass = MagicMock()
 
-        with patch("custom_components.whenhub.er.async_get") as mock_get, \
-             patch("custom_components.whenhub.er.async_entries_for_config_entry") as mock_entries:
+        with (
+            patch("custom_components.whenhub.er.async_get") as mock_get,
+            patch(
+                "custom_components.whenhub.er.async_entries_for_config_entry"
+            ) as mock_entries,
+        ):
             await async_migrate_entry(hass, entry)
             mock_get.assert_not_called()
             mock_entries.assert_not_called()
@@ -254,11 +319,19 @@ class TestMigrationConflict:
     @pytest.mark.asyncio
     async def test_conflict_skips_rename(self):
         entry = _make_entry(entry_id="abc123", title="Johns Birthday")
-        entities = [_make_entity("sensor.johns_birthday_ereignisdatum", "abc123_event_date", "sensor")]
+        entities = [
+            _make_entity(
+                "sensor.johns_birthday_ereignisdatum",
+                "abc123_event_date",
+                "sensor",
+            )
+        ]
         existing = MagicMock()
         hass = MagicMock()
 
-        with _patch_registry(entities, registry_lookup={"sensor.johns_birthday_event_date": existing}) as reg:
+        with _patch_registry(
+            entities, registry_lookup={"sensor.johns_birthday_event_date": existing}
+        ) as reg:
             result = await async_migrate_entry(hass, entry)
 
         assert result is True
@@ -277,8 +350,12 @@ class TestMigrationAlreadyMigrated:
         entry = _make_entry(version=2)
         hass = MagicMock()
 
-        with patch("custom_components.whenhub.er.async_get") as mock_get, \
-             patch("custom_components.whenhub.er.async_entries_for_config_entry") as mock_entries:
+        with (
+            patch("custom_components.whenhub.er.async_get") as mock_get,
+            patch(
+                "custom_components.whenhub.er.async_entries_for_config_entry"
+            ) as mock_entries,
+        ):
             result = await async_migrate_entry(hass, entry)
 
         assert result is True

@@ -9,12 +9,16 @@ from homeassistant.core import HomeAssistant
 # =============================================================================
 
 @pytest.mark.asyncio
-async def test_single_day_trip_countdown(hass: HomeAssistant, single_day_trip_config_entry):
+async def test_single_day_trip_countdown(
+    hass: HomeAssistant, single_day_trip_config_entry
+):
     """Test single day trip (start = end) countdown works correctly."""
     single_day_trip_config_entry.add_to_hass(hass)
 
     with freeze_time("2026-08-10 10:00:00+00:00"):  # 5 days before
-        assert await hass.config_entries.async_setup(single_day_trip_config_entry.entry_id)
+        assert await hass.config_entries.async_setup(
+            single_day_trip_config_entry.entry_id
+        )
         await hass.async_block_till_done()
 
         # Days until start
@@ -29,12 +33,16 @@ async def test_single_day_trip_countdown(hass: HomeAssistant, single_day_trip_co
 
 
 @pytest.mark.asyncio
-async def test_single_day_trip_on_the_day(hass: HomeAssistant, single_day_trip_config_entry):
+async def test_single_day_trip_on_the_day(
+    hass: HomeAssistant, single_day_trip_config_entry
+):
     """Test single day trip sensors on the actual day."""
     single_day_trip_config_entry.add_to_hass(hass)
 
     with freeze_time("2026-08-15 10:00:00+00:00"):  # The day itself
-        assert await hass.config_entries.async_setup(single_day_trip_config_entry.entry_id)
+        assert await hass.config_entries.async_setup(
+            single_day_trip_config_entry.entry_id
+        )
         await hass.async_block_till_done()
 
         # All binary sensors should be on
@@ -98,7 +106,9 @@ async def test_past_milestone_days(hass: HomeAssistant, past_milestone_config_en
     past_milestone_config_entry.add_to_hass(hass)
 
     with freeze_time("2026-01-15 10:00:00+00:00"):  # 2 years after milestone
-        assert await hass.config_entries.async_setup(past_milestone_config_entry.entry_id)
+        assert await hass.config_entries.async_setup(
+            past_milestone_config_entry.entry_id
+        )
         await hass.async_block_till_done()
 
         # Days until should be negative or 0
@@ -163,18 +173,23 @@ async def test_long_trip_during_trip(hass: HomeAssistant, long_trip_config_entry
 # =============================================================================
 
 @pytest.mark.asyncio
-async def test_leap_year_anniversary_in_non_leap_year(hass: HomeAssistant, leap_year_anniversary_config_entry):
+async def test_leap_year_anniversary_in_non_leap_year(
+    hass: HomeAssistant, leap_year_anniversary_config_entry
+):
     """Test Feb 29 anniversary handled correctly in non-leap year."""
     leap_year_anniversary_config_entry.add_to_hass(hass)
 
     with freeze_time("2025-02-20 10:00:00+00:00"):  # 2025 is NOT a leap year
-        assert await hass.config_entries.async_setup(leap_year_anniversary_config_entry.entry_id)
+        assert await hass.config_entries.async_setup(
+            leap_year_anniversary_config_entry.entry_id
+        )
         await hass.async_block_till_done()
 
         # Next date should be Feb 28 (not Feb 29)
         next_date = hass.states.get("sensor.schaltjahr_geburtstag_next_date")
         assert next_date is not None
-        assert get_date_from_state(next_date.state) == "2025-02-28"  # Falls back to Feb 28
+        # Falls back to Feb 28
+        assert get_date_from_state(next_date.state) == "2025-02-28"
 
         # Days until should be 8 (Feb 20 -> Feb 28)
         days = hass.states.get("sensor.schaltjahr_geburtstag_days_until_next")
@@ -183,12 +198,16 @@ async def test_leap_year_anniversary_in_non_leap_year(hass: HomeAssistant, leap_
 
 
 @pytest.mark.asyncio
-async def test_leap_year_anniversary_in_leap_year(hass: HomeAssistant, leap_year_anniversary_config_entry):
+async def test_leap_year_anniversary_in_leap_year(
+    hass: HomeAssistant, leap_year_anniversary_config_entry
+):
     """Test Feb 29 anniversary in actual leap year."""
     leap_year_anniversary_config_entry.add_to_hass(hass)
 
     with freeze_time("2028-02-20 10:00:00+00:00"):  # 2028 IS a leap year
-        assert await hass.config_entries.async_setup(leap_year_anniversary_config_entry.entry_id)
+        assert await hass.config_entries.async_setup(
+            leap_year_anniversary_config_entry.entry_id
+        )
         await hass.async_block_till_done()
 
         # Next date should be Feb 29 (leap year!)

@@ -230,7 +230,9 @@ class TestAnniversaryNoExpiry:
 # Custom Pattern expiry tests
 # ---------------------------------------------------------------------------
 
-def _cp_weekly_data(end_type: str, cp_until: str | None = None, cp_count: int | None = None) -> dict:
+def _cp_weekly_data(
+    end_type: str, cp_until: str | None = None, cp_count: int | None = None
+) -> dict:
     """Create minimal custom pattern event data for a weekly Monday pattern."""
     return {
         "event_type": EVENT_TYPE_SPECIAL,

@@ -219,11 +219,17 @@ def format_countdown_text(target_date: date, today: date) -> str:
 
     parts = []
     if breakdown["years"] > 0:
-        parts.append(f"{breakdown['years']} Jahr{'e' if breakdown['years'] > 1 else ''}")
+        parts.append(
+            f"{breakdown['years']} Jahr{'e' if breakdown['years'] > 1 else ''}"
+        )
     if breakdown["months"] > 0:
-        parts.append(f"{breakdown['months']} Monat{'e' if breakdown['months'] > 1 else ''}")
+        parts.append(
+            f"{breakdown['months']} Monat{'e' if breakdown['months'] > 1 else ''}"
+        )
     if breakdown["weeks"] > 0:
-        parts.append(f"{breakdown['weeks']} Woche{'n' if breakdown['weeks'] > 1 else ''}")
+        parts.append(
+            f"{breakdown['weeks']} Woche{'n' if breakdown['weeks'] > 1 else ''}"
+        )
     if breakdown["days"] > 0:
         parts.append(f"{breakdown['days']} Tag{'e' if breakdown['days'] > 1 else ''}")
 
@@ -338,11 +344,11 @@ def calculate_easter(year: int) -> date | None:
     h = (19 * a + b - d - g + 15) % 30
     i = c // 4
     k = c % 4
-    l = (32 + 2 * e + 2 * i - h - k) % 7
-    m = (a + 11 * h + 22 * l) // 451
+    ell = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * ell) // 451
 
-    month = (h + l - 7 * m + 114) // 31
-    day = ((h + l - 7 * m + 114) % 31) + 1
+    month = (h + ell - 7 * m + 114) // 31
+    day = ((h + ell - 7 * m + 114) % 31) + 1
 
     try:
         return date(year, month, day)
@@ -737,7 +743,7 @@ def _apply_day_rule(kwargs: dict, config: dict) -> None:
 
 
 def build_rrule_from_config(config: dict) -> rrule | rruleset:
-    """Build a dateutil rrule (or rruleset for EXDATE) from a Custom Pattern config dict.
+    """Build a dateutil rrule (or rruleset for EXDATE) from a Custom Pattern config.
 
     Args:
         config: entry.data dict containing cp_* keys

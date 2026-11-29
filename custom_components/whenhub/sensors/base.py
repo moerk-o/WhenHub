@@ -38,7 +38,9 @@ DEVICE_CLASS_MAP = {
 }
 
 
-def create_sensor_description(sensor_key: str, sensor_config: dict) -> SensorEntityDescription:
+def create_sensor_description(
+    sensor_key: str, sensor_config: dict
+) -> SensorEntityDescription:
     """Create a SensorEntityDescription from sensor config dict.
 
     Args:
@@ -92,7 +94,13 @@ def get_device_info(config_entry: ConfigEntry, event_data: dict) -> DeviceInfo:
 
 
 # Re-export parse_date for backward compatibility
-__all__ = ["get_device_info", "parse_date", "BaseSensor", "BaseCountdownSensor", "create_sensor_description"]
+__all__ = [
+    "get_device_info",
+    "parse_date",
+    "BaseSensor",
+    "BaseCountdownSensor",
+    "create_sensor_description",
+]
 
 
 class BaseSensor(CoordinatorEntity["WhenHubCoordinator"], SensorEntity):
@@ -126,8 +134,10 @@ class BaseSensor(CoordinatorEntity["WhenHubCoordinator"], SensorEntity):
             coordinator: The data update coordinator for this event
             config_entry: Home Assistant config entry for this integration
             event_data: Dictionary with event configuration (name, dates, etc.)
-            sensor_type: String identifying sensor type (e.g. 'days_until', 'countdown_text')
-            sensor_types: Dictionary mapping sensor types to their metadata (name, icon, unit)
+            sensor_type: String identifying sensor type
+                (e.g. 'days_until', 'countdown_text')
+            sensor_types: Dictionary mapping sensor types to their metadata
+                (name, icon, unit)
         """
         super().__init__(coordinator)
         self._config_entry = config_entry
@@ -221,13 +231,16 @@ class BaseCountdownSensor(BaseSensor):
             sensor_type: Type of sensor being created
             sensor_types: Sensor type definitions with metadata
         """
-        super().__init__(coordinator, config_entry, event_data, sensor_type, sensor_types)
+        super().__init__(
+            coordinator, config_entry, event_data, sensor_type, sensor_types
+        )
 
     def _get_countdown_attributes(self) -> dict[str, int]:
         """Get countdown breakdown as individual attributes from coordinator data.
 
         Returns:
-            Dictionary with breakdown_years, breakdown_months, breakdown_weeks, breakdown_days keys
+            Dictionary with breakdown_years, breakdown_months, breakdown_weeks and
+            breakdown_days keys
         """
         breakdown = self.coordinator.data.get("countdown_breakdown", {})
         return {
