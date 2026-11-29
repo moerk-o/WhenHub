@@ -63,7 +63,7 @@ Requires Home Assistant 2024.12 or newer.
 2. Choose the event type: Trip, Milestone, Anniversary, Special Event or WhenHub Calendar.
 3. Fill in the form. Each field has a short help text.
 
-<!-- screenshot: add-event-type — the "Choose WhenHub event type" step with the five options -->
+![Choosing the event type](assets/add-event-type.png)
 
 WhenHub suggests a name, for example "Trip", "Christmas Eve" or "Yearly Pattern". If the name is already taken, it appends a number ("Trip 2"). You can change the name in the dialog Home Assistant shows after setup.
 
@@ -140,7 +140,7 @@ A trip has a start date and an end date.
 
 ### Available Entities
 
-<!-- screenshot: device-page — the device page of a trip with its sensors, binary sensors and image -->
+![Device page of a trip](assets/device-page.png)
 
 | Entity | Key | Description |
 |---|---|---|
@@ -349,7 +349,7 @@ Many recurring dates follow weekday rules and move every year. Without Custom Pa
 
 Choose **Special Event** → **Custom Pattern**. The steps that follow depend on the frequency.
 
-<!-- screenshot: custom-pattern-step — the "Yearly pattern — month and rule" step of the Custom Pattern setup -->
+![Custom Pattern: yearly pattern step](assets/custom-pattern-step.png)
 
 **Step 1 — Frequency, anchor date, interval**
 
@@ -439,7 +439,7 @@ On an occurrence day:
 
 The WhenHub Calendar shows your WhenHub events in the Home Assistant calendar, like any other calendar integration. It creates a single calendar entity instead of sensors.
 
-<!-- screenshot: calendar-view — the Home Assistant calendar with a trip, an anniversary and a holiday from WhenHub -->
+![WhenHub events in the Home Assistant calendar](assets/calendar-view.png)
 
 ### Configuration
 
@@ -492,7 +492,7 @@ Every event has an **Event image** entity. Without an image of your own, WhenHub
 | Anniversary | Pink background with a heart |
 | Special Event (all categories) | Purple background with a star |
 
-<!-- screenshot: image-card — the Event image entity of a trip on a dashboard picture card -->
+![Event image entity](assets/image-card.png)
 
 ### Adding an Image
 
@@ -547,7 +547,7 @@ WhenHub reports in **Settings** → **System** → **Repairs** when an event nee
 | **Date source entity removed** | An entity used as a date source was deleted. The sensors of the event are unavailable. | The entity comes back, or you choose another entity or a fixed date, or you delete the event |
 | **Trip date order invalid** | A trip's end date from an entity is before its start date. The sensors of the trip are unavailable. | Automatically, once the end date is after the start date again |
 
-<!-- screenshot: repairs-expired — the "WhenHub event expired" notification in Settings → System → Repairs -->
+![Expiry notification in Repairs](assets/repairs-expired.png)
 
 ### Expiry Notifications
 
