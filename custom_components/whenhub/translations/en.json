@@ -6,6 +6,9 @@
         "description": "Select the type of event you want to create",
         "data": {
           "event_type": "Event type"
+        },
+        "data_description": {
+          "event_type": "Each event becomes its own device with countdown sensors; WhenHub Calendar instead shows your existing WhenHub events in the HA calendar"
         }
       },
       "trip": {
@@ -121,6 +124,9 @@
         "description": "Select a category for your special event",
         "data": {
           "special_category": "Event category"
+        },
+        "data_description": {
+          "special_category": "Holidays have fixed or computed dates, Daylight Saving Time tracks the clock change, Custom Pattern lets you define your own repeating rule"
         }
       },
       "special_event": {
@@ -166,6 +172,9 @@
         "description": "Choose which events should appear in the HA calendar view.",
         "data": {
           "calendar_scope": "Scope"
+        },
+        "data_description": {
+          "calendar_scope": "All events includes every WhenHub event; filter by type or select specific events in the next step"
         }
       },
       "calendar_by_type": {
@@ -173,6 +182,9 @@
         "description": "Select which event types should appear in the calendar.",
         "data": {
           "calendar_types": "Event types"
+        },
+        "data_description": {
+          "calendar_types": "Only events of the selected types appear, including events added later"
         }
       },
       "calendar_specific": {
@@ -180,6 +192,9 @@
         "description": "Select the specific events to include in the calendar.",
         "data": {
           "calendar_event_ids": "Events"
+        },
+        "data_description": {
+          "calendar_event_ids": "Only the selected events appear — events added later have to be added here"
         }
       },
       "cp_freq": {
@@ -191,6 +206,7 @@
           "cp_interval": "Repeat every N times"
         },
         "data_description": {
+          "cp_freq": "Basic unit of the repetition — combined with the interval below, e.g. Monthly and 3 means every quarter",
           "cp_dtstart": "First occurrence is calculated from this date",
           "cp_interval": "1 = every year/month/week/day; 2 = every other; etc."
         }
@@ -200,12 +216,19 @@
         "data": {
           "cp_bymonth": "Month",
           "cp_day_rule": "Day rule"
+        },
+        "data_description": {
+          "cp_bymonth": "The month in which the event takes place each year",
+          "cp_day_rule": "How the day within the month is chosen — the next step asks for the details"
         }
       },
       "cp_monthly": {
         "title": "Monthly pattern — day rule",
         "data": {
           "cp_day_rule": "Day rule"
+        },
+        "data_description": {
+          "cp_day_rule": "How the day within the month is chosen — the next step asks for the details"
         }
       },
       "cp_weekday_nth": {
@@ -213,42 +236,64 @@
         "data": {
           "cp_byday_pos": "Occurrence",
           "cp_byday_weekday": "Weekday"
+        },
+        "data_description": {
+          "cp_byday_pos": "Which occurrence of the weekday within the month, e.g. 2nd for the second Sunday",
+          "cp_byday_weekday": "The weekday to count, e.g. Sunday"
         }
       },
       "cp_weekday_last": {
         "title": "Last weekday of period",
         "data": {
           "cp_byday_weekday": "Weekday"
+        },
+        "data_description": {
+          "cp_byday_weekday": "The event falls on the last such weekday of the month"
         }
       },
       "cp_fixed_day": {
         "title": "Fixed day of month",
         "data": {
           "cp_bymonthday": "Day of month"
+        },
+        "data_description": {
+          "cp_bymonthday": "Day number 1–31 — months without this day (e.g. the 31st in April) are skipped"
         }
       },
       "cp_weekly": {
         "title": "Weekly pattern — weekdays",
         "data": {
           "cp_byday_list": "Days of the week"
+        },
+        "data_description": {
+          "cp_byday_list": "The event takes place on every selected weekday — select one or more"
         }
       },
       "cp_end": {
         "title": "End condition",
         "data": {
           "cp_end_type": "When does the pattern end?"
+        },
+        "data_description": {
+          "cp_end_type": "Without an end the pattern repeats forever; otherwise the next step asks for the last date or the number of occurrences"
         }
       },
       "cp_end_until": {
         "title": "Repeat until date",
         "data": {
           "cp_until": "Last date"
+        },
+        "data_description": {
+          "cp_until": "No occurrences after this date — an occurrence on this date itself still counts"
         }
       },
       "cp_end_count": {
         "title": "Number of occurrences",
         "data": {
           "cp_count": "Total occurrences"
+        },
+        "data_description": {
+          "cp_count": "Total number of occurrences, counted from the anchor date including past ones"
         }
       },
       "cp_image": {
@@ -303,6 +348,7 @@
           "end_date_use_entity": "Use a date or timestamp entity instead of the date field",
           "image_upload": "Drag & drop or click to select a JPEG, PNG, WebP or GIF file",
           "image_path": "Path to an image, e.g. /local/images/trip.jpg — upload above takes priority",
+          "image_delete": "Removes the uploaded image and clears the image path — takes priority over a new upload",
           "url": "Link to a website, booking page or any related URL",
           "memo": "Free-text notes about this event — supports Markdown",
           "notify_on_expiry": "Create a notification in HA Repairs when this event expires"
@@ -344,6 +390,7 @@
           "event_date_use_entity": "Use a date or timestamp entity instead of the date field",
           "image_upload": "Drag & drop or click to select a JPEG, PNG, WebP or GIF file",
           "image_path": "Path to an image, e.g. /local/images/milestone.jpg — upload above takes priority",
+          "image_delete": "Removes the uploaded image and clears the image path — takes priority over a new upload",
           "url": "Link to a website or any related URL",
           "memo": "Free-text notes about this event — supports Markdown",
           "notify_on_expiry": "Create a notification in HA Repairs when this event expires"
@@ -374,6 +421,7 @@
           "event_date_use_entity": "Use a date or timestamp entity instead of the date field",
           "image_upload": "Drag & drop or click to select a JPEG, PNG, WebP or GIF file",
           "image_path": "Path to an image, e.g. /local/images/anniversary.jpg — upload above takes priority",
+          "image_delete": "Removes the uploaded image and clears the image path — takes priority over a new upload",
           "url": "Link to a website or any related URL",
           "memo": "Free-text notes about this event — supports Markdown"
         }
@@ -401,6 +449,7 @@
         "data_description": {
           "image_upload": "Drag & drop or click to select a JPEG, PNG, WebP or GIF file",
           "image_path": "Path to an image, e.g. /local/images/special.jpg — upload above takes priority",
+          "image_delete": "Removes the uploaded image and clears the image path — takes priority over a new upload",
           "url": "Link to a website or any related URL",
           "memo": "Free-text notes about this event — supports Markdown"
         }
@@ -418,6 +467,7 @@
         "data_description": {
           "image_upload": "Drag & drop or click to select a JPEG, PNG, WebP or GIF file",
           "image_path": "Path to an image, e.g. /local/images/dst.jpg — upload above takes priority",
+          "image_delete": "Removes the uploaded image and clears the image path — takes priority over a new upload",
           "url": "Link to a website or any related URL",
           "memo": "Free-text notes about this event — supports Markdown"
         }
@@ -427,6 +477,9 @@
         "description": "Edit the scope of the WhenHub Calendar",
         "data": {
           "calendar_scope": "Scope"
+        },
+        "data_description": {
+          "calendar_scope": "All events includes every WhenHub event; filter by type or select specific events in the next step"
         }
       },
       "calendar_by_type_options": {
@@ -434,6 +487,9 @@
         "description": "Select which event types should appear in the calendar.",
         "data": {
           "calendar_types": "Event types"
+        },
+        "data_description": {
+          "calendar_types": "Only events of the selected types appear, including events added later"
         }
       },
       "calendar_specific_options": {
@@ -441,6 +497,9 @@
         "description": "Select the specific events to include in the calendar.",
         "data": {
           "calendar_event_ids": "Events"
+        },
+        "data_description": {
+          "calendar_event_ids": "Only the selected events appear — events added later have to be added here"
         }
       },
       "cp_freq": {
@@ -452,6 +511,7 @@
           "cp_interval": "Repeat every N times"
         },
         "data_description": {
+          "cp_freq": "Basic unit of the repetition — combined with the interval below, e.g. Monthly and 3 means every quarter",
           "cp_dtstart": "First occurrence is calculated from this date",
           "cp_interval": "1 = every year/month/week/day; 2 = every other; etc."
         }
@@ -461,12 +521,19 @@
         "data": {
           "cp_bymonth": "Month",
           "cp_day_rule": "Day rule"
+        },
+        "data_description": {
+          "cp_bymonth": "The month in which the event takes place each year",
+          "cp_day_rule": "How the day within the month is chosen — the next step asks for the details"
         }
       },
       "cp_monthly": {
         "title": "Monthly pattern — day rule",
         "data": {
           "cp_day_rule": "Day rule"
+        },
+        "data_description": {
+          "cp_day_rule": "How the day within the month is chosen — the next step asks for the details"
         }
       },
       "cp_weekday_nth": {
@@ -474,42 +541,64 @@
         "data": {
           "cp_byday_pos": "Occurrence",
           "cp_byday_weekday": "Weekday"
+        },
+        "data_description": {
+          "cp_byday_pos": "Which occurrence of the weekday within the month, e.g. 2nd for the second Sunday",
+          "cp_byday_weekday": "The weekday to count, e.g. Sunday"
         }
       },
       "cp_weekday_last": {
         "title": "Last weekday of period",
         "data": {
           "cp_byday_weekday": "Weekday"
+        },
+        "data_description": {
+          "cp_byday_weekday": "The event falls on the last such weekday of the month"
         }
       },
       "cp_fixed_day": {
         "title": "Fixed day of month",
         "data": {
           "cp_bymonthday": "Day of month"
+        },
+        "data_description": {
+          "cp_bymonthday": "Day number 1–31 — months without this day (e.g. the 31st in April) are skipped"
         }
       },
       "cp_weekly": {
         "title": "Weekly pattern — weekdays",
         "data": {
           "cp_byday_list": "Days of the week"
+        },
+        "data_description": {
+          "cp_byday_list": "The event takes place on every selected weekday — select one or more"
         }
       },
       "cp_end": {
         "title": "End condition",
         "data": {
           "cp_end_type": "When does the pattern end?"
+        },
+        "data_description": {
+          "cp_end_type": "Without an end the pattern repeats forever; otherwise the next step asks for the last date or the number of occurrences"
         }
       },
       "cp_end_until": {
         "title": "Repeat until date",
         "data": {
           "cp_until": "Last date"
+        },
+        "data_description": {
+          "cp_until": "No occurrences after this date — an occurrence on this date itself still counts"
         }
       },
       "cp_end_count": {
         "title": "Number of occurrences",
         "data": {
           "cp_count": "Total occurrences"
+        },
+        "data_description": {
+          "cp_count": "Total number of occurrences, counted from the anchor date including past ones"
         }
       },
       "cp_image": {
@@ -526,6 +615,7 @@
         "data_description": {
           "image_upload": "Drag & drop or click to select a JPEG, PNG, WebP or GIF file",
           "image_path": "Path to an image, e.g. /local/images/event.jpg — upload above takes priority",
+          "image_delete": "Removes the uploaded image and clears the image path — takes priority over a new upload",
           "url": "Link to a website or any related URL",
           "memo": "Free-text notes about this event — supports Markdown",
           "notify_on_expiry": "Create a notification in HA Repairs when this repeating event has no more future occurrences"

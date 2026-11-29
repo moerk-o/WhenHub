@@ -6,6 +6,9 @@
         "description": "Wähle den Typ deines Events aus",
         "data": {
           "event_type": "Event-Typ"
+        },
+        "data_description": {
+          "event_type": "Jedes Event wird ein eigenes Gerät mit Countdown-Sensoren; der WhenHub Kalender zeigt stattdessen deine vorhandenen WhenHub Events im HA-Kalender"
         }
       },
       "trip": {
@@ -121,6 +124,9 @@
         "description": "Wähle eine Kategorie für dein Special Event",
         "data": {
           "special_category": "Event Kategorie"
+        },
+        "data_description": {
+          "special_category": "Feiertage haben feste oder berechnete Termine, Zeitumstellung verfolgt den Uhrenwechsel, mit einem benutzerdefinierten Muster legst du eine eigene Wiederholungsregel fest"
         }
       },
       "special_event": {
@@ -166,6 +172,9 @@
         "description": "Wähle, welche Events in der HA-Kalenderansicht erscheinen sollen.",
         "data": {
           "calendar_scope": "Umfang"
+        },
+        "data_description": {
+          "calendar_scope": "Alle Events umfasst jedes WhenHub Event; Filter nach Typ oder Auswahl bestimmter Events im nächsten Schritt"
         }
       },
       "calendar_by_type": {
@@ -173,6 +182,9 @@
         "description": "Wähle, welche Event-Typen im Kalender erscheinen sollen.",
         "data": {
           "calendar_types": "Event-Typen"
+        },
+        "data_description": {
+          "calendar_types": "Nur Events der ausgewählten Typen erscheinen, auch später hinzugefügte"
         }
       },
       "calendar_specific": {
@@ -180,6 +192,9 @@
         "description": "Wähle die konkreten Events, die im Kalender erscheinen sollen.",
         "data": {
           "calendar_event_ids": "Events"
+        },
+        "data_description": {
+          "calendar_event_ids": "Nur die ausgewählten Events erscheinen — später hinzugefügte Events müssen hier ergänzt werden"
         }
       },
       "cp_freq": {
@@ -191,6 +206,7 @@
           "cp_interval": "Alle N Mal wiederholen"
         },
         "data_description": {
+          "cp_freq": "Grundeinheit der Wiederholung — zusammen mit dem Intervall unten, z.B. Monatlich und 3 ergibt jedes Quartal",
           "cp_dtstart": "Das erste Vorkommen wird von diesem Datum aus berechnet",
           "cp_interval": "1 = jedes Jahr/Monat/Woche/Tag; 2 = jedes zweite; usw."
         }
@@ -200,12 +216,19 @@
         "data": {
           "cp_bymonth": "Monat",
           "cp_day_rule": "Tagesregel"
+        },
+        "data_description": {
+          "cp_bymonth": "Der Monat, in dem das Event jedes Jahr stattfindet",
+          "cp_day_rule": "Wie der Tag im Monat bestimmt wird — die Details folgen im nächsten Schritt"
         }
       },
       "cp_monthly": {
         "title": "Monatliches Muster — Tagesregel",
         "data": {
           "cp_day_rule": "Tagesregel"
+        },
+        "data_description": {
+          "cp_day_rule": "Wie der Tag im Monat bestimmt wird — die Details folgen im nächsten Schritt"
         }
       },
       "cp_weekday_nth": {
@@ -213,42 +236,64 @@
         "data": {
           "cp_byday_pos": "Vorkommen",
           "cp_byday_weekday": "Wochentag"
+        },
+        "data_description": {
+          "cp_byday_pos": "Das wievielte Vorkommen des Wochentags im Monat, z.B. 2. für den zweiten Sonntag",
+          "cp_byday_weekday": "Der zu zählende Wochentag, z.B. Sonntag"
         }
       },
       "cp_weekday_last": {
         "title": "Letzter Wochentag der Periode",
         "data": {
           "cp_byday_weekday": "Wochentag"
+        },
+        "data_description": {
+          "cp_byday_weekday": "Das Event fällt auf den letzten dieser Wochentage im Monat"
         }
       },
       "cp_fixed_day": {
         "title": "Fester Tag im Monat",
         "data": {
           "cp_bymonthday": "Tag des Monats"
+        },
+        "data_description": {
+          "cp_bymonthday": "Tag 1–31 — Monate ohne diesen Tag (z.B. der 31. im April) werden übersprungen"
         }
       },
       "cp_weekly": {
         "title": "Wöchentliches Muster — Wochentage",
         "data": {
           "cp_byday_list": "Wochentage"
+        },
+        "data_description": {
+          "cp_byday_list": "Das Event findet an jedem ausgewählten Wochentag statt — einer oder mehrere"
         }
       },
       "cp_end": {
         "title": "Endbedingung",
         "data": {
           "cp_end_type": "Wann endet das Muster?"
+        },
+        "data_description": {
+          "cp_end_type": "Ohne Ende wiederholt sich das Muster unbegrenzt; sonst folgt im nächsten Schritt das letzte Datum oder die Anzahl der Vorkommen"
         }
       },
       "cp_end_until": {
         "title": "Wiederholen bis Datum",
         "data": {
           "cp_until": "Letztes Datum"
+        },
+        "data_description": {
+          "cp_until": "Keine Vorkommen nach diesem Datum — ein Vorkommen an diesem Tag selbst zählt noch"
         }
       },
       "cp_end_count": {
         "title": "Anzahl Vorkommen",
         "data": {
           "cp_count": "Gesamte Vorkommen"
+        },
+        "data_description": {
+          "cp_count": "Gesamtzahl der Vorkommen, gezählt ab dem Ankerdatum einschließlich vergangener"
         }
       },
       "cp_image": {
@@ -303,6 +348,7 @@
           "end_date_use_entity": "Datums- oder Zeitstempel-Entity statt des Datumsfeldes verwenden",
           "image_upload": "Datei hierher ziehen oder klicken — JPEG, PNG, WebP oder GIF",
           "image_path": "Pfad zu einem Bild, z.B. /local/images/trip.jpg — Upload hat Vorrang",
+          "image_delete": "Entfernt das hochgeladene Bild und leert den Bildpfad — hat Vorrang vor einem neuen Upload",
           "url": "Link zur Buchungsseite, Website oder einer anderen relevanten URL",
           "memo": "Freitext-Notizen zu diesem Event — Markdown wird unterstützt",
           "notify_on_expiry": "Erstellt eine Meldung in HA-Reparaturen, wenn dieses Event abgelaufen ist"
@@ -344,6 +390,7 @@
           "event_date_use_entity": "Datums- oder Zeitstempel-Entity statt des Datumsfeldes verwenden",
           "image_upload": "Datei hierher ziehen oder klicken — JPEG, PNG, WebP oder GIF",
           "image_path": "Pfad zu einem Bild, z.B. /local/images/milestone.jpg — Upload hat Vorrang",
+          "image_delete": "Entfernt das hochgeladene Bild und leert den Bildpfad — hat Vorrang vor einem neuen Upload",
           "url": "Link zu einer Website oder einer anderen relevanten URL",
           "memo": "Freitext-Notizen zu diesem Event — Markdown wird unterstützt",
           "notify_on_expiry": "Erstellt eine Meldung in HA-Reparaturen, wenn dieses Event abgelaufen ist"
@@ -374,6 +421,7 @@
           "event_date_use_entity": "Datums- oder Zeitstempel-Entity statt des Datumsfeldes verwenden",
           "image_upload": "Datei hierher ziehen oder klicken — JPEG, PNG, WebP oder GIF",
           "image_path": "Pfad zu einem Bild, z.B. /local/images/anniversary.jpg — Upload hat Vorrang",
+          "image_delete": "Entfernt das hochgeladene Bild und leert den Bildpfad — hat Vorrang vor einem neuen Upload",
           "url": "Link zu einer Website oder einer anderen relevanten URL",
           "memo": "Freitext-Notizen zu diesem Event — Markdown wird unterstützt"
         }
@@ -401,6 +449,7 @@
         "data_description": {
           "image_upload": "Datei hierher ziehen oder klicken — JPEG, PNG, WebP oder GIF",
           "image_path": "Pfad zu einem Bild, z.B. /local/images/special.jpg — Upload hat Vorrang",
+          "image_delete": "Entfernt das hochgeladene Bild und leert den Bildpfad — hat Vorrang vor einem neuen Upload",
           "url": "Link zu einer Website oder einer anderen relevanten URL",
           "memo": "Freitext-Notizen zu diesem Event — Markdown wird unterstützt"
         }
@@ -418,6 +467,7 @@
         "data_description": {
           "image_upload": "Datei hierher ziehen oder klicken — JPEG, PNG, WebP oder GIF",
           "image_path": "Pfad zu einem Bild, z.B. /local/images/dst.jpg — Upload hat Vorrang",
+          "image_delete": "Entfernt das hochgeladene Bild und leert den Bildpfad — hat Vorrang vor einem neuen Upload",
           "url": "Link zu einer Website oder einer anderen relevanten URL",
           "memo": "Freitext-Notizen zu diesem Event — Markdown wird unterstützt"
         }
@@ -427,6 +477,9 @@
         "description": "Bearbeite den Umfang des WhenHub Kalenders",
         "data": {
           "calendar_scope": "Umfang"
+        },
+        "data_description": {
+          "calendar_scope": "Alle Events umfasst jedes WhenHub Event; Filter nach Typ oder Auswahl bestimmter Events im nächsten Schritt"
         }
       },
       "calendar_by_type_options": {
@@ -434,6 +487,9 @@
         "description": "Wähle, welche Event-Typen im Kalender erscheinen sollen.",
         "data": {
           "calendar_types": "Event-Typen"
+        },
+        "data_description": {
+          "calendar_types": "Nur Events der ausgewählten Typen erscheinen, auch später hinzugefügte"
         }
       },
       "calendar_specific_options": {
@@ -441,6 +497,9 @@
         "description": "Wähle die konkreten Events, die im Kalender erscheinen sollen.",
         "data": {
           "calendar_event_ids": "Events"
+        },
+        "data_description": {
+          "calendar_event_ids": "Nur die ausgewählten Events erscheinen — später hinzugefügte Events müssen hier ergänzt werden"
         }
       },
       "cp_freq": {
@@ -452,6 +511,7 @@
           "cp_interval": "Alle N Mal wiederholen"
         },
         "data_description": {
+          "cp_freq": "Grundeinheit der Wiederholung — zusammen mit dem Intervall unten, z.B. Monatlich und 3 ergibt jedes Quartal",
           "cp_dtstart": "Das erste Vorkommen wird von diesem Datum aus berechnet",
           "cp_interval": "1 = jedes Jahr/Monat/Woche/Tag; 2 = jedes zweite; usw."
         }
@@ -461,12 +521,19 @@
         "data": {
           "cp_bymonth": "Monat",
           "cp_day_rule": "Tagesregel"
+        },
+        "data_description": {
+          "cp_bymonth": "Der Monat, in dem das Event jedes Jahr stattfindet",
+          "cp_day_rule": "Wie der Tag im Monat bestimmt wird — die Details folgen im nächsten Schritt"
         }
       },
       "cp_monthly": {
         "title": "Monatliches Muster — Tagesregel",
         "data": {
           "cp_day_rule": "Tagesregel"
+        },
+        "data_description": {
+          "cp_day_rule": "Wie der Tag im Monat bestimmt wird — die Details folgen im nächsten Schritt"
         }
       },
       "cp_weekday_nth": {
@@ -474,42 +541,64 @@
         "data": {
           "cp_byday_pos": "Vorkommen",
           "cp_byday_weekday": "Wochentag"
+        },
+        "data_description": {
+          "cp_byday_pos": "Das wievielte Vorkommen des Wochentags im Monat, z.B. 2. für den zweiten Sonntag",
+          "cp_byday_weekday": "Der zu zählende Wochentag, z.B. Sonntag"
         }
       },
       "cp_weekday_last": {
         "title": "Letzter Wochentag der Periode",
         "data": {
           "cp_byday_weekday": "Wochentag"
+        },
+        "data_description": {
+          "cp_byday_weekday": "Das Event fällt auf den letzten dieser Wochentage im Monat"
         }
       },
       "cp_fixed_day": {
         "title": "Fester Tag im Monat",
         "data": {
           "cp_bymonthday": "Tag des Monats"
+        },
+        "data_description": {
+          "cp_bymonthday": "Tag 1–31 — Monate ohne diesen Tag (z.B. der 31. im April) werden übersprungen"
         }
       },
       "cp_weekly": {
         "title": "Wöchentliches Muster — Wochentage",
         "data": {
           "cp_byday_list": "Wochentage"
+        },
+        "data_description": {
+          "cp_byday_list": "Das Event findet an jedem ausgewählten Wochentag statt — einer oder mehrere"
         }
       },
       "cp_end": {
         "title": "Endbedingung",
         "data": {
           "cp_end_type": "Wann endet das Muster?"
+        },
+        "data_description": {
+          "cp_end_type": "Ohne Ende wiederholt sich das Muster unbegrenzt; sonst folgt im nächsten Schritt das letzte Datum oder die Anzahl der Vorkommen"
         }
       },
       "cp_end_until": {
         "title": "Wiederholen bis Datum",
         "data": {
           "cp_until": "Letztes Datum"
+        },
+        "data_description": {
+          "cp_until": "Keine Vorkommen nach diesem Datum — ein Vorkommen an diesem Tag selbst zählt noch"
         }
       },
       "cp_end_count": {
         "title": "Anzahl Vorkommen",
         "data": {
           "cp_count": "Gesamte Vorkommen"
+        },
+        "data_description": {
+          "cp_count": "Gesamtzahl der Vorkommen, gezählt ab dem Ankerdatum einschließlich vergangener"
         }
       },
       "cp_image": {
@@ -526,6 +615,7 @@
         "data_description": {
           "image_upload": "Datei hierher ziehen oder klicken — JPEG, PNG, WebP oder GIF",
           "image_path": "Pfad zu einem Bild, z.B. /local/images/event.jpg — Upload hat Vorrang",
+          "image_delete": "Entfernt das hochgeladene Bild und leert den Bildpfad — hat Vorrang vor einem neuen Upload",
           "url": "Link zu einer Website oder einer anderen relevanten URL",
           "memo": "Freitext-Notizen zu diesem Event — Markdown wird unterstützt",
           "notify_on_expiry": "Erstellt eine Meldung in HA-Reparaturen, wenn dieses Muster keine zukünftigen Vorkommen mehr hat"
