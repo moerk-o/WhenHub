@@ -1,7 +1,7 @@
 # Technical Reference: Home Assistant Integration `whenhub`
 
-**Version:** 3.4.0
-**Date:** August 2026
+**Version:** 3.5.0
+**Date:** November 2026
 **Target Platform:** Home Assistant Custom Integration
 **Development Language:** English (code, comments, variables)
 **Translations:** English (fallback), German
@@ -994,7 +994,7 @@ WhenHub/
 │       └── translations/
 │           ├── en.json          # English (fallback)
 │           └── de.json          # German
-├── tests/                       # Test suite (pytest + freezegun)
+├── tests/                       # Test suite (pytest-homeassistant, see 6.14)
 ├── docs/                        # Internal documentation and plans
 ├── .github/
 │   └── workflows/
@@ -1196,6 +1196,25 @@ The issue is **not** deleted on entry unload so it persists across HA restarts. 
 
 See also the design decision "One reload per update_event" in 5.6.
 
+### 6.14 Testing
+
+The tests use `pytest-homeassistant`, the official test package published from the Home Assistant core repository. Its version is the Home Assistant version it tests against (`requirements-test.txt`, currently 2026.11.2), so both are upgraded together; it needs Python 3.14. It brings pytest, pytest-asyncio and freezegun along, so they are not pinned individually. It replaced the community package `pytest-homeassistant-custom-component`, which stopped at Home Assistant 2026.10.4.
+
+Tests run with `.venv/bin/python -m pytest` from the project root and load the integration directly from `custom_components/whenhub` (see the design decision below). Coverage is measured on that directory (`[tool.coverage.run] source` in `pyproject.toml`). In CI, both the `test` job in `validate.yaml` (every push and PR) and the `test` job in `release.yml` (before the ZIP is built) install `requirements-test.txt` on Python 3.14 and run `python -m pytest`.
+
+#### Test integration loading: one source, no mirror
+
+**Decision:** Tests load the integration directly from `custom_components/whenhub`; there is no `tests/custom_components` copy and no sync script. The autouse fixture `auto_enable_custom_integrations` in `tests/conftest.py` drops the cached top-level `custom_components` module, so Home Assistant re-resolves it as a namespace package that includes the project's directory.
+
+**Context:** The test package ships its own `testing_config/custom_components`, which gets cached as the top-level `custom_components` module, so Home Assistant could not find `whenhub`. Until November 2026 WhenHub worked around this with a copy of the integration in `tests/custom_components/whenhub` (with its own `__init__.py`, so the copy took priority), kept up to date by `sync_and_test.sh`. The copy was gitignored, so both workflows had to rebuild it before running the tests.
+
+**Why this approach:** Dropping the cache lets Home Assistant discover the real source directory. There is a single source of truth, no copy that can go stale when the sync is forgotten, and coverage measures the code that actually runs. CI needs no preparation step.
+
+**Alternatives considered:**
+- Keep the copy and `sync_and_test.sh` — rejected: tests silently ran against stale code whenever the sync was skipped, and the copy had to be rebuilt in every workflow.
+
+**Consequences:** This follows TESTING_GUIDE §3.7.1, same as SolsticeHub. The fix depends on how the test package loads `custom_components`: if a test reports after a package update that the integration cannot be found, look at this fixture first. The HA test system is no longer synced as a side effect of running the tests; it is updated manually as described in TESTING_GUIDE §1.3.
+
 ---
 
 ## 7. Resources
@@ -1277,6 +1296,7 @@ gh release create vX.Y.Z --title "vX.Y.Z" --notes-file RELEASENOTES.md
 | 3.3.0 | 2026-08 | New section 6.13 on config entry updates and reloads plus the ADR "One reload per update_event" in 5.6 (#29) |
 | 3.3.1 | 2026-08 | 3.5 documents the image entity state, `image_last_updated` and `content_type` after the ImageEntity contract fix (#23) |
 | 3.4.0 | 2026-08 | 3.6 documents that the calendar reads the resolved dates from the coordinators of the event entries in scope and skips events whose date cannot be resolved; 6.5 states that the placeholder date in the config entry must not be read; 6.6 corrected accordingly (#27) |
+| 3.5.0 | 2026-11 | New section 6.14 on the test stack (official `pytest-homeassistant` package, Python 3.14) with the design decision "Test integration loading: one source, no mirror"; 6.3 updated |
 
 For detailed release notes with descriptions and issue links, see [`RELEASENOTES.md`](RELEASENOTES.md).
 
