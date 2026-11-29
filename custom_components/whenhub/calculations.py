@@ -387,10 +387,8 @@ def calculate_advent(year: int, advent_num: int) -> date | None:
     # Christmas Eve
     christmas = date(year, 12, 24)
 
-    # Find the Sunday before Christmas
+    # Days back to the last Sunday on or before Christmas Eve (0 if it is one)
     days_back = (christmas.weekday() + 1) % 7
-    if days_back == 0:
-        days_back = 7
 
     # 4th Advent is the last Sunday before or on Christmas Eve
     advent_4 = christmas - timedelta(days=days_back)

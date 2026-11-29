@@ -269,7 +269,8 @@ def _get_current_event(
             return CalendarEvent(
                 summary=name,
                 start=trip_start,
-                end=trip_end,
+                # All-day event ends are exclusive in HA: the day after the trip
+                end=trip_end + timedelta(days=1),
                 description="Trip",
             )
 
@@ -350,7 +351,7 @@ def _trip_events(
         return [CalendarEvent(
             summary=name,
             start=trip_start,
-            end=trip_end,
+            end=trip_end + timedelta(days=1),
             description="Trip",
         )]
     return []
