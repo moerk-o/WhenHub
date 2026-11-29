@@ -2,11 +2,10 @@
 # Names and descriptions live in translations/en.json and translations/de.json
 # under the "services" key — hassfest checks that both stay in sync.
 #
-# Date fields of trips, milestones and anniversaries use a text selector on
-# purpose: the point of these services is to paste an ISO date such as
-# 1983-04-17 instead of scrolling a date picker. The custom pattern dates
-# (cp_dtstart, cp_until) use a date selector; in YAML both accept the same
-# YYYY-MM-DD string.
+# Date fields use a text selector on purpose: the point of these services is to
+# paste an ISO date such as 1983-04-17 instead of scrolling a date picker. This
+# includes the custom pattern dates (cp_dtstart, cp_until). In YAML every date
+# field accepts a YYYY-MM-DD string.
 #
 # The cp_* fields are plain fields, not a collapsed section, because the file
 # uses no sections elsewhere. Their select options are the values the config
@@ -128,7 +127,7 @@ create_event:
     cp_dtstart:
       example: "2024-11-28"
       selector:
-        date:
+        text:
     cp_day_rule:
       example: "nth_weekday"
       selector:
@@ -212,7 +211,7 @@ create_event:
     cp_until:
       example: "2027-12-31"
       selector:
-        date:
+        text:
     cp_count:
       example: 10
       selector:
@@ -344,7 +343,7 @@ update_event:
     cp_dtstart:
       example: "2024-11-28"
       selector:
-        date:
+        text:
     cp_day_rule:
       example: "nth_weekday"
       selector:
@@ -428,7 +427,7 @@ update_event:
     cp_until:
       example: "2027-12-31"
       selector:
-        date:
+        text:
     cp_count:
       example: 10
       selector:

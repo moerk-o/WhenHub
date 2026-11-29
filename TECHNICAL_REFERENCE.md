@@ -1038,9 +1038,10 @@ changed together.
 
 Date parameters use a `text` selector rather than a `date` selector on purpose: entering
 a distant date as an ISO string instead of scrolling through a date picker is one of the
-reasons for these services (issue #10). The two Custom Pattern dates (`cp_dtstart`,
-`cp_until`) are the exception and use a `date` selector, like the Config Flow steps they
-mirror; in YAML both kinds take the same `YYYY-MM-DD` string. The `cp_*` select fields
+reasons for these services (issue #10). The Custom Pattern dates (`cp_dtstart`,
+`cp_until`) use the `text` selector like the other date fields, although the Config Flow
+offers a date picker for them; in YAML every date field takes a `YYYY-MM-DD` string. The
+`cp_*` select fields
 reuse the selector translation keys of the Config Flow (`cp_freq`, `cp_day_rule`,
 `cp_bymonth`, `cp_byday_pos`, `cp_byday_weekday`, `cp_end_type`) with the option values
 the Config Flow stores; `services.yaml` lists them as plain fields, since the file uses
@@ -1521,7 +1522,7 @@ gh release create vX.Y.Z --title "vX.Y.Z" --notes-file RELEASENOTES.md
 | 3.5.0 | 2026-11 | New section 6.14 on the test stack (official `pytest-homeassistant` package, Python 3.14) with the design decision "Test integration loading: one source, no mirror"; 6.3 updated |
 | 3.6.0 | 2026-11 | 6.2: minimum Home Assistant version 2024.12 in `hacs.json`; 6.5: coordinator in `entry.runtime_data` with the ADR "Per-entry state in `entry.runtime_data`"; 6.13: ADR "Registry entries survive reloads" (#36); 6.9: unload does not run on shutdown; 6.1: executor usage and `PARALLEL_UPDATES`; 5.2: device resolved via its identifier; 3.5, 3.6, 5.5, 6.6 corrected accordingly |
 | 3.7.0 | 2026-11 | 6.5: "today" from the Home Assistant time zone, refresh at local midnight plus the hourly safety net; 6.8 rewritten (local-time date source, midnight trigger, test time zone); 3.6: calendar midnight listener; 6.3 updated (#37) |
-| 3.8.0 | 2026-11 | 5.3: Custom Pattern support in `create_event` / `update_event` — fields, validation order and error keys, stored data, update merge semantics, `notify_on_expiry` evaluated on the resulting data; 5.7: date selector for the pattern dates and the translation consistency tests; 6.3: `cp_validation.py` (#25) |
+| 3.8.0 | 2026-11 | 5.3: Custom Pattern support in `create_event` / `update_event` — fields, validation order and error keys, stored data, update merge semantics, `notify_on_expiry` evaluated on the resulting data; 5.7: the pattern dates use the text selector like the other date fields, translation consistency tests; 6.3: `cp_validation.py` (#25) |
 
 For detailed release notes with descriptions and issue links, see [`RELEASENOTES.md`](RELEASENOTES.md).
 
