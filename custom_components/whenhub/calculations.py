@@ -14,11 +14,22 @@ internally, which makes them deterministic and testable with freezegun.
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
-from typing import Optional
 
-from dateutil.rrule import rrule, rruleset, YEARLY, MONTHLY, WEEKLY, DAILY
-from dateutil.rrule import MO, TU, WE, TH, FR, SA, SU
-
+from dateutil.rrule import (
+    DAILY,
+    FR,
+    MO,
+    MONTHLY,
+    SA,
+    SU,
+    TH,
+    TU,
+    WE,
+    WEEKLY,
+    YEARLY,
+    rrule,
+    rruleset,
+)
 
 # =============================================================================
 # Date Parsing
@@ -208,11 +219,17 @@ def format_countdown_text(target_date: date, today: date) -> str:
 
     parts = []
     if breakdown["years"] > 0:
-        parts.append(f"{breakdown['years']} Jahr{'e' if breakdown['years'] > 1 else ''}")
+        parts.append(
+            f"{breakdown['years']} Jahr{'e' if breakdown['years'] > 1 else ''}"
+        )
     if breakdown["months"] > 0:
-        parts.append(f"{breakdown['months']} Monat{'e' if breakdown['months'] > 1 else ''}")
+        parts.append(
+            f"{breakdown['months']} Monat{'e' if breakdown['months'] > 1 else ''}"
+        )
     if breakdown["weeks"] > 0:
-        parts.append(f"{breakdown['weeks']} Woche{'n' if breakdown['weeks'] > 1 else ''}")
+        parts.append(
+            f"{breakdown['weeks']} Woche{'n' if breakdown['weeks'] > 1 else ''}"
+        )
     if breakdown["days"] > 0:
         parts.append(f"{breakdown['days']} Tag{'e' if breakdown['days'] > 1 else ''}")
 
@@ -261,7 +278,7 @@ def next_anniversary(original_date: date, today: date) -> date:
     return anniversary_for_year(original_date, today.year + 1)
 
 
-def last_anniversary(original_date: date, today: date) -> Optional[date]:
+def last_anniversary(original_date: date, today: date) -> date | None:
     """Calculate the most recent past anniversary.
 
     Args:
@@ -306,7 +323,7 @@ def anniversary_count(original_date: date, today: date) -> int:
 # Special Event Calculations (Easter, Advent)
 # =============================================================================
 
-def calculate_easter(year: int) -> Optional[date]:
+def calculate_easter(year: int) -> date | None:
     """Calculate Easter Sunday using the Gauss algorithm.
 
     Calculates Western/Gregorian Easter.
@@ -327,11 +344,11 @@ def calculate_easter(year: int) -> Optional[date]:
     h = (19 * a + b - d - g + 15) % 30
     i = c // 4
     k = c % 4
-    l = (32 + 2 * e + 2 * i - h - k) % 7
-    m = (a + 11 * h + 22 * l) // 451
+    ell = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * ell) // 451
 
-    month = (h + l - 7 * m + 114) // 31
-    day = ((h + l - 7 * m + 114) % 31) + 1
+    month = (h + ell - 7 * m + 114) // 31
+    day = ((h + ell - 7 * m + 114) % 31) + 1
 
     try:
         return date(year, month, day)
@@ -339,7 +356,7 @@ def calculate_easter(year: int) -> Optional[date]:
         return None
 
 
-def calculate_pentecost(year: int) -> Optional[date]:
+def calculate_pentecost(year: int) -> date | None:
     """Calculate Pentecost Sunday (49 days after Easter).
 
     Args:
@@ -354,7 +371,7 @@ def calculate_pentecost(year: int) -> Optional[date]:
     return None
 
 
-def calculate_advent(year: int, advent_num: int) -> Optional[date]:
+def calculate_advent(year: int, advent_num: int) -> date | None:
     """Calculate Advent Sunday date.
 
     Args:
@@ -370,10 +387,8 @@ def calculate_advent(year: int, advent_num: int) -> Optional[date]:
     # Christmas Eve
     christmas = date(year, 12, 24)
 
-    # Find the Sunday before Christmas
+    # Days back to the last Sunday on or before Christmas Eve (0 if it is one)
     days_back = (christmas.weekday() + 1) % 7
-    if days_back == 0:
-        days_back = 7
 
     # 4th Advent is the last Sunday before or on Christmas Eve
     advent_4 = christmas - timedelta(days=days_back)
@@ -383,7 +398,7 @@ def calculate_advent(year: int, advent_num: int) -> Optional[date]:
     return advent_4 - timedelta(days=weeks_before_4th * 7)
 
 
-def calculate_special_event_date(special_info: dict, year: int) -> Optional[date]:
+def calculate_special_event_date(special_info: dict, year: int) -> date | None:
     """Calculate date for a special event in a given year.
 
     Args:
@@ -420,7 +435,7 @@ def calculate_special_event_date(special_info: dict, year: int) -> Optional[date
     return None
 
 
-def next_special_event(special_info: dict, today: date) -> Optional[date]:
+def next_special_event(special_info: dict, today: date) -> date | None:
     """Calculate next occurrence of a special event.
 
     Args:
@@ -438,7 +453,7 @@ def next_special_event(special_info: dict, today: date) -> Optional[date]:
     return calculate_special_event_date(special_info, today.year + 1)
 
 
-def last_special_event(special_info: dict, today: date) -> Optional[date]:
+def last_special_event(special_info: dict, today: date) -> date | None:
     """Calculate last occurrence of a special event.
 
     Args:
@@ -460,7 +475,7 @@ def last_special_event(special_info: dict, today: date) -> Optional[date]:
 # DST (Daylight Saving Time) Calculations
 # =============================================================================
 
-def nth_weekday_of_month(year: int, month: int, weekday: int, n: int) -> Optional[date]:
+def nth_weekday_of_month(year: int, month: int, weekday: int, n: int) -> date | None:
     """Calculate the nth occurrence of a weekday in a month.
 
     Args:
@@ -528,7 +543,7 @@ def last_weekday_of_month(year: int, month: int, weekday: int) -> date:
     return last_day - timedelta(days=days_back)
 
 
-def calculate_dst_date(region_info: dict, dst_type: str, year: int) -> Optional[date]:
+def calculate_dst_date(region_info: dict, dst_type: str, year: int) -> date | None:
     """Calculate DST transition date for a region and type.
 
     Args:
@@ -570,7 +585,7 @@ def next_dst_event(
     region_info: dict,
     dst_type: str,
     today: date
-) -> Optional[date]:
+) -> date | None:
     """Calculate next DST event date.
 
     Args:
@@ -611,7 +626,7 @@ def last_dst_event(
     region_info: dict,
     dst_type: str,
     today: date
-) -> Optional[date]:
+) -> date | None:
     """Calculate last DST event date.
 
     On the transition day itself, the new time is already active,
@@ -726,7 +741,7 @@ def _apply_day_rule(kwargs: dict, config: dict) -> None:
 
 
 def build_rrule_from_config(config: dict) -> rrule | rruleset:
-    """Build a dateutil rrule (or rruleset for EXDATE) from a Custom Pattern config dict.
+    """Build a dateutil rrule (or rruleset for EXDATE) from a Custom Pattern config.
 
     Args:
         config: entry.data dict containing cp_* keys
@@ -771,7 +786,7 @@ def build_rrule_from_config(config: dict) -> rrule | rruleset:
     return rule
 
 
-def next_custom_pattern(config: dict, today: date) -> Optional[date]:
+def next_custom_pattern(config: dict, today: date) -> date | None:
     """Next occurrence on or after today.
 
     Args:
@@ -786,7 +801,7 @@ def next_custom_pattern(config: dict, today: date) -> Optional[date]:
     return result.date() if result else None
 
 
-def last_custom_pattern(config: dict, today: date) -> Optional[date]:
+def last_custom_pattern(config: dict, today: date) -> date | None:
     """Last occurrence on or before today.
 
     Args:

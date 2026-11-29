@@ -8,8 +8,8 @@ Tests:
 """
 from __future__ import annotations
 
-import sys
 import os
+import sys
 from datetime import date
 from unittest.mock import MagicMock
 
@@ -18,21 +18,19 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from custom_components.whenhub.const import (
-    DOMAIN,
-    CONF_TARGET_DATE,
-    CONF_START_DATE,
     CONF_END_DATE,
-    CONF_EVENT_DATE_USE_ENTITY,
-    CONF_EVENT_DATE_ENTITY_ID,
-    CONF_START_DATE_USE_ENTITY,
-    CONF_START_DATE_ENTITY_ID,
-    CONF_END_DATE_USE_ENTITY,
     CONF_END_DATE_ENTITY_ID,
-    EVENT_TYPE_TRIP,
+    CONF_END_DATE_USE_ENTITY,
+    CONF_EVENT_DATE_ENTITY_ID,
+    CONF_EVENT_DATE_USE_ENTITY,
+    CONF_START_DATE,
+    CONF_START_DATE_ENTITY_ID,
+    CONF_START_DATE_USE_ENTITY,
+    CONF_TARGET_DATE,
+    DOMAIN,
     EVENT_TYPE_MILESTONE,
-    EVENT_TYPE_ANNIVERSARY,
+    EVENT_TYPE_TRIP,
 )
-
 
 # ---------------------------------------------------------------------------
 # Stubs for unit tests (no full HA runtime needed)
@@ -44,7 +42,9 @@ class _FakeHass:
     def __init__(self):
         self._states: dict = {}
 
-    def set_state(self, entity_id: str, state_value: str, attributes: dict | None = None) -> None:
+    def set_state(
+        self, entity_id: str, state_value: str, attributes: dict | None = None
+    ) -> None:
         mock_state = MagicMock()
         mock_state.state = state_value
         mock_state.attributes = attributes or {}
@@ -83,7 +83,9 @@ def _make_coordinator(event_type: str, event_data: dict, hass: _FakeHass | None 
 class TestParseEntityDate:
     """Unit tests for WhenHubCoordinator._parse_entity_date()."""
 
-    def _make_state(self, state_value: str, device_class: str | None = None) -> MagicMock:
+    def _make_state(
+        self, state_value: str, device_class: str | None = None
+    ) -> MagicMock:
         mock = MagicMock()
         mock.state = state_value
         mock.attributes = {"device_class": device_class} if device_class else {}
@@ -178,7 +180,9 @@ class TestResolveDate:
 
     def test_entity_mode_timestamp_entity_returns_a_date(self):
         hass = _FakeHass()
-        hass.set_state("sensor.ts", "2026-10-15T00:00:00+00:00", {"device_class": "timestamp"})
+        hass.set_state(
+            "sensor.ts", "2026-10-15T00:00:00+00:00", {"device_class": "timestamp"}
+        )
         data = {
             CONF_EVENT_DATE_USE_ENTITY: True,
             CONF_EVENT_DATE_ENTITY_ID: "sensor.ts",
@@ -306,8 +310,12 @@ class TestConfigFlowEntityRouting:
         """Trip without entity checkboxes creates entry without extra steps."""
         from homeassistant.data_entry_flow import FlowResultType
 
-        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"event_type": "trip"})
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "user"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"event_type": "trip"}
+        )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {
@@ -327,8 +335,12 @@ class TestConfigFlowEntityRouting:
         """start_date_use_entity=True routes to trip_start_entity step."""
         from homeassistant.data_entry_flow import FlowResultType
 
-        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"event_type": "trip"})
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "user"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"event_type": "trip"}
+        )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {
@@ -347,8 +359,12 @@ class TestConfigFlowEntityRouting:
         """end_date_use_entity=True (without start) routes to trip_end_entity step."""
         from homeassistant.data_entry_flow import FlowResultType
 
-        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"event_type": "trip"})
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "user"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"event_type": "trip"}
+        )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {
@@ -367,8 +383,12 @@ class TestConfigFlowEntityRouting:
         """Both entity checkboxes → trip_start_entity step shown first."""
         from homeassistant.data_entry_flow import FlowResultType
 
-        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"event_type": "trip"})
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "user"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"event_type": "trip"}
+        )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {
@@ -387,8 +407,12 @@ class TestConfigFlowEntityRouting:
         """Both entity checkboxes → start entity → end entity → entry created."""
         from homeassistant.data_entry_flow import FlowResultType
 
-        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"event_type": "trip"})
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "user"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"event_type": "trip"}
+        )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {
@@ -421,8 +445,12 @@ class TestConfigFlowEntityRouting:
         """Start entity only → start entity step → entry (no end entity step)."""
         from homeassistant.data_entry_flow import FlowResultType
 
-        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"event_type": "trip"})
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "user"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"event_type": "trip"}
+        )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {
@@ -448,8 +476,12 @@ class TestConfigFlowEntityRouting:
         """Milestone event_date_use_entity routes to milestone_entity step."""
         from homeassistant.data_entry_flow import FlowResultType
 
-        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"event_type": "milestone"})
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "user"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"event_type": "milestone"}
+        )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {
@@ -466,8 +498,12 @@ class TestConfigFlowEntityRouting:
         """Milestone entity checkbox → entity step → entry created."""
         from homeassistant.data_entry_flow import FlowResultType
 
-        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"event_type": "milestone"})
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "user"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"event_type": "milestone"}
+        )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {
@@ -490,8 +526,12 @@ class TestConfigFlowEntityRouting:
         """Milestone without entity checkbox creates entry without extra step."""
         from homeassistant.data_entry_flow import FlowResultType
 
-        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"event_type": "milestone"})
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "user"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"event_type": "milestone"}
+        )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {
@@ -508,8 +548,12 @@ class TestConfigFlowEntityRouting:
         """Anniversary event_date_use_entity routes to anniversary_entity step."""
         from homeassistant.data_entry_flow import FlowResultType
 
-        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"event_type": "anniversary"})
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "user"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"event_type": "anniversary"}
+        )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {
@@ -526,8 +570,12 @@ class TestConfigFlowEntityRouting:
         """Anniversary entity checkbox → entity step → entry created."""
         from homeassistant.data_entry_flow import FlowResultType
 
-        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"event_type": "anniversary"})
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "user"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"event_type": "anniversary"}
+        )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {
@@ -556,8 +604,8 @@ class TestOptionsFlowEntityRouting:
     @pytest.mark.asyncio
     async def test_trip_options_no_entity_finishes_directly(self, hass):
         """Trip options without entity checkboxes finishes without extra steps."""
-        from pytest_homeassistant_custom_component.common import MockConfigEntry
         from homeassistant.data_entry_flow import FlowResultType
+        from pytest_homeassistant.common import MockConfigEntry
 
         entry = MockConfigEntry(
             domain=DOMAIN,
@@ -590,8 +638,8 @@ class TestOptionsFlowEntityRouting:
     @pytest.mark.asyncio
     async def test_trip_options_start_entity_routes_to_entity_step(self, hass):
         """Trip options: enabling start entity routes to trip_start_entity_options."""
-        from pytest_homeassistant_custom_component.common import MockConfigEntry
         from homeassistant.data_entry_flow import FlowResultType
+        from pytest_homeassistant.common import MockConfigEntry
 
         entry = MockConfigEntry(
             domain=DOMAIN,
@@ -627,8 +675,8 @@ class TestOptionsFlowEntityRouting:
     @pytest.mark.asyncio
     async def test_trip_options_both_entities_full_flow(self, hass):
         """Trip options: both entity checkboxes → start entity → end entity → done."""
-        from pytest_homeassistant_custom_component.common import MockConfigEntry
         from homeassistant.data_entry_flow import FlowResultType
+        from pytest_homeassistant.common import MockConfigEntry
 
         entry = MockConfigEntry(
             domain=DOMAIN,
@@ -671,9 +719,11 @@ class TestOptionsFlowEntityRouting:
 
     @pytest.mark.asyncio
     async def test_milestone_options_entity_routes_to_entity_step(self, hass):
-        """Milestone options: enabling entity checkbox routes to milestone_entity_options."""
-        from pytest_homeassistant_custom_component.common import MockConfigEntry
+        """Milestone options: enabling entity checkbox routes to
+        milestone_entity_options.
+        """
         from homeassistant.data_entry_flow import FlowResultType
+        from pytest_homeassistant.common import MockConfigEntry
 
         entry = MockConfigEntry(
             domain=DOMAIN,
@@ -706,8 +756,8 @@ class TestOptionsFlowEntityRouting:
     @pytest.mark.asyncio
     async def test_milestone_options_entity_full_flow(self, hass):
         """Milestone options: entity step → finalize."""
-        from pytest_homeassistant_custom_component.common import MockConfigEntry
         from homeassistant.data_entry_flow import FlowResultType
+        from pytest_homeassistant.common import MockConfigEntry
 
         entry = MockConfigEntry(
             domain=DOMAIN,
@@ -741,9 +791,11 @@ class TestOptionsFlowEntityRouting:
 
     @pytest.mark.asyncio
     async def test_anniversary_options_entity_routes_to_entity_step(self, hass):
-        """Anniversary options: enabling entity checkbox routes to anniversary_entity_options."""
-        from pytest_homeassistant_custom_component.common import MockConfigEntry
+        """Anniversary options: enabling entity checkbox routes to
+        anniversary_entity_options.
+        """
         from homeassistant.data_entry_flow import FlowResultType
+        from pytest_homeassistant.common import MockConfigEntry
 
         entry = MockConfigEntry(
             domain=DOMAIN,

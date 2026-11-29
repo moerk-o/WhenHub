@@ -8,16 +8,16 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 
 from ..const import (
-    TRIP_SENSOR_TYPES,
-    CONF_START_DATE_USE_ENTITY,
-    CONF_START_DATE_ENTITY_ID,
-    CONF_END_DATE_USE_ENTITY,
     CONF_END_DATE_ENTITY_ID,
+    CONF_END_DATE_USE_ENTITY,
+    CONF_START_DATE_ENTITY_ID,
+    CONF_START_DATE_USE_ENTITY,
+    TRIP_SENSOR_TYPES,
 )
 from .base import BaseCountdownSensor
 
@@ -42,7 +42,7 @@ class TripSensor(BaseCountdownSensor):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
         sensor_type: str,
@@ -52,10 +52,13 @@ class TripSensor(BaseCountdownSensor):
         Args:
             coordinator: The data update coordinator for this event
             config_entry: Home Assistant config entry for this integration
-            event_data: Dictionary containing trip configuration (name, start_date, end_date, etc.)
+            event_data: Dictionary containing trip configuration
+                (name, start_date, end_date, etc.)
             sensor_type: Type of sensor to create (from TRIP_SENSOR_TYPES)
         """
-        super().__init__(coordinator, config_entry, event_data, sensor_type, TRIP_SENSOR_TYPES)
+        super().__init__(
+            coordinator, config_entry, event_data, sensor_type, TRIP_SENSOR_TYPES
+        )
 
     @property
     def icon(self) -> str | None:
@@ -72,7 +75,8 @@ class TripSensor(BaseCountdownSensor):
         """Return the current sensor value from coordinator data.
 
         Returns:
-            Sensor value appropriate for the sensor type (datetime, int for days, float for percent)
+            Sensor value appropriate for the sensor type (datetime, int for days,
+            float for percent)
         """
         data = self.coordinator.data
         if not data:
@@ -111,9 +115,13 @@ class TripSensor(BaseCountdownSensor):
             })
             attributes.update(self._get_countdown_attributes())
             if self._event_data.get(CONF_START_DATE_USE_ENTITY):
-                attributes["start_date_source_entity"] = self._event_data.get(CONF_START_DATE_ENTITY_ID)
+                attributes["start_date_source_entity"] = self._event_data.get(
+                    CONF_START_DATE_ENTITY_ID
+                )
             if self._event_data.get(CONF_END_DATE_USE_ENTITY):
-                attributes["end_date_source_entity"] = self._event_data.get(CONF_END_DATE_ENTITY_ID)
+                attributes["end_date_source_entity"] = self._event_data.get(
+                    CONF_END_DATE_ENTITY_ID
+                )
             return attributes
 
         return {}

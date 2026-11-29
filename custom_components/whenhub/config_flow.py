@@ -2,18 +2,14 @@
 from __future__ import annotations
 
 import base64
-import json
 import logging
-import pathlib
 from typing import Any
-import voluptuous as vol
-from datetime import date
 
+import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.components.file_upload import process_uploaded_file
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import FlowResult
-import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.selector import (
     BooleanSelector,
     DateSelector,
@@ -23,65 +19,69 @@ from homeassistant.helpers.selector import (
     FileSelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
+    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
-    SelectOptionDict,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
 )
+from homeassistant.helpers.translation import async_get_translations
+from homeassistant.util import dt as dt_util
 
 from .const import (
-    DOMAIN,
-    EVENT_TYPES,
-    EVENT_TYPE_TRIP,
-    EVENT_TYPE_MILESTONE,
-    EVENT_TYPE_ANNIVERSARY,
-    EVENT_TYPE_SPECIAL,
-    CONF_EVENT_TYPE,
-    CONF_START_DATE,
-    CONF_END_DATE,
-    CONF_TARGET_DATE,
-    CONF_SPECIAL_TYPE,
-    CONF_SPECIAL_CATEGORY,
-    CONF_DST_TYPE,
-    CONF_DST_REGION,
-    CONF_IMAGE_PATH,
-    CONF_IMAGE_UPLOAD,
-    CONF_IMAGE_MIME,
-    CONF_IMAGE_DELETE,
-    SPECIAL_EVENTS,
-    SPECIAL_EVENT_CATEGORIES,
-    DST_EVENT_TYPES,
-    DST_REGIONS,
-    TIMEZONE_TO_DST_REGION,
-    CONF_ENTRY_TYPE,
-    ENTRY_TYPE_CALENDAR,
+    ATTR_AUTO_RENAME,
+    ATTR_NAME,
+    CONF_CALENDAR_EVENT_IDS,
     CONF_CALENDAR_SCOPE,
     CONF_CALENDAR_TYPES,
-    CONF_CALENDAR_EVENT_IDS,
-    CONF_CP_FREQ,
-    CONF_CP_INTERVAL,
-    CONF_CP_DTSTART,
-    CONF_CP_DAY_RULE,
-    CONF_CP_BYMONTH,
+    CONF_CP_BYDAY_LIST,
     CONF_CP_BYDAY_POS,
     CONF_CP_BYDAY_WEEKDAY,
+    CONF_CP_BYMONTH,
     CONF_CP_BYMONTHDAY,
-    CONF_CP_BYDAY_LIST,
-    CONF_CP_END_TYPE,
-    CONF_CP_UNTIL,
     CONF_CP_COUNT,
-    CONF_URL,
+    CONF_CP_DAY_RULE,
+    CONF_CP_DTSTART,
+    CONF_CP_END_TYPE,
+    CONF_CP_FREQ,
+    CONF_CP_INTERVAL,
+    CONF_CP_UNTIL,
+    CONF_DST_REGION,
+    CONF_DST_TYPE,
+    CONF_END_DATE,
+    CONF_END_DATE_ENTITY_ID,
+    CONF_END_DATE_USE_ENTITY,
+    CONF_ENTRY_TYPE,
+    CONF_EVENT_DATE_ENTITY_ID,
+    CONF_EVENT_DATE_USE_ENTITY,
+    CONF_EVENT_TYPE,
+    CONF_IMAGE_DELETE,
+    CONF_IMAGE_MIME,
+    CONF_IMAGE_PATH,
+    CONF_IMAGE_UPLOAD,
     CONF_MEMO,
     CONF_NOTIFY_ON_EXPIRY,
-    CONF_EVENT_DATE_USE_ENTITY,
-    CONF_EVENT_DATE_ENTITY_ID,
-    CONF_START_DATE_USE_ENTITY,
+    CONF_SPECIAL_CATEGORY,
+    CONF_SPECIAL_TYPE,
+    CONF_START_DATE,
     CONF_START_DATE_ENTITY_ID,
-    CONF_END_DATE_USE_ENTITY,
-    CONF_END_DATE_ENTITY_ID,
+    CONF_START_DATE_USE_ENTITY,
+    CONF_TARGET_DATE,
+    CONF_URL,
+    DOMAIN,
+    DST_EVENT_TYPES,
+    DST_REGIONS,
+    ENTRY_TYPE_CALENDAR,
+    EVENT_TYPE_ANNIVERSARY,
+    EVENT_TYPE_MILESTONE,
+    EVENT_TYPE_SPECIAL,
+    EVENT_TYPE_TRIP,
+    EVENT_TYPES,
+    SPECIAL_EVENT_CATEGORIES,
+    SPECIAL_EVENTS,
+    TIMEZONE_TO_DST_REGION,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -94,11 +94,49 @@ _IMAGE_MIME_MAP = {
     ".gif": "image/gif",
 }
 
-# Maximum allowed image file size (5 MB). Larger files would bloat the config entry JSON.
+# Maximum allowed image file size (5 MB). Larger files would bloat the config
+# entry JSON.
 _MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
 
 
-def _process_image_upload(hass: HomeAssistant, user_input: dict) -> tuple[str | None, str | None, str | None]:
+def _local_today_iso() -> str:
+    """Return today's date in the Home Assistant time zone as YYYY-MM-DD.
+
+    Used as the pre-filled default of date fields, so a form opened shortly
+    after local midnight suggests the local date, not the process (UTC) date.
+    """
+    return dt_util.now().date().isoformat()
+
+
+def existing_event_names(
+    hass: HomeAssistant, *, ignore_entry_id: str | None = None
+) -> set[str]:
+    """Return the titles of all WhenHub config entries.
+
+    Shared by the name suggestion in the flows and the rename check in the
+    services so both see the same set of taken names.
+    """
+    return {
+        entry.title
+        for entry in hass.config_entries.async_entries(DOMAIN)
+        if entry.entry_id != ignore_entry_id
+    }
+
+
+def validate_trip_date_order(start_date: str, end_date: str) -> str | None:
+    """Return an error key when a trip's end date is not after its start date.
+
+    Shared by the config flow, the options flow, the import step and the
+    services so every path accepts exactly the same date combinations.
+    """
+    if start_date >= end_date:
+        return "invalid_dates"
+    return None
+
+
+def _process_image_upload(
+    hass: HomeAssistant, user_input: dict
+) -> tuple[str | None, str | None, str | None]:
     """Process an uploaded image file from a FileSelector field.
 
     Returns (base64_data, mime_type, error_key):
@@ -106,6 +144,8 @@ def _process_image_upload(hass: HomeAssistant, user_input: dict) -> tuple[str | 
     - (data, mime, None): upload successful
     - (None, None, "image_upload_failed"): unsupported file type
     - (None, None, "image_too_large"): file exceeds _MAX_IMAGE_SIZE_BYTES
+
+    Blocking file I/O: call it via _async_process_image_upload.
     """
     upload_id = user_input.get(CONF_IMAGE_UPLOAD)
     if not upload_id:
@@ -125,14 +165,41 @@ def _process_image_upload(hass: HomeAssistant, user_input: dict) -> tuple[str | 
         return None, None, None
 
 
-def _apply_image_changes(hass: HomeAssistant, new_data: dict, user_input: dict) -> str | None:
+async def _async_process_image_upload(
+    hass: HomeAssistant, user_input: dict
+) -> tuple[str | None, str | None, str | None]:
+    """Run _process_image_upload in the executor.
+
+    Reading the uploaded file is blocking I/O and must not run in the event
+    loop. Without an upload there is nothing to read, so no executor job.
+    """
+    if not user_input.get(CONF_IMAGE_UPLOAD):
+        return None, None, None
+    return await hass.async_add_executor_job(_process_image_upload, hass, user_input)
+
+
+async def _async_apply_image_changes(
+    hass: HomeAssistant, new_data: dict, user_input: dict
+) -> str | None:
+    """Run _apply_image_changes in the executor (it may read an upload)."""
+    return await hass.async_add_executor_job(
+        _apply_image_changes, hass, new_data, user_input
+    )
+
+
+def _apply_image_changes(
+    hass: HomeAssistant, new_data: dict, user_input: dict
+) -> str | None:
     """Apply image upload / delete choices from user_input to new_data (in-place).
 
     - If 'image_delete' is checked: clears image_data, image_mime, image_path.
     - Else if a file was uploaded: stores base64 data and MIME type.
     - Else: leaves existing image_data / image_mime untouched.
     Always removes the temporary UI-only keys from new_data.
-    Returns an error key string if the uploaded file type is unsupported, None otherwise.
+    Returns an error key string if the uploaded file type is unsupported,
+    None otherwise.
+
+    Blocking file I/O: call it via _async_apply_image_changes.
     """
     if user_input.get(CONF_IMAGE_DELETE):
         new_data["image_data"] = None
@@ -153,7 +220,9 @@ def _apply_image_changes(hass: HomeAssistant, new_data: dict, user_input: dict) 
 
 
 def _schema_image(current: dict, show_delete: bool = False) -> dict:
-    """Return voluptuous field dict for the image section (upload + path + optional delete).
+    """Return voluptuous field dict for the image section.
+
+    Covers upload + path + optional delete.
 
     Intended to be spread into a larger vol.Schema dict.
     """
@@ -204,14 +273,21 @@ def _schema_notify_on_expiry(current: dict) -> dict:
 def _schema_cp_freq(current: dict) -> vol.Schema:
     """Schema for step cp_freq: frequency, anchor date, interval."""
     return vol.Schema({
-        vol.Required(CONF_CP_FREQ, default=current.get(CONF_CP_FREQ, "yearly")): SelectSelector(
+        vol.Required(
+            CONF_CP_FREQ, default=current.get(CONF_CP_FREQ, "yearly")
+        ): SelectSelector(
             SelectSelectorConfig(
                 options=["yearly", "monthly", "weekly", "daily"],
                 translation_key="cp_freq",
             )
         ),
-        vol.Required(CONF_CP_DTSTART, default=current.get(CONF_CP_DTSTART, date.today().isoformat())): DateSelector(),
-        vol.Required(CONF_CP_INTERVAL, default=int(current.get(CONF_CP_INTERVAL, 1))): NumberSelector(
+        vol.Required(
+            CONF_CP_DTSTART,
+            default=current.get(CONF_CP_DTSTART, _local_today_iso()),
+        ): DateSelector(),
+        vol.Required(
+            CONF_CP_INTERVAL, default=int(current.get(CONF_CP_INTERVAL, 1))
+        ): NumberSelector(
             NumberSelectorConfig(min=1, max=99, step=1, mode="box")
         ),
     })
@@ -220,13 +296,17 @@ def _schema_cp_freq(current: dict) -> vol.Schema:
 def _schema_cp_yearly(current: dict) -> vol.Schema:
     """Schema for step cp_yearly: target month + day rule."""
     return vol.Schema({
-        vol.Required(CONF_CP_BYMONTH, default=str(current.get(CONF_CP_BYMONTH, 1))): SelectSelector(
+        vol.Required(
+            CONF_CP_BYMONTH, default=str(current.get(CONF_CP_BYMONTH, 1))
+        ): SelectSelector(
             SelectSelectorConfig(
                 options=[str(i) for i in range(1, 13)],
                 translation_key="cp_bymonth",
             )
         ),
-        vol.Required(CONF_CP_DAY_RULE, default=current.get(CONF_CP_DAY_RULE, "nth_weekday")): SelectSelector(
+        vol.Required(
+            CONF_CP_DAY_RULE, default=current.get(CONF_CP_DAY_RULE, "nth_weekday")
+        ): SelectSelector(
             SelectSelectorConfig(
                 options=["nth_weekday", "last_weekday", "fixed_day"],
                 translation_key="cp_day_rule",
@@ -238,7 +318,9 @@ def _schema_cp_yearly(current: dict) -> vol.Schema:
 def _schema_cp_monthly(current: dict) -> vol.Schema:
     """Schema for step cp_monthly: day rule."""
     return vol.Schema({
-        vol.Required(CONF_CP_DAY_RULE, default=current.get(CONF_CP_DAY_RULE, "nth_weekday")): SelectSelector(
+        vol.Required(
+            CONF_CP_DAY_RULE, default=current.get(CONF_CP_DAY_RULE, "nth_weekday")
+        ): SelectSelector(
             SelectSelectorConfig(
                 options=["nth_weekday", "last_weekday", "fixed_day"],
                 translation_key="cp_day_rule",
@@ -250,13 +332,17 @@ def _schema_cp_monthly(current: dict) -> vol.Schema:
 def _schema_cp_weekday_nth(current: dict) -> vol.Schema:
     """Schema for step cp_weekday_nth: position (1st/2nd/…) + weekday."""
     return vol.Schema({
-        vol.Required(CONF_CP_BYDAY_POS, default=str(current.get(CONF_CP_BYDAY_POS, 1))): SelectSelector(
+        vol.Required(
+            CONF_CP_BYDAY_POS, default=str(current.get(CONF_CP_BYDAY_POS, 1))
+        ): SelectSelector(
             SelectSelectorConfig(
                 options=["1", "2", "3", "4"],
                 translation_key="cp_byday_pos",
             )
         ),
-        vol.Required(CONF_CP_BYDAY_WEEKDAY, default=str(current.get(CONF_CP_BYDAY_WEEKDAY, 0))): SelectSelector(
+        vol.Required(
+            CONF_CP_BYDAY_WEEKDAY, default=str(current.get(CONF_CP_BYDAY_WEEKDAY, 0))
+        ): SelectSelector(
             SelectSelectorConfig(
                 options=["0", "1", "2", "3", "4", "5", "6"],
                 translation_key="cp_byday_weekday",
@@ -268,7 +354,9 @@ def _schema_cp_weekday_nth(current: dict) -> vol.Schema:
 def _schema_cp_weekday_last(current: dict) -> vol.Schema:
     """Schema for step cp_weekday_last: last occurrence of weekday."""
     return vol.Schema({
-        vol.Required(CONF_CP_BYDAY_WEEKDAY, default=str(current.get(CONF_CP_BYDAY_WEEKDAY, 0))): SelectSelector(
+        vol.Required(
+            CONF_CP_BYDAY_WEEKDAY, default=str(current.get(CONF_CP_BYDAY_WEEKDAY, 0))
+        ): SelectSelector(
             SelectSelectorConfig(
                 options=["0", "1", "2", "3", "4", "5", "6"],
                 translation_key="cp_byday_weekday",
@@ -280,7 +368,9 @@ def _schema_cp_weekday_last(current: dict) -> vol.Schema:
 def _schema_cp_fixed_day(current: dict) -> vol.Schema:
     """Schema for step cp_fixed_day: fixed day-of-month number."""
     return vol.Schema({
-        vol.Required(CONF_CP_BYMONTHDAY, default=int(current.get(CONF_CP_BYMONTHDAY, 1))): NumberSelector(
+        vol.Required(
+            CONF_CP_BYMONTHDAY, default=int(current.get(CONF_CP_BYMONTHDAY, 1))
+        ): NumberSelector(
             NumberSelectorConfig(min=1, max=31, step=1, mode="box")
         ),
     })
@@ -304,7 +394,9 @@ def _schema_cp_weekly(current: dict) -> vol.Schema:
 def _schema_cp_end(current: dict) -> vol.Schema:
     """Schema for step cp_end: end condition type."""
     return vol.Schema({
-        vol.Required(CONF_CP_END_TYPE, default=current.get(CONF_CP_END_TYPE, "none")): SelectSelector(
+        vol.Required(
+            CONF_CP_END_TYPE, default=current.get(CONF_CP_END_TYPE, "none")
+        ): SelectSelector(
             SelectSelectorConfig(
                 options=["none", "until", "count"],
                 translation_key="cp_end_type",
@@ -316,21 +408,28 @@ def _schema_cp_end(current: dict) -> vol.Schema:
 def _schema_cp_end_until(current: dict) -> vol.Schema:
     """Schema for step cp_end_until: repeat-until date."""
     return vol.Schema({
-        vol.Required(CONF_CP_UNTIL, default=current.get(CONF_CP_UNTIL, date.today().isoformat())): DateSelector(),
+        vol.Required(
+            CONF_CP_UNTIL, default=current.get(CONF_CP_UNTIL, _local_today_iso())
+        ): DateSelector(),
     })
 
 
 def _schema_cp_end_count(current: dict) -> vol.Schema:
     """Schema for step cp_end_count: maximum number of occurrences."""
     return vol.Schema({
-        vol.Required(CONF_CP_COUNT, default=int(current.get(CONF_CP_COUNT, 10))): NumberSelector(
+        vol.Required(
+            CONF_CP_COUNT, default=int(current.get(CONF_CP_COUNT, 10))
+        ): NumberSelector(
             NumberSelectorConfig(min=1, max=9999, step=1, mode="box")
         ),
     })
 
 
 def _schema_cp_image(current: dict, show_delete: bool = False) -> vol.Schema:
-    """Schema for the final cp_image step: optional image upload and/or path, plus URL and Memo."""
+    """Schema for the final cp_image step.
+
+    Optional image upload and/or path, plus URL and Memo.
+    """
     return vol.Schema({
         **_schema_image(current, show_delete=show_delete),
         **_schema_url_memo(current),
@@ -349,7 +448,9 @@ def _schema_entity_source(entity_id_key: str, current: dict) -> vol.Schema:
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for WhenHub."""
 
-    VERSION = 2  # v3.0.0: entity IDs standardized to English keys (migration in async_migrate_entry)
+    # v3.0.0: entity IDs standardized to English keys
+    # (migration in async_migrate_entry)
+    VERSION = 2
 
     def __init__(self) -> None:
         """Initialize the config flow."""
@@ -357,12 +458,14 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._special_category: str | None = None
         self._calendar_data: dict = {}
         self._cp_data: dict = {}
-        self._trip_data: dict = {}       # carries data across entity selection steps
-        self._event_date_data: dict = {} # carries data across milestone/anniversary entity step
+        # carries data across entity selection steps
+        self._trip_data: dict = {}
+        # carries data across milestone/anniversary entity step
+        self._event_date_data: dict = {}
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle the initial step - event type selection."""
         if user_input is None:
             return await self._show_event_type_form()
@@ -380,7 +483,39 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         elif self._event_type == EVENT_TYPE_SPECIAL:
             return await self.async_step_special_category()
 
-    async def _show_event_type_form(self) -> FlowResult:
+    async def async_step_import(self, import_data: dict[str, Any]) -> ConfigFlowResult:
+        """Create an event entry programmatically (whenhub.create_event service).
+
+        `import_data` carries the finished entry data plus the two control keys
+        `name` and `auto_rename`. Name and trip date order are validated exactly
+        as in the user flow; the abort reason is turned into a translated
+        ServiceValidationError by services.py.
+        """
+        data = dict(import_data)
+        name: str = data.pop(ATTR_NAME)
+        auto_rename: bool = data.pop(ATTR_AUTO_RENAME, False)
+
+        if (
+            data[CONF_EVENT_TYPE] == EVENT_TYPE_TRIP
+            and not data.get(CONF_START_DATE_USE_ENTITY)
+            and not data.get(CONF_END_DATE_USE_ENTITY)
+            and (
+                error := validate_trip_date_order(
+                    data[CONF_START_DATE], data[CONF_END_DATE]
+                )
+            )
+        ):
+            return self.async_abort(reason=error)
+
+        suggested = self._suggest_event_name(name)
+        if suggested != name:
+            if not auto_rename:
+                return self.async_abort(reason="name_exists")
+            name = suggested
+
+        return self.async_create_entry(title=name, data=data)
+
+    async def _show_event_type_form(self) -> ConfigFlowResult:
         """Show event type selection form."""
         event_type_options = list(EVENT_TYPES.keys()) + [ENTRY_TYPE_CALENDAR]
 
@@ -416,10 +551,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     def _suggest_event_name(self, base: str) -> str:
         """Return an auto-incremented event name suggestion."""
-        existing = {
-            e.title
-            for e in self.hass.config_entries.async_entries(DOMAIN)
-        }
+        existing = existing_event_names(self.hass)
         if base not in existing:
             return base
         counter = 2
@@ -427,30 +559,27 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             counter += 1
         return f"{base} {counter}"
 
-    def _get_translated_selector_option(self, selector: str, key: str) -> str:
-        """Look up a translated selector option from the translation file."""
+    async def _async_get_translated_selector_option(
+        self, selector: str, key: str
+    ) -> str:
+        """Look up a translated selector option of this integration.
+
+        Reads Home Assistant's translation cache instead of the translation
+        file, so no file I/O runs in the event loop. The cache overlays the
+        requested language on English, which keeps the English fallback.
+        """
         lang = (self.hass.config.language or "en").split("-")[0]
-        translations_dir = pathlib.Path(__file__).parent / "translations"
-        for try_lang in [lang, "en"]:
-            trans_file = translations_dir / f"{try_lang}.json"
-            if trans_file.exists():
-                try:
-                    data = json.loads(trans_file.read_text(encoding="utf-8"))
-                    name = (
-                        data.get("selector", {})
-                        .get(selector, {})
-                        .get("options", {})
-                        .get(key, "")
-                    )
-                    if name:
-                        return name
-                except Exception:
-                    pass
-        return key.replace("_", " ").title()
+        translations = await async_get_translations(
+            self.hass, lang, "selector", [DOMAIN]
+        )
+        name = translations.get(
+            f"component.{DOMAIN}.selector.{selector}.options.{key}"
+        )
+        return name or key.replace("_", " ").title()
 
     async def async_step_calendar(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle calendar scope selection."""
         if user_input is None:
             return self.async_show_form(
@@ -481,13 +610,15 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_calendar_by_type(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle calendar type filter selection."""
         if user_input is None:
             return self.async_show_form(
                 step_id="calendar_by_type",
                 data_schema=vol.Schema({
-                    vol.Required(CONF_CALENDAR_TYPES, default=list(EVENT_TYPES.keys())): SelectSelector(
+                    vol.Required(
+                        CONF_CALENDAR_TYPES, default=list(EVENT_TYPES.keys())
+                    ): SelectSelector(
                         SelectSelectorConfig(
                             options=list(EVENT_TYPES.keys()),
                             multiple=True,
@@ -505,7 +636,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_calendar_specific(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle specific event selection for calendar."""
         event_entries = [
             e for e in self.hass.config_entries.async_entries(DOMAIN)
@@ -526,7 +657,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 }),
             )
 
-        self._calendar_data[CONF_CALENDAR_EVENT_IDS] = user_input[CONF_CALENDAR_EVENT_IDS]
+        self._calendar_data[CONF_CALENDAR_EVENT_IDS] = (
+            user_input[CONF_CALENDAR_EVENT_IDS]
+        )
         return self.async_create_entry(
             title=self._suggest_calendar_name(),
             data=self._calendar_data,
@@ -534,7 +667,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_trip(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle trip configuration."""
         if user_input is None:
             return await self._show_trip_form()
@@ -546,13 +679,21 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         # Validate date order only when both dates are entered manually.
         # When at least one date comes from an entity we can't check at config time.
-        if not start_use_entity and not end_use_entity:
-            if user_input[CONF_START_DATE] >= user_input[CONF_END_DATE]:
-                errors["base"] = "invalid_dates"
+        if (
+            not start_use_entity
+            and not end_use_entity
+            and (
+                error := validate_trip_date_order(
+                    user_input[CONF_START_DATE], user_input[CONF_END_DATE]
+                )
+            )
+        ):
+            errors["base"] = error
 
         if not errors:
             user_input[CONF_EVENT_TYPE] = self._event_type
-            image_data, image_mime, img_error = _process_image_upload(self.hass, user_input)
+            upload = await _async_process_image_upload(self.hass, user_input)
+            image_data, image_mime, img_error = upload
             if img_error:
                 errors["base"] = img_error
             else:
@@ -575,14 +716,18 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_trip_start_entity(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Select the HA entity that provides the trip start date."""
         if user_input is None:
             return self.async_show_form(
                 step_id="trip_start_entity",
-                data_schema=_schema_entity_source(CONF_START_DATE_ENTITY_ID, self._trip_data),
+                data_schema=_schema_entity_source(
+                    CONF_START_DATE_ENTITY_ID, self._trip_data
+                ),
             )
-        self._trip_data[CONF_START_DATE_ENTITY_ID] = user_input[CONF_START_DATE_ENTITY_ID]
+        self._trip_data[CONF_START_DATE_ENTITY_ID] = (
+            user_input[CONF_START_DATE_ENTITY_ID]
+        )
         if self._trip_data.get(CONF_END_DATE_USE_ENTITY):
             return await self.async_step_trip_end_entity()
         return self.async_create_entry(
@@ -591,12 +736,14 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_trip_end_entity(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Select the HA entity that provides the trip end date."""
         if user_input is None:
             return self.async_show_form(
                 step_id="trip_end_entity",
-                data_schema=_schema_entity_source(CONF_END_DATE_ENTITY_ID, self._trip_data),
+                data_schema=_schema_entity_source(
+                    CONF_END_DATE_ENTITY_ID, self._trip_data
+                ),
             )
         self._trip_data[CONF_END_DATE_ENTITY_ID] = user_input[CONF_END_DATE_ENTITY_ID]
         return self.async_create_entry(
@@ -604,15 +751,29 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def _show_trip_form(
-        self, user_input: dict[str, Any] | None = None, errors: dict[str, str] | None = None
-    ) -> FlowResult:
+        self,
+        user_input: dict[str, Any] | None = None,
+        errors: dict[str, str] | None = None,
+    ) -> ConfigFlowResult:
         """Show trip configuration form."""
         current = user_input or {}
         data_schema = vol.Schema({
-            vol.Required(CONF_START_DATE, default=current.get(CONF_START_DATE, date.today().isoformat())): DateSelector(),
-            vol.Optional(CONF_START_DATE_USE_ENTITY, default=current.get(CONF_START_DATE_USE_ENTITY, False)): BooleanSelector(),
-            vol.Required(CONF_END_DATE, default=current.get(CONF_END_DATE, date.today().isoformat())): DateSelector(),
-            vol.Optional(CONF_END_DATE_USE_ENTITY, default=current.get(CONF_END_DATE_USE_ENTITY, False)): BooleanSelector(),
+            vol.Required(
+                CONF_START_DATE,
+                default=current.get(CONF_START_DATE, _local_today_iso()),
+            ): DateSelector(),
+            vol.Optional(
+                CONF_START_DATE_USE_ENTITY,
+                default=current.get(CONF_START_DATE_USE_ENTITY, False),
+            ): BooleanSelector(),
+            vol.Required(
+                CONF_END_DATE,
+                default=current.get(CONF_END_DATE, _local_today_iso()),
+            ): DateSelector(),
+            vol.Optional(
+                CONF_END_DATE_USE_ENTITY,
+                default=current.get(CONF_END_DATE_USE_ENTITY, False),
+            ): BooleanSelector(),
             **_schema_image(current),
             **_schema_url_memo(current),
             **_schema_notify_on_expiry(current),
@@ -626,13 +787,15 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_milestone(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle milestone configuration."""
         if user_input is None:
             return await self._show_milestone_form()
 
         user_input[CONF_EVENT_TYPE] = self._event_type
-        image_data, image_mime, img_error = _process_image_upload(self.hass, user_input)
+        image_data, image_mime, img_error = await _async_process_image_upload(
+            self.hass, user_input
+        )
         if img_error:
             return await self._show_milestone_form(user_input, {"base": img_error})
         if image_data:
@@ -644,30 +807,44 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self._event_date_data = user_input
             return await self.async_step_milestone_entity()
 
-        return self.async_create_entry(title=self._suggest_event_name("Milestone"), data=user_input)
+        return self.async_create_entry(
+            title=self._suggest_event_name("Milestone"), data=user_input
+        )
 
     async def async_step_milestone_entity(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Select the HA entity that provides the milestone date."""
         if user_input is None:
             return self.async_show_form(
                 step_id="milestone_entity",
-                data_schema=_schema_entity_source(CONF_EVENT_DATE_ENTITY_ID, self._event_date_data),
+                data_schema=_schema_entity_source(
+                    CONF_EVENT_DATE_ENTITY_ID, self._event_date_data
+                ),
             )
-        self._event_date_data[CONF_EVENT_DATE_ENTITY_ID] = user_input[CONF_EVENT_DATE_ENTITY_ID]
+        self._event_date_data[CONF_EVENT_DATE_ENTITY_ID] = (
+            user_input[CONF_EVENT_DATE_ENTITY_ID]
+        )
         return self.async_create_entry(
             title=self._suggest_event_name("Milestone"), data=self._event_date_data
         )
 
     async def _show_milestone_form(
-        self, user_input: dict[str, Any] | None = None, errors: dict[str, str] | None = None
-    ) -> FlowResult:
+        self,
+        user_input: dict[str, Any] | None = None,
+        errors: dict[str, str] | None = None,
+    ) -> ConfigFlowResult:
         """Show milestone configuration form."""
         current = user_input or {}
         data_schema = vol.Schema({
-            vol.Required(CONF_TARGET_DATE, default=current.get(CONF_TARGET_DATE, date.today().isoformat())): DateSelector(),
-            vol.Optional(CONF_EVENT_DATE_USE_ENTITY, default=current.get(CONF_EVENT_DATE_USE_ENTITY, False)): BooleanSelector(),
+            vol.Required(
+                CONF_TARGET_DATE,
+                default=current.get(CONF_TARGET_DATE, _local_today_iso()),
+            ): DateSelector(),
+            vol.Optional(
+                CONF_EVENT_DATE_USE_ENTITY,
+                default=current.get(CONF_EVENT_DATE_USE_ENTITY, False),
+            ): BooleanSelector(),
             **_schema_image(current),
             **_schema_url_memo(current),
             **_schema_notify_on_expiry(current),
@@ -681,13 +858,15 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_anniversary(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle anniversary configuration."""
         if user_input is None:
             return await self._show_anniversary_form()
 
         user_input[CONF_EVENT_TYPE] = self._event_type
-        image_data, image_mime, img_error = _process_image_upload(self.hass, user_input)
+        image_data, image_mime, img_error = await _async_process_image_upload(
+            self.hass, user_input
+        )
         if img_error:
             return await self._show_anniversary_form(user_input, {"base": img_error})
         if image_data:
@@ -699,30 +878,44 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self._event_date_data = user_input
             return await self.async_step_anniversary_entity()
 
-        return self.async_create_entry(title=self._suggest_event_name("Anniversary"), data=user_input)
+        return self.async_create_entry(
+            title=self._suggest_event_name("Anniversary"), data=user_input
+        )
 
     async def async_step_anniversary_entity(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Select the HA entity that provides the anniversary start date."""
         if user_input is None:
             return self.async_show_form(
                 step_id="anniversary_entity",
-                data_schema=_schema_entity_source(CONF_EVENT_DATE_ENTITY_ID, self._event_date_data),
+                data_schema=_schema_entity_source(
+                    CONF_EVENT_DATE_ENTITY_ID, self._event_date_data
+                ),
             )
-        self._event_date_data[CONF_EVENT_DATE_ENTITY_ID] = user_input[CONF_EVENT_DATE_ENTITY_ID]
+        self._event_date_data[CONF_EVENT_DATE_ENTITY_ID] = (
+            user_input[CONF_EVENT_DATE_ENTITY_ID]
+        )
         return self.async_create_entry(
             title=self._suggest_event_name("Anniversary"), data=self._event_date_data
         )
 
     async def _show_anniversary_form(
-        self, user_input: dict[str, Any] | None = None, errors: dict[str, str] | None = None
-    ) -> FlowResult:
+        self,
+        user_input: dict[str, Any] | None = None,
+        errors: dict[str, str] | None = None,
+    ) -> ConfigFlowResult:
         """Show anniversary configuration form."""
         current = user_input or {}
         data_schema = vol.Schema({
-            vol.Required(CONF_TARGET_DATE, default=current.get(CONF_TARGET_DATE, date.today().isoformat())): DateSelector(),
-            vol.Optional(CONF_EVENT_DATE_USE_ENTITY, default=current.get(CONF_EVENT_DATE_USE_ENTITY, False)): BooleanSelector(),
+            vol.Required(
+                CONF_TARGET_DATE,
+                default=current.get(CONF_TARGET_DATE, _local_today_iso()),
+            ): DateSelector(),
+            vol.Optional(
+                CONF_EVENT_DATE_USE_ENTITY,
+                default=current.get(CONF_EVENT_DATE_USE_ENTITY, False),
+            ): BooleanSelector(),
             **_schema_image(current),
             **_schema_url_memo(current),
         })
@@ -735,7 +928,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_special_category(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle special event category selection."""
         if user_input is None:
             return await self._show_special_category_form()
@@ -749,7 +942,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return await self.async_step_special_event()
 
-    async def _show_special_category_form(self) -> FlowResult:
+    async def _show_special_category_form(self) -> ConfigFlowResult:
         """Show special event category selection form."""
         category_options = list(SPECIAL_EVENT_CATEGORIES.keys())
 
@@ -769,14 +962,16 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_special_event(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle special event selection and configuration."""
         if user_input is None:
             return await self._show_special_event_form()
 
         user_input[CONF_EVENT_TYPE] = self._event_type
         user_input[CONF_SPECIAL_CATEGORY] = self._special_category
-        image_data, image_mime, img_error = _process_image_upload(self.hass, user_input)
+        image_data, image_mime, img_error = await _async_process_image_upload(
+            self.hass, user_input
+        )
         if img_error:
             return await self._show_special_event_form(user_input, {"base": img_error})
         if image_data:
@@ -784,12 +979,18 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             user_input[CONF_IMAGE_MIME] = image_mime
         user_input.pop(CONF_IMAGE_UPLOAD, None)
         special_type = user_input.get(CONF_SPECIAL_TYPE, "special_event")
-        base_name = self._get_translated_selector_option("special_type", special_type)
-        return self.async_create_entry(title=self._suggest_event_name(base_name), data=user_input)
+        base_name = await self._async_get_translated_selector_option(
+            "special_type", special_type
+        )
+        return self.async_create_entry(
+            title=self._suggest_event_name(base_name), data=user_input
+        )
 
     async def _show_special_event_form(
-        self, user_input: dict[str, Any] | None = None, errors: dict[str, str] | None = None
-    ) -> FlowResult:
+        self,
+        user_input: dict[str, Any] | None = None,
+        errors: dict[str, str] | None = None,
+    ) -> ConfigFlowResult:
         """Show special event selection and configuration form."""
         filtered_events = {
             key: info for key, info in SPECIAL_EVENTS.items()
@@ -799,11 +1000,15 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         special_options = list(filtered_events.keys())
         default_special_type = special_options[0] if special_options else ""
         if user_input is not None:
-            default_special_type = user_input.get(CONF_SPECIAL_TYPE, default_special_type)
+            default_special_type = user_input.get(
+                CONF_SPECIAL_TYPE, default_special_type
+            )
 
         current = user_input or {}
         data_schema = vol.Schema({
-            vol.Required(CONF_SPECIAL_TYPE, default=default_special_type): SelectSelector(
+            vol.Required(
+                CONF_SPECIAL_TYPE, default=default_special_type
+            ): SelectSelector(
                 SelectSelectorConfig(
                     options=special_options,
                     translation_key="special_type",
@@ -821,25 +1026,31 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_dst_event(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle DST event configuration."""
         if user_input is None:
             return await self._show_dst_event_form()
 
         user_input[CONF_EVENT_TYPE] = self._event_type
         user_input[CONF_SPECIAL_CATEGORY] = self._special_category
-        image_data, image_mime, img_error = _process_image_upload(self.hass, user_input)
+        image_data, image_mime, img_error = await _async_process_image_upload(
+            self.hass, user_input
+        )
         if img_error:
             return await self._show_dst_event_form(user_input, {"base": img_error})
         if image_data:
             user_input["image_data"] = image_data
             user_input[CONF_IMAGE_MIME] = image_mime
         user_input.pop(CONF_IMAGE_UPLOAD, None)
-        return self.async_create_entry(title=self._suggest_event_name("DST Event"), data=user_input)
+        return self.async_create_entry(
+            title=self._suggest_event_name("DST Event"), data=user_input
+        )
 
     async def _show_dst_event_form(
-        self, user_input: dict[str, Any] | None = None, errors: dict[str, str] | None = None
-    ) -> FlowResult:
+        self,
+        user_input: dict[str, Any] | None = None,
+        errors: dict[str, str] | None = None,
+    ) -> ConfigFlowResult:
         """Show DST event configuration form."""
         region_options = list(DST_REGIONS.keys())
         dst_type_options = list(DST_EVENT_TYPES.keys())
@@ -891,7 +1102,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_freq(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 1: frequency, anchor date, interval."""
         if user_input is None:
             return self.async_show_form(
@@ -914,7 +1125,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_yearly(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 2a (yearly): which month + day rule."""
         if user_input is None:
             return self.async_show_form(
@@ -927,7 +1138,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_monthly(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 2b (monthly): day rule."""
         if user_input is None:
             return self.async_show_form(
@@ -937,7 +1148,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._cp_data[CONF_CP_DAY_RULE] = user_input[CONF_CP_DAY_RULE]
         return await self._cp_branch_day_rule(user_input[CONF_CP_DAY_RULE])
 
-    async def _cp_branch_day_rule(self, day_rule: str) -> FlowResult:
+    async def _cp_branch_day_rule(self, day_rule: str) -> ConfigFlowResult:
         """Route to the correct day-rule detail step."""
         if day_rule == "nth_weekday":
             return await self.async_step_cp_weekday_nth()
@@ -947,7 +1158,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_weekday_nth(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 3a: Nth weekday — position + weekday."""
         if user_input is None:
             return self.async_show_form(
@@ -960,7 +1171,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_weekday_last(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 3b: Last weekday of period."""
         if user_input is None:
             return self.async_show_form(
@@ -972,7 +1183,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_fixed_day(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 3c: Fixed day of month."""
         if user_input is None:
             return self.async_show_form(
@@ -984,19 +1195,21 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_weekly(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 2c (weekly): weekday selection."""
         if user_input is None:
             return self.async_show_form(
                 step_id="cp_weekly",
                 data_schema=_schema_cp_weekly(self._cp_data),
             )
-        self._cp_data[CONF_CP_BYDAY_LIST] = [int(d) for d in user_input[CONF_CP_BYDAY_LIST]]
+        self._cp_data[CONF_CP_BYDAY_LIST] = [
+            int(d) for d in user_input[CONF_CP_BYDAY_LIST]
+        ]
         return await self.async_step_cp_end()
 
     async def async_step_cp_end(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Final step: end condition (none / until / count)."""
         if user_input is None:
             return self.async_show_form(
@@ -1013,7 +1226,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_end_until(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """End detail: repeat until a specific date."""
         if user_input is None:
             return self.async_show_form(
@@ -1025,7 +1238,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_end_count(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """End detail: limited number of occurrences."""
         if user_input is None:
             return self.async_show_form(
@@ -1037,40 +1250,39 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_cp_image(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Final step: optional image upload and/or path."""
         if user_input is None:
             return self.async_show_form(
                 step_id="cp_image",
                 data_schema=_schema_cp_image(self._cp_data),
             )
-        if user_input.get(CONF_IMAGE_UPLOAD):
-            _, _, img_error = _process_image_upload(self.hass, user_input)
-            if img_error:
-                return self.async_show_form(
-                    step_id="cp_image",
-                    data_schema=_schema_cp_image(self._cp_data),
-                    errors={"base": img_error},
-                )
+        # An upload id is single-use (process_uploaded_file removes the file),
+        # so read it exactly once here and keep the result, not the id.
+        image_data, image_mime, img_error = await _async_process_image_upload(
+            self.hass, user_input
+        )
+        if img_error:
+            return self.async_show_form(
+                step_id="cp_image",
+                data_schema=_schema_cp_image(self._cp_data),
+                errors={"base": img_error},
+            )
         self._cp_data[CONF_IMAGE_PATH] = user_input.get(CONF_IMAGE_PATH, "")
-        if user_input.get(CONF_IMAGE_UPLOAD):
-            self._cp_data[CONF_IMAGE_UPLOAD] = user_input[CONF_IMAGE_UPLOAD]
+        if image_data:
+            self._cp_data["image_data"] = image_data
+            self._cp_data[CONF_IMAGE_MIME] = image_mime
         self._cp_data[CONF_URL] = user_input.get(CONF_URL, "")
         self._cp_data[CONF_MEMO] = user_input.get(CONF_MEMO, "")
         return self._cp_create_entry()
 
-    def _cp_create_entry(self) -> FlowResult:
+    def _cp_create_entry(self) -> ConfigFlowResult:
         """Assemble entry data and create the config entry."""
-        image_data, image_mime, _ = _process_image_upload(self.hass, self._cp_data)
         data = {
             CONF_EVENT_TYPE: self._event_type,
             CONF_SPECIAL_CATEGORY: "custom_pattern",
         }
         data.update(self._cp_data)
-        if image_data:
-            data["image_data"] = image_data
-            data[CONF_IMAGE_MIME] = image_mime
-        data.pop(CONF_IMAGE_UPLOAD, None)
         freq = self._cp_data.get(CONF_CP_FREQ, "monthly")
         base_name = f"{freq.capitalize()} Pattern"
         return self.async_create_entry(
@@ -1080,11 +1292,14 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry: config_entries.ConfigEntry) -> OptionsFlowHandler:
+    def async_get_options_flow(
+        config_entry: config_entries.ConfigEntry
+    ) -> OptionsFlowHandler:
         """Create the options flow."""
         return OptionsFlowHandler()
 
 
+# Needs Home Assistant 2024.12 (see hacs.json): OptionsFlow.config_entry
 class OptionsFlowHandler(config_entries.OptionsFlow):
     """Handle options flow for WhenHub.
 
@@ -1096,12 +1311,14 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         """Initialize the options flow."""
         self._calendar_data: dict = {}
         self._cp_data: dict = {}
-        self._trip_data: dict = {}       # carries data across entity selection steps
-        self._event_date_data: dict = {} # carries data across milestone/anniversary entity step
+        # carries data across entity selection steps
+        self._trip_data: dict = {}
+        # carries data across milestone/anniversary entity step
+        self._event_date_data: dict = {}
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Manage the options."""
         if self.config_entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_CALENDAR:
             return await self.async_step_calendar_options(user_input)
@@ -1124,15 +1341,14 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                 return await self.async_step_cp_freq(user_input)
             return await self.async_step_special_options(user_input)
 
-    def _finalize_options(self, new_data: dict) -> FlowResult:
+    def _finalize_options(self, new_data: dict) -> ConfigFlowResult:
         """Save updated config entry data and finish the options flow."""
         self.hass.config_entries.async_update_entry(self.config_entry, data=new_data)
-        self.hass.data[DOMAIN][self.config_entry.entry_id] = new_data
         return self.async_create_entry(title="", data={})
 
     async def async_step_trip_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle trip options."""
         errors = {}
 
@@ -1140,16 +1356,25 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             start_use_entity = user_input.get(CONF_START_DATE_USE_ENTITY, False)
             end_use_entity = user_input.get(CONF_END_DATE_USE_ENTITY, False)
 
-            if not start_use_entity and not end_use_entity:
-                if user_input[CONF_START_DATE] >= user_input[CONF_END_DATE]:
-                    errors["base"] = "invalid_dates"
+            if (
+                not start_use_entity
+                and not end_use_entity
+                and (
+                    error := validate_trip_date_order(
+                        user_input[CONF_START_DATE], user_input[CONF_END_DATE]
+                    )
+                )
+            ):
+                errors["base"] = error
 
             if not errors:
                 user_input[CONF_EVENT_TYPE] = self.config_entry.data[CONF_EVENT_TYPE]
 
                 new_data = dict(self.config_entry.data)
                 new_data.update(user_input)
-                img_error = _apply_image_changes(self.hass, new_data, user_input)
+                img_error = await _async_apply_image_changes(
+                    self.hass, new_data, user_input
+                )
                 if img_error:
                     errors["base"] = img_error
                 else:
@@ -1161,12 +1386,27 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     return self._finalize_options(new_data)
 
         current_data = user_input if user_input is not None else self.config_entry.data
-        has_image = bool(self.config_entry.data.get("image_data") or self.config_entry.data.get(CONF_IMAGE_PATH))
+        has_image = bool(
+            self.config_entry.data.get("image_data")
+            or self.config_entry.data.get(CONF_IMAGE_PATH)
+        )
         data_schema = vol.Schema({
-            vol.Required(CONF_START_DATE, default=current_data.get(CONF_START_DATE, date.today().isoformat())): DateSelector(),
-            vol.Optional(CONF_START_DATE_USE_ENTITY, default=current_data.get(CONF_START_DATE_USE_ENTITY, False)): BooleanSelector(),
-            vol.Required(CONF_END_DATE, default=current_data.get(CONF_END_DATE, date.today().isoformat())): DateSelector(),
-            vol.Optional(CONF_END_DATE_USE_ENTITY, default=current_data.get(CONF_END_DATE_USE_ENTITY, False)): BooleanSelector(),
+            vol.Required(
+                CONF_START_DATE,
+                default=current_data.get(CONF_START_DATE, _local_today_iso()),
+            ): DateSelector(),
+            vol.Optional(
+                CONF_START_DATE_USE_ENTITY,
+                default=current_data.get(CONF_START_DATE_USE_ENTITY, False),
+            ): BooleanSelector(),
+            vol.Required(
+                CONF_END_DATE,
+                default=current_data.get(CONF_END_DATE, _local_today_iso()),
+            ): DateSelector(),
+            vol.Optional(
+                CONF_END_DATE_USE_ENTITY,
+                default=current_data.get(CONF_END_DATE_USE_ENTITY, False),
+            ): BooleanSelector(),
             **_schema_image(self.config_entry.data, show_delete=has_image),
             **_schema_url_memo(self.config_entry.data),
             **_schema_notify_on_expiry(self.config_entry.data),
@@ -1180,33 +1420,39 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_trip_start_entity_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Select/update the entity that provides the trip start date."""
         if user_input is None:
             return self.async_show_form(
                 step_id="trip_start_entity_options",
-                data_schema=_schema_entity_source(CONF_START_DATE_ENTITY_ID, self._trip_data),
+                data_schema=_schema_entity_source(
+                    CONF_START_DATE_ENTITY_ID, self._trip_data
+                ),
             )
-        self._trip_data[CONF_START_DATE_ENTITY_ID] = user_input[CONF_START_DATE_ENTITY_ID]
+        self._trip_data[CONF_START_DATE_ENTITY_ID] = (
+            user_input[CONF_START_DATE_ENTITY_ID]
+        )
         if self._trip_data.get(CONF_END_DATE_USE_ENTITY):
             return await self.async_step_trip_end_entity_options()
         return self._finalize_options(self._trip_data)
 
     async def async_step_trip_end_entity_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Select/update the entity that provides the trip end date."""
         if user_input is None:
             return self.async_show_form(
                 step_id="trip_end_entity_options",
-                data_schema=_schema_entity_source(CONF_END_DATE_ENTITY_ID, self._trip_data),
+                data_schema=_schema_entity_source(
+                    CONF_END_DATE_ENTITY_ID, self._trip_data
+                ),
             )
         self._trip_data[CONF_END_DATE_ENTITY_ID] = user_input[CONF_END_DATE_ENTITY_ID]
         return self._finalize_options(self._trip_data)
 
     async def async_step_milestone_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle milestone options."""
         errors = {}
         if user_input is not None:
@@ -1214,7 +1460,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
             new_data = dict(self.config_entry.data)
             new_data.update(user_input)
-            img_error = _apply_image_changes(self.hass, new_data, user_input)
+            img_error = await _async_apply_image_changes(
+                self.hass, new_data, user_input
+            )
             if img_error:
                 errors["base"] = img_error
             else:
@@ -1224,10 +1472,18 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                 return self._finalize_options(new_data)
 
         current_data = self.config_entry.data
-        has_image = bool(current_data.get("image_data") or current_data.get(CONF_IMAGE_PATH))
+        has_image = bool(
+            current_data.get("image_data") or current_data.get(CONF_IMAGE_PATH)
+        )
         data_schema = vol.Schema({
-            vol.Required(CONF_TARGET_DATE, default=current_data.get(CONF_TARGET_DATE, date.today().isoformat())): DateSelector(),
-            vol.Optional(CONF_EVENT_DATE_USE_ENTITY, default=current_data.get(CONF_EVENT_DATE_USE_ENTITY, False)): BooleanSelector(),
+            vol.Required(
+                CONF_TARGET_DATE,
+                default=current_data.get(CONF_TARGET_DATE, _local_today_iso()),
+            ): DateSelector(),
+            vol.Optional(
+                CONF_EVENT_DATE_USE_ENTITY,
+                default=current_data.get(CONF_EVENT_DATE_USE_ENTITY, False),
+            ): BooleanSelector(),
             **_schema_image(current_data, show_delete=has_image),
             **_schema_url_memo(current_data),
             **_schema_notify_on_expiry(current_data),
@@ -1241,19 +1497,23 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_milestone_entity_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Select/update the entity that provides the milestone date."""
         if user_input is None:
             return self.async_show_form(
                 step_id="milestone_entity_options",
-                data_schema=_schema_entity_source(CONF_EVENT_DATE_ENTITY_ID, self._event_date_data),
+                data_schema=_schema_entity_source(
+                    CONF_EVENT_DATE_ENTITY_ID, self._event_date_data
+                ),
             )
-        self._event_date_data[CONF_EVENT_DATE_ENTITY_ID] = user_input[CONF_EVENT_DATE_ENTITY_ID]
+        self._event_date_data[CONF_EVENT_DATE_ENTITY_ID] = (
+            user_input[CONF_EVENT_DATE_ENTITY_ID]
+        )
         return self._finalize_options(self._event_date_data)
 
     async def async_step_anniversary_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle anniversary options."""
         errors = {}
         if user_input is not None:
@@ -1261,7 +1521,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
             new_data = dict(self.config_entry.data)
             new_data.update(user_input)
-            img_error = _apply_image_changes(self.hass, new_data, user_input)
+            img_error = await _async_apply_image_changes(
+                self.hass, new_data, user_input
+            )
             if img_error:
                 errors["base"] = img_error
             else:
@@ -1271,10 +1533,18 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                 return self._finalize_options(new_data)
 
         current_data = self.config_entry.data
-        has_image = bool(current_data.get("image_data") or current_data.get(CONF_IMAGE_PATH))
+        has_image = bool(
+            current_data.get("image_data") or current_data.get(CONF_IMAGE_PATH)
+        )
         data_schema = vol.Schema({
-            vol.Required(CONF_TARGET_DATE, default=current_data.get(CONF_TARGET_DATE, date.today().isoformat())): DateSelector(),
-            vol.Optional(CONF_EVENT_DATE_USE_ENTITY, default=current_data.get(CONF_EVENT_DATE_USE_ENTITY, False)): BooleanSelector(),
+            vol.Required(
+                CONF_TARGET_DATE,
+                default=current_data.get(CONF_TARGET_DATE, _local_today_iso()),
+            ): DateSelector(),
+            vol.Optional(
+                CONF_EVENT_DATE_USE_ENTITY,
+                default=current_data.get(CONF_EVENT_DATE_USE_ENTITY, False),
+            ): BooleanSelector(),
             **_schema_image(current_data, show_delete=has_image),
             **_schema_url_memo(current_data),
         })
@@ -1287,19 +1557,23 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_anniversary_entity_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Select/update the entity that provides the anniversary start date."""
         if user_input is None:
             return self.async_show_form(
                 step_id="anniversary_entity_options",
-                data_schema=_schema_entity_source(CONF_EVENT_DATE_ENTITY_ID, self._event_date_data),
+                data_schema=_schema_entity_source(
+                    CONF_EVENT_DATE_ENTITY_ID, self._event_date_data
+                ),
             )
-        self._event_date_data[CONF_EVENT_DATE_ENTITY_ID] = user_input[CONF_EVENT_DATE_ENTITY_ID]
+        self._event_date_data[CONF_EVENT_DATE_ENTITY_ID] = (
+            user_input[CONF_EVENT_DATE_ENTITY_ID]
+        )
         return self._finalize_options(self._event_date_data)
 
     async def async_step_special_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle special event options."""
         errors = {}
         if user_input is not None:
@@ -1307,7 +1581,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
             new_data = dict(self.config_entry.data)
             new_data.update(user_input)
-            img_error = _apply_image_changes(self.hass, new_data, user_input)
+            img_error = await _async_apply_image_changes(
+                self.hass, new_data, user_input
+            )
             if img_error:
                 errors["base"] = img_error
             else:
@@ -1315,8 +1591,6 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     self.config_entry,
                     data=new_data,
                 )
-
-                self.hass.data[DOMAIN][self.config_entry.entry_id] = new_data
                 return self.async_create_entry(title="", data={})
 
         current_data = self.config_entry.data
@@ -1338,10 +1612,14 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         }
 
         special_options = list(filtered_events.keys())
-        has_image = bool(current_data.get("image_data") or current_data.get(CONF_IMAGE_PATH))
+        has_image = bool(
+            current_data.get("image_data") or current_data.get(CONF_IMAGE_PATH)
+        )
 
         data_schema = vol.Schema({
-            vol.Required(CONF_SPECIAL_TYPE, default=current_special_type): SelectSelector(
+            vol.Required(
+                CONF_SPECIAL_TYPE, default=current_special_type
+            ): SelectSelector(
                 SelectSelectorConfig(
                     options=special_options,
                     translation_key="special_type",
@@ -1359,16 +1637,20 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_dst_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle DST event options."""
         errors = {}
         if user_input is not None:
             user_input[CONF_EVENT_TYPE] = self.config_entry.data[CONF_EVENT_TYPE]
-            user_input[CONF_SPECIAL_CATEGORY] = self.config_entry.data.get(CONF_SPECIAL_CATEGORY, "dst")
+            user_input[CONF_SPECIAL_CATEGORY] = self.config_entry.data.get(
+                CONF_SPECIAL_CATEGORY, "dst"
+            )
 
             new_data = dict(self.config_entry.data)
             new_data.update(user_input)
-            img_error = _apply_image_changes(self.hass, new_data, user_input)
+            img_error = await _async_apply_image_changes(
+                self.hass, new_data, user_input
+            )
             if img_error:
                 errors["base"] = img_error
             else:
@@ -1376,24 +1658,28 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     self.config_entry,
                     data=new_data,
                 )
-
-                self.hass.data[DOMAIN][self.config_entry.entry_id] = new_data
                 return self.async_create_entry(title="", data={})
 
         current_data = self.config_entry.data
         region_options = list(DST_REGIONS.keys())
         dst_type_options = list(DST_EVENT_TYPES.keys())
-        has_image = bool(current_data.get("image_data") or current_data.get(CONF_IMAGE_PATH))
+        has_image = bool(
+            current_data.get("image_data") or current_data.get(CONF_IMAGE_PATH)
+        )
 
         data_schema = vol.Schema({
-            vol.Required(CONF_DST_REGION, default=current_data.get(CONF_DST_REGION, "eu")): SelectSelector(
+            vol.Required(
+                CONF_DST_REGION, default=current_data.get(CONF_DST_REGION, "eu")
+            ): SelectSelector(
                 SelectSelectorConfig(
                     options=region_options,
                     translation_key="dst_region",
                     mode=SelectSelectorMode.DROPDOWN,
                 )
             ),
-            vol.Required(CONF_DST_TYPE, default=current_data.get(CONF_DST_TYPE, "next_change")): SelectSelector(
+            vol.Required(
+                CONF_DST_TYPE, default=current_data.get(CONF_DST_TYPE, "next_change")
+            ): SelectSelector(
                 SelectSelectorConfig(
                     options=dst_type_options,
                     translation_key="dst_type",
@@ -1412,14 +1698,16 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_calendar_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle calendar scope change."""
         if user_input is None:
             current_scope = self.config_entry.data.get(CONF_CALENDAR_SCOPE, "all")
             return self.async_show_form(
                 step_id="calendar_options",
                 data_schema=vol.Schema({
-                    vol.Required(CONF_CALENDAR_SCOPE, default=current_scope): SelectSelector(
+                    vol.Required(
+                        CONF_CALENDAR_SCOPE, default=current_scope
+                    ): SelectSelector(
                         SelectSelectorConfig(
                             options=["all", "by_type", "specific"],
                             translation_key="calendar_scope",
@@ -1442,14 +1730,18 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_calendar_by_type_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle calendar type filter change."""
         if user_input is None:
-            current_types = self.config_entry.data.get(CONF_CALENDAR_TYPES, list(EVENT_TYPES.keys()))
+            current_types = self.config_entry.data.get(
+                CONF_CALENDAR_TYPES, list(EVENT_TYPES.keys())
+            )
             return self.async_show_form(
                 step_id="calendar_by_type_options",
                 data_schema=vol.Schema({
-                    vol.Required(CONF_CALENDAR_TYPES, default=current_types): SelectSelector(
+                    vol.Required(
+                        CONF_CALENDAR_TYPES, default=current_types
+                    ): SelectSelector(
                         SelectSelectorConfig(
                             options=list(EVENT_TYPES.keys()),
                             multiple=True,
@@ -1464,7 +1756,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_calendar_specific_options(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Handle specific event selection change."""
         event_entries = [
             e for e in self.hass.config_entries.async_entries(DOMAIN)
@@ -1480,16 +1772,20 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             return self.async_show_form(
                 step_id="calendar_specific_options",
                 data_schema=vol.Schema({
-                    vol.Required(CONF_CALENDAR_EVENT_IDS, default=current_ids): SelectSelector(
+                    vol.Required(
+                        CONF_CALENDAR_EVENT_IDS, default=current_ids
+                    ): SelectSelector(
                         SelectSelectorConfig(options=options, multiple=True)
                     )
                 }),
             )
 
-        self._calendar_data[CONF_CALENDAR_EVENT_IDS] = user_input[CONF_CALENDAR_EVENT_IDS]
+        self._calendar_data[CONF_CALENDAR_EVENT_IDS] = (
+            user_input[CONF_CALENDAR_EVENT_IDS]
+        )
         return self._save_calendar_options()
 
-    def _save_calendar_options(self) -> FlowResult:
+    def _save_calendar_options(self) -> ConfigFlowResult:
         """Save updated calendar configuration and close options flow."""
         new_data = dict(self.config_entry.data)
         new_data.update(self._calendar_data)
@@ -1505,7 +1801,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_freq(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 1: frequency, anchor date, interval."""
         if user_input is None:
             return self.async_show_form(
@@ -1527,7 +1823,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_yearly(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 2a (yearly): which month + day rule."""
         if user_input is None:
             return self.async_show_form(
@@ -1540,7 +1836,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_monthly(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 2b (monthly): day rule."""
         if user_input is None:
             return self.async_show_form(
@@ -1550,7 +1846,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         self._cp_data[CONF_CP_DAY_RULE] = user_input[CONF_CP_DAY_RULE]
         return await self._cp_branch_day_rule(user_input[CONF_CP_DAY_RULE])
 
-    async def _cp_branch_day_rule(self, day_rule: str) -> FlowResult:
+    async def _cp_branch_day_rule(self, day_rule: str) -> ConfigFlowResult:
         """Route to the correct day-rule detail step."""
         if day_rule == "nth_weekday":
             return await self.async_step_cp_weekday_nth()
@@ -1560,7 +1856,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_weekday_nth(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 3a: Nth weekday — position + weekday."""
         if user_input is None:
             return self.async_show_form(
@@ -1573,7 +1869,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_weekday_last(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 3b: Last weekday of period."""
         if user_input is None:
             return self.async_show_form(
@@ -1585,7 +1881,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_fixed_day(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 3c: Fixed day of month."""
         if user_input is None:
             return self.async_show_form(
@@ -1597,19 +1893,21 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_weekly(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Step 2c (weekly): weekday selection."""
         if user_input is None:
             return self.async_show_form(
                 step_id="cp_weekly",
                 data_schema=_schema_cp_weekly(self._cp_data),
             )
-        self._cp_data[CONF_CP_BYDAY_LIST] = [int(d) for d in user_input[CONF_CP_BYDAY_LIST]]
+        self._cp_data[CONF_CP_BYDAY_LIST] = [
+            int(d) for d in user_input[CONF_CP_BYDAY_LIST]
+        ]
         return await self.async_step_cp_end()
 
     async def async_step_cp_end(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Final step: end condition (none / until / count)."""
         if user_input is None:
             return self.async_show_form(
@@ -1626,7 +1924,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_end_until(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """End detail: repeat until a specific date."""
         if user_input is None:
             return self.async_show_form(
@@ -1638,7 +1936,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_end_count(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """End detail: limited number of occurrences."""
         if user_input is None:
             return self.async_show_form(
@@ -1650,11 +1948,13 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_cp_image(
         self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Final step: optional image upload and/or path."""
         current_data = self.config_entry.data
         merged = {**current_data, **self._cp_data}
-        has_image = bool(current_data.get("image_data") or current_data.get(CONF_IMAGE_PATH))
+        has_image = bool(
+            current_data.get("image_data") or current_data.get(CONF_IMAGE_PATH)
+        )
         has_end = merged.get(CONF_CP_END_TYPE, "none") != "none"
         if user_input is None:
             if has_end:
@@ -1669,44 +1969,52 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                 step_id="cp_image",
                 data_schema=data_schema,
             )
-        if user_input.get(CONF_IMAGE_UPLOAD):
-            _, _, img_error = _process_image_upload(self.hass, user_input)
-            if img_error:
-                data_schema = _schema_cp_image(merged, show_delete=has_image) if not has_end else vol.Schema({
+        # An upload id is single-use (process_uploaded_file removes the file),
+        # so apply the image choices exactly once here. A checked delete box
+        # wins over an upload submitted at the same time (_apply_image_changes).
+        image_changes = {CONF_IMAGE_PATH: user_input.get(CONF_IMAGE_PATH, "")}
+        img_error = await _async_apply_image_changes(
+            self.hass, image_changes, user_input
+        )
+        if img_error:
+            data_schema = (
+                _schema_cp_image(merged, show_delete=has_image)
+                if not has_end
+                else vol.Schema({
                     **_schema_image(merged, show_delete=has_image),
                     **_schema_url_memo(merged),
                     **_schema_notify_on_expiry(merged),
                 })
-                return self.async_show_form(
-                    step_id="cp_image",
-                    data_schema=data_schema,
-                    errors={"base": img_error},
-                )
-        self._cp_data[CONF_IMAGE_PATH] = user_input.get(CONF_IMAGE_PATH, "")
-        if user_input.get(CONF_IMAGE_UPLOAD):
-            self._cp_data[CONF_IMAGE_UPLOAD] = user_input[CONF_IMAGE_UPLOAD]
-        if user_input.get(CONF_IMAGE_DELETE):
-            self._cp_data[CONF_IMAGE_DELETE] = True
+            )
+            return self.async_show_form(
+                step_id="cp_image",
+                data_schema=data_schema,
+                errors={"base": img_error},
+            )
+        self._cp_data.update(image_changes)
         self._cp_data[CONF_URL] = user_input.get(CONF_URL, "")
         self._cp_data[CONF_MEMO] = user_input.get(CONF_MEMO, "")
         if has_end:
-            self._cp_data[CONF_NOTIFY_ON_EXPIRY] = user_input.get(CONF_NOTIFY_ON_EXPIRY, False)
+            self._cp_data[CONF_NOTIFY_ON_EXPIRY] = user_input.get(
+                CONF_NOTIFY_ON_EXPIRY, False
+            )
         else:
             self._cp_data[CONF_NOTIFY_ON_EXPIRY] = False
         return self._cp_save_options()
 
-    def _cp_save_options(self) -> FlowResult:
+    def _cp_save_options(self) -> ConfigFlowResult:
         """Merge updated CP fields into the config entry and close options flow."""
         new_data = dict(self.config_entry.data)
         new_data.update(self._cp_data)
         # Ensure fixed keys are always present
         new_data[CONF_EVENT_TYPE] = self.config_entry.data[CONF_EVENT_TYPE]
         new_data[CONF_SPECIAL_CATEGORY] = "custom_pattern"
-        _apply_image_changes(self.hass, new_data, self._cp_data)  # upload already validated in async_step_cp_image
+        # UI-only keys must never be persisted in the entry data.
+        new_data.pop(CONF_IMAGE_UPLOAD, None)
+        new_data.pop(CONF_IMAGE_DELETE, None)
 
         self.hass.config_entries.async_update_entry(
             self.config_entry,
             data=new_data,
         )
-        self.hass.data[DOMAIN][self.config_entry.entry_id] = new_data
         return self.async_create_entry(title="", data={})

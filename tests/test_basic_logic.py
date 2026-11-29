@@ -1,9 +1,10 @@
 """Basic logic tests that work without Home Assistant."""
+import os
+import sys
+from datetime import date
+
 import pytest
 from freezegun import freeze_time
-from datetime import date, timedelta
-import sys
-import os
 
 # Add parent directory to path to import our modules
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
@@ -27,14 +28,14 @@ def test_special_events_structure():
 def test_date_calculations():
     """Test basic date calculation logic."""
     # Test days until calculation
-    with freeze_time("2026-12-01"):
+    with freeze_time("2026-12-01 00:00:00+00:00"):
         today = date(2026, 12, 1)
         christmas = date(2026, 12, 24)
         days_until = (christmas - today).days
         assert days_until == 23
-        
-    # Test anniversary year calculation  
-    with freeze_time("2026-05-20"):
+
+    # Test anniversary year calculation
+    with freeze_time("2026-05-20 00:00:00+00:00"):
         original_date = date(2010, 5, 20)
         today = date(2026, 5, 20)
         years_passed = today.year - original_date.year
@@ -62,14 +63,14 @@ def test_leap_year_handling():
     """Test leap year date handling."""
     # Test leap year detection
     assert date(2024, 2, 29)  # Should not raise - 2024 is leap year
-    
+
     # Non-leap year should use Feb 28
     with pytest.raises(ValueError):
         date(2023, 2, 29)  # Should raise - 2023 is not leap year
-        
+
     # Anniversary on Feb 29 in non-leap year
     original = date(2020, 2, 29)  # Leap year
-    
+
     # Calculate next anniversary in non-leap year
     def get_anniversary_date(original_date: date, target_year: int) -> date:
         try:
@@ -79,7 +80,7 @@ def test_leap_year_handling():
             if original_date.month == 2 and original_date.day == 29:
                 return date(target_year, 2, 28)
             raise
-    
+
     assert get_anniversary_date(original, 2023) == date(2023, 2, 28)
     assert get_anniversary_date(original, 2024) == date(2024, 2, 29)
 
@@ -87,17 +88,17 @@ def test_leap_year_handling():
 if __name__ == "__main__":
     # Run tests directly without pytest
     print("Running basic logic tests...")
-    
+
     test_special_events_structure()
     print("✓ Special events structure")
-    
+
     test_date_calculations()
     print("✓ Date calculations")
-    
+
     test_countdown_text_formatting()
     print("✓ Countdown text formatting")
-    
+
     test_leap_year_handling()
     print("✓ Leap year handling")
-    
+
     print("\nAll basic tests passed! ✅")

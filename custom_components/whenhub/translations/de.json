@@ -6,6 +6,9 @@
         "description": "Wähle den Typ deines Events aus",
         "data": {
           "event_type": "Event-Typ"
+        },
+        "data_description": {
+          "event_type": "Jedes Event wird ein eigenes Gerät mit Countdown-Sensoren; der WhenHub Kalender zeigt stattdessen deine vorhandenen WhenHub Events im HA-Kalender"
         }
       },
       "trip": {
@@ -121,6 +124,9 @@
         "description": "Wähle eine Kategorie für dein Special Event",
         "data": {
           "special_category": "Event Kategorie"
+        },
+        "data_description": {
+          "special_category": "Feiertage haben feste oder berechnete Termine, Zeitumstellung verfolgt den Uhrenwechsel, mit einem benutzerdefinierten Muster legst du eine eigene Wiederholungsregel fest"
         }
       },
       "special_event": {
@@ -166,6 +172,9 @@
         "description": "Wähle, welche Events in der HA-Kalenderansicht erscheinen sollen.",
         "data": {
           "calendar_scope": "Umfang"
+        },
+        "data_description": {
+          "calendar_scope": "Alle Events umfasst jedes WhenHub Event; Filter nach Typ oder Auswahl bestimmter Events im nächsten Schritt"
         }
       },
       "calendar_by_type": {
@@ -173,6 +182,9 @@
         "description": "Wähle, welche Event-Typen im Kalender erscheinen sollen.",
         "data": {
           "calendar_types": "Event-Typen"
+        },
+        "data_description": {
+          "calendar_types": "Nur Events der ausgewählten Typen erscheinen, auch später hinzugefügte"
         }
       },
       "calendar_specific": {
@@ -180,6 +192,9 @@
         "description": "Wähle die konkreten Events, die im Kalender erscheinen sollen.",
         "data": {
           "calendar_event_ids": "Events"
+        },
+        "data_description": {
+          "calendar_event_ids": "Nur die ausgewählten Events erscheinen — später hinzugefügte Events müssen hier ergänzt werden"
         }
       },
       "cp_freq": {
@@ -191,6 +206,7 @@
           "cp_interval": "Alle N Mal wiederholen"
         },
         "data_description": {
+          "cp_freq": "Grundeinheit der Wiederholung — zusammen mit dem Intervall unten, z.B. Monatlich und 3 ergibt jedes Quartal",
           "cp_dtstart": "Das erste Vorkommen wird von diesem Datum aus berechnet",
           "cp_interval": "1 = jedes Jahr/Monat/Woche/Tag; 2 = jedes zweite; usw."
         }
@@ -200,12 +216,19 @@
         "data": {
           "cp_bymonth": "Monat",
           "cp_day_rule": "Tagesregel"
+        },
+        "data_description": {
+          "cp_bymonth": "Der Monat, in dem das Event jedes Jahr stattfindet",
+          "cp_day_rule": "Wie der Tag im Monat bestimmt wird — die Details folgen im nächsten Schritt"
         }
       },
       "cp_monthly": {
         "title": "Monatliches Muster — Tagesregel",
         "data": {
           "cp_day_rule": "Tagesregel"
+        },
+        "data_description": {
+          "cp_day_rule": "Wie der Tag im Monat bestimmt wird — die Details folgen im nächsten Schritt"
         }
       },
       "cp_weekday_nth": {
@@ -213,42 +236,64 @@
         "data": {
           "cp_byday_pos": "Vorkommen",
           "cp_byday_weekday": "Wochentag"
+        },
+        "data_description": {
+          "cp_byday_pos": "Das wievielte Vorkommen des Wochentags im Monat, z.B. 2. für den zweiten Sonntag",
+          "cp_byday_weekday": "Der zu zählende Wochentag, z.B. Sonntag"
         }
       },
       "cp_weekday_last": {
         "title": "Letzter Wochentag der Periode",
         "data": {
           "cp_byday_weekday": "Wochentag"
+        },
+        "data_description": {
+          "cp_byday_weekday": "Das Event fällt auf den letzten dieser Wochentage im Monat"
         }
       },
       "cp_fixed_day": {
         "title": "Fester Tag im Monat",
         "data": {
           "cp_bymonthday": "Tag des Monats"
+        },
+        "data_description": {
+          "cp_bymonthday": "Tag 1–31 — Monate ohne diesen Tag (z.B. der 31. im April) werden übersprungen"
         }
       },
       "cp_weekly": {
         "title": "Wöchentliches Muster — Wochentage",
         "data": {
           "cp_byday_list": "Wochentage"
+        },
+        "data_description": {
+          "cp_byday_list": "Das Event findet an jedem ausgewählten Wochentag statt — einer oder mehrere"
         }
       },
       "cp_end": {
         "title": "Endbedingung",
         "data": {
           "cp_end_type": "Wann endet das Muster?"
+        },
+        "data_description": {
+          "cp_end_type": "Ohne Ende wiederholt sich das Muster unbegrenzt; sonst folgt im nächsten Schritt das letzte Datum oder die Anzahl der Vorkommen"
         }
       },
       "cp_end_until": {
         "title": "Wiederholen bis Datum",
         "data": {
           "cp_until": "Letztes Datum"
+        },
+        "data_description": {
+          "cp_until": "Keine Vorkommen nach diesem Datum — ein Vorkommen an diesem Tag selbst zählt noch"
         }
       },
       "cp_end_count": {
         "title": "Anzahl Vorkommen",
         "data": {
           "cp_count": "Gesamte Vorkommen"
+        },
+        "data_description": {
+          "cp_count": "Gesamtzahl der Vorkommen, gezählt ab dem Ankerdatum einschließlich vergangener"
         }
       },
       "cp_image": {
@@ -273,6 +318,10 @@
       "invalid_date_format": "Ungültiges Datumsformat. Verwende YYYY-MM-DD",
       "image_upload_failed": "Nicht unterstütztes Dateiformat. Bitte lade eine JPEG-, PNG-, WebP- oder GIF-Datei hoch.",
       "image_too_large": "Die Datei ist zu groß. Die maximale Dateigröße beträgt 5 MB."
+    },
+    "abort": {
+      "name_exists": "Ein Ereignis mit diesem Namen existiert bereits",
+      "invalid_dates": "Das Enddatum muss nach dem Startdatum liegen"
     }
   },
   "options": {
@@ -299,6 +348,7 @@
           "end_date_use_entity": "Datums- oder Zeitstempel-Entity statt des Datumsfeldes verwenden",
           "image_upload": "Datei hierher ziehen oder klicken — JPEG, PNG, WebP oder GIF",
           "image_path": "Pfad zu einem Bild, z.B. /local/images/trip.jpg — Upload hat Vorrang",
+          "image_delete": "Entfernt das hochgeladene Bild und leert den Bildpfad — hat Vorrang vor einem neuen Upload",
           "url": "Link zur Buchungsseite, Website oder einer anderen relevanten URL",
           "memo": "Freitext-Notizen zu diesem Event — Markdown wird unterstützt",
           "notify_on_expiry": "Erstellt eine Meldung in HA-Reparaturen, wenn dieses Event abgelaufen ist"
@@ -340,6 +390,7 @@
           "event_date_use_entity": "Datums- oder Zeitstempel-Entity statt des Datumsfeldes verwenden",
           "image_upload": "Datei hierher ziehen oder klicken — JPEG, PNG, WebP oder GIF",
           "image_path": "Pfad zu einem Bild, z.B. /local/images/milestone.jpg — Upload hat Vorrang",
+          "image_delete": "Entfernt das hochgeladene Bild und leert den Bildpfad — hat Vorrang vor einem neuen Upload",
           "url": "Link zu einer Website oder einer anderen relevanten URL",
           "memo": "Freitext-Notizen zu diesem Event — Markdown wird unterstützt",
           "notify_on_expiry": "Erstellt eine Meldung in HA-Reparaturen, wenn dieses Event abgelaufen ist"
@@ -370,6 +421,7 @@
           "event_date_use_entity": "Datums- oder Zeitstempel-Entity statt des Datumsfeldes verwenden",
           "image_upload": "Datei hierher ziehen oder klicken — JPEG, PNG, WebP oder GIF",
           "image_path": "Pfad zu einem Bild, z.B. /local/images/anniversary.jpg — Upload hat Vorrang",
+          "image_delete": "Entfernt das hochgeladene Bild und leert den Bildpfad — hat Vorrang vor einem neuen Upload",
           "url": "Link zu einer Website oder einer anderen relevanten URL",
           "memo": "Freitext-Notizen zu diesem Event — Markdown wird unterstützt"
         }
@@ -397,6 +449,7 @@
         "data_description": {
           "image_upload": "Datei hierher ziehen oder klicken — JPEG, PNG, WebP oder GIF",
           "image_path": "Pfad zu einem Bild, z.B. /local/images/special.jpg — Upload hat Vorrang",
+          "image_delete": "Entfernt das hochgeladene Bild und leert den Bildpfad — hat Vorrang vor einem neuen Upload",
           "url": "Link zu einer Website oder einer anderen relevanten URL",
           "memo": "Freitext-Notizen zu diesem Event — Markdown wird unterstützt"
         }
@@ -414,6 +467,7 @@
         "data_description": {
           "image_upload": "Datei hierher ziehen oder klicken — JPEG, PNG, WebP oder GIF",
           "image_path": "Pfad zu einem Bild, z.B. /local/images/dst.jpg — Upload hat Vorrang",
+          "image_delete": "Entfernt das hochgeladene Bild und leert den Bildpfad — hat Vorrang vor einem neuen Upload",
           "url": "Link zu einer Website oder einer anderen relevanten URL",
           "memo": "Freitext-Notizen zu diesem Event — Markdown wird unterstützt"
         }
@@ -423,6 +477,9 @@
         "description": "Bearbeite den Umfang des WhenHub Kalenders",
         "data": {
           "calendar_scope": "Umfang"
+        },
+        "data_description": {
+          "calendar_scope": "Alle Events umfasst jedes WhenHub Event; Filter nach Typ oder Auswahl bestimmter Events im nächsten Schritt"
         }
       },
       "calendar_by_type_options": {
@@ -430,6 +487,9 @@
         "description": "Wähle, welche Event-Typen im Kalender erscheinen sollen.",
         "data": {
           "calendar_types": "Event-Typen"
+        },
+        "data_description": {
+          "calendar_types": "Nur Events der ausgewählten Typen erscheinen, auch später hinzugefügte"
         }
       },
       "calendar_specific_options": {
@@ -437,6 +497,9 @@
         "description": "Wähle die konkreten Events, die im Kalender erscheinen sollen.",
         "data": {
           "calendar_event_ids": "Events"
+        },
+        "data_description": {
+          "calendar_event_ids": "Nur die ausgewählten Events erscheinen — später hinzugefügte Events müssen hier ergänzt werden"
         }
       },
       "cp_freq": {
@@ -448,6 +511,7 @@
           "cp_interval": "Alle N Mal wiederholen"
         },
         "data_description": {
+          "cp_freq": "Grundeinheit der Wiederholung — zusammen mit dem Intervall unten, z.B. Monatlich und 3 ergibt jedes Quartal",
           "cp_dtstart": "Das erste Vorkommen wird von diesem Datum aus berechnet",
           "cp_interval": "1 = jedes Jahr/Monat/Woche/Tag; 2 = jedes zweite; usw."
         }
@@ -457,12 +521,19 @@
         "data": {
           "cp_bymonth": "Monat",
           "cp_day_rule": "Tagesregel"
+        },
+        "data_description": {
+          "cp_bymonth": "Der Monat, in dem das Event jedes Jahr stattfindet",
+          "cp_day_rule": "Wie der Tag im Monat bestimmt wird — die Details folgen im nächsten Schritt"
         }
       },
       "cp_monthly": {
         "title": "Monatliches Muster — Tagesregel",
         "data": {
           "cp_day_rule": "Tagesregel"
+        },
+        "data_description": {
+          "cp_day_rule": "Wie der Tag im Monat bestimmt wird — die Details folgen im nächsten Schritt"
         }
       },
       "cp_weekday_nth": {
@@ -470,42 +541,64 @@
         "data": {
           "cp_byday_pos": "Vorkommen",
           "cp_byday_weekday": "Wochentag"
+        },
+        "data_description": {
+          "cp_byday_pos": "Das wievielte Vorkommen des Wochentags im Monat, z.B. 2. für den zweiten Sonntag",
+          "cp_byday_weekday": "Der zu zählende Wochentag, z.B. Sonntag"
         }
       },
       "cp_weekday_last": {
         "title": "Letzter Wochentag der Periode",
         "data": {
           "cp_byday_weekday": "Wochentag"
+        },
+        "data_description": {
+          "cp_byday_weekday": "Das Event fällt auf den letzten dieser Wochentage im Monat"
         }
       },
       "cp_fixed_day": {
         "title": "Fester Tag im Monat",
         "data": {
           "cp_bymonthday": "Tag des Monats"
+        },
+        "data_description": {
+          "cp_bymonthday": "Tag 1–31 — Monate ohne diesen Tag (z.B. der 31. im April) werden übersprungen"
         }
       },
       "cp_weekly": {
         "title": "Wöchentliches Muster — Wochentage",
         "data": {
           "cp_byday_list": "Wochentage"
+        },
+        "data_description": {
+          "cp_byday_list": "Das Event findet an jedem ausgewählten Wochentag statt — einer oder mehrere"
         }
       },
       "cp_end": {
         "title": "Endbedingung",
         "data": {
           "cp_end_type": "Wann endet das Muster?"
+        },
+        "data_description": {
+          "cp_end_type": "Ohne Ende wiederholt sich das Muster unbegrenzt; sonst folgt im nächsten Schritt das letzte Datum oder die Anzahl der Vorkommen"
         }
       },
       "cp_end_until": {
         "title": "Wiederholen bis Datum",
         "data": {
           "cp_until": "Letztes Datum"
+        },
+        "data_description": {
+          "cp_until": "Keine Vorkommen nach diesem Datum — ein Vorkommen an diesem Tag selbst zählt noch"
         }
       },
       "cp_end_count": {
         "title": "Anzahl Vorkommen",
         "data": {
           "cp_count": "Gesamte Vorkommen"
+        },
+        "data_description": {
+          "cp_count": "Gesamtzahl der Vorkommen, gezählt ab dem Ankerdatum einschließlich vergangener"
         }
       },
       "cp_image": {
@@ -522,6 +615,7 @@
         "data_description": {
           "image_upload": "Datei hierher ziehen oder klicken — JPEG, PNG, WebP oder GIF",
           "image_path": "Pfad zu einem Bild, z.B. /local/images/event.jpg — Upload hat Vorrang",
+          "image_delete": "Entfernt das hochgeladene Bild und leert den Bildpfad — hat Vorrang vor einem neuen Upload",
           "url": "Link zu einer Website oder einer anderen relevanten URL",
           "memo": "Freitext-Notizen zu diesem Event — Markdown wird unterstützt",
           "notify_on_expiry": "Erstellt eine Meldung in HA-Reparaturen, wenn dieses Muster keine zukünftigen Vorkommen mehr hat"
@@ -543,6 +637,16 @@
         "anniversary": "Anniversary - Jährlich wiederkehrende Events",
         "special": "Special Event - Feiertage und kalendarische Events",
         "calendar": "WhenHub Kalender - WhenHub Events in der HA-Kalenderansicht anzeigen"
+      }
+    },
+    "service_event_type": {
+      "options": {
+        "trip": "Reise",
+        "milestone": "Meilenstein",
+        "anniversary": "Jahrestag",
+        "special": "Besonderes Ereignis",
+        "dst": "Zeitumstellung",
+        "custom_pattern": "Wiederholungsmuster"
       }
     },
     "calendar_scope": {
@@ -716,24 +820,385 @@
     }
   },
   "issues": {
-    "expired_event": {
-      "title": "WhenHub Event abgelaufen: {event_name}",
+    "expired_trip": {
+      "title": "Trip „{event_name}“ abgelaufen",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Abgelaufenes Event entfernen",
-            "description": "**{event_name}** ist am **{expiry_date}** abgelaufen.\n\nVor der Bestätigung: Prüfe ob Dashboards, Automationen oder Skripte auf Entitäten dieses Events zugreifen — sie werden nach der Entfernung nicht mehr funktionieren.\n\nAuf Absenden klicken, um das Event und alle seine Entitäten dauerhaft zu entfernen."
+            "title": "Trip „{event_name}“ jetzt löschen?",
+            "description": "Der Trip „{event_name}“ endete am {day}.{month}.{year}.\n\nMit OK werden das Event, sein Gerät und alle Entities dauerhaft entfernt. Dashboards, Automationen und Skripte, die darauf zugreifen, funktionieren danach nicht mehr.\n\nWenn du das Event behalten willst, schließe diesen Dialog. Die Meldung kannst du in der Liste über das Menü ignorieren."
+          }
+        }
+      }
+    },
+    "expired_milestone": {
+      "title": "Milestone „{event_name}“ abgelaufen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Milestone „{event_name}“ jetzt löschen?",
+            "description": "Der Milestone „{event_name}“ war am {day}.{month}.{year}.\n\nMit OK werden das Event, sein Gerät und alle Entities dauerhaft entfernt. Dashboards, Automationen und Skripte, die darauf zugreifen, funktionieren danach nicht mehr.\n\nWenn du das Event behalten willst, schließe diesen Dialog. Die Meldung kannst du in der Liste über das Menü ignorieren."
+          }
+        }
+      }
+    },
+    "expired_custom_pattern": {
+      "title": "Muster „{event_name}“ abgelaufen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Muster „{event_name}“ jetzt löschen?",
+            "description": "Das Muster „{event_name}“ hatte seinen letzten Termin am {day}.{month}.{year}.\n\nMit OK werden das Event, sein Gerät und alle Entities dauerhaft entfernt. Dashboards, Automationen und Skripte, die darauf zugreifen, funktionieren danach nicht mehr.\n\nWenn du das Event behalten willst, schließe diesen Dialog. Die Meldung kannst du in der Liste über das Menü ignorieren."
           }
         }
       }
     },
     "date_order_invalid": {
-      "title": "Trip-Datumsreihenfolge ungültig: {event_name}",
-      "description": "Das entity-basierte Enddatum (**{end_date}**) liegt vor dem Startdatum (**{start_date}**) für **{event_name}**.\n\nAlle Sensoren dieses Trips sind derzeit nicht verfügbar. Passe die Quell-Entities so an, dass das Enddatum nach dem Startdatum liegt — das Problem wird dann automatisch behoben."
+      "title": "Trip „{event_name}“: Enddatum liegt vor dem Startdatum",
+      "description": "Das Enddatum aus der Entity ({end_day}.{end_month}.{end_year}) liegt vor dem Startdatum ({start_day}.{start_month}.{start_year}). Alle Sensoren des Trips sind bis dahin nicht verfügbar.\n\nSobald die Quell-Entities wieder ein Enddatum nach dem Startdatum liefern, verschwindet diese Meldung von selbst."
     },
-    "entity_source_deleted": {
-      "title": "Datumsquellen-Entity entfernt: {name}",
-      "description": "Die Entity **{entity_id}**, die als Datumsquelle für **{name}** konfiguriert ist, wurde aus Home Assistant entfernt.\n\nAlle Sensoren für dieses Ereignis sind derzeit nicht verfügbar. Um das Problem zu beheben öffne die Einstellungen des Ereignisses und wähle eine andere Entity, gib ein festes Datum ein oder lösche das Ereignis."
+    "entity_source_deleted_trip": {
+      "title": "Trip „{name}“: Datumsquelle entfernt",
+      "description": "Die Entity {entity_id}, die das Datum für den Trip „{name}“ liefert, wurde aus Home Assistant entfernt. Alle Sensoren des Events sind bis dahin nicht verfügbar.\n\nÖffne die Einstellungen des Events und wähle eine andere Entity oder ein festes Datum, oder lösche das Event."
+    },
+    "entity_source_deleted_milestone": {
+      "title": "Milestone „{name}“: Datumsquelle entfernt",
+      "description": "Die Entity {entity_id}, die das Datum für den Milestone „{name}“ liefert, wurde aus Home Assistant entfernt. Alle Sensoren des Events sind bis dahin nicht verfügbar.\n\nÖffne die Einstellungen des Events und wähle eine andere Entity oder ein festes Datum, oder lösche das Event."
+    },
+    "entity_source_deleted_anniversary": {
+      "title": "Anniversary „{name}“: Datumsquelle entfernt",
+      "description": "Die Entity {entity_id}, die das Datum für den Anniversary „{name}“ liefert, wurde aus Home Assistant entfernt. Alle Sensoren des Events sind bis dahin nicht verfügbar.\n\nÖffne die Einstellungen des Events und wähle eine andere Entity oder ein festes Datum, oder lösche das Event."
+    }
+  },
+  "services": {
+    "create_event": {
+      "name": "Ereignis anlegen",
+      "description": "Legt ein WhenHub-Ereignis an, auch Ereignisse mit eigenem Wiederholungsmuster.",
+      "fields": {
+        "event_type": {
+          "name": "Ereignistyp",
+          "description": "Art des Ereignisses, das angelegt werden soll."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name des Ereignisses. Wird auch der Gerätename."
+        },
+        "auto_rename": {
+          "name": "Bei Namenskonflikt umbenennen",
+          "description": "Hängt eine Nummer an, wenn der Name schon vergeben ist, statt abzubrechen."
+        },
+        "start_date": {
+          "name": "Startdatum",
+          "description": "Startdatum einer Reise im Format JJJJ-MM-TT. Nicht zusammen mit einer Entität als Startdatum möglich."
+        },
+        "end_date": {
+          "name": "Enddatum",
+          "description": "Enddatum einer Reise im Format JJJJ-MM-TT. Nicht zusammen mit einer Entität als Enddatum möglich."
+        },
+        "target_date": {
+          "name": "Datum",
+          "description": "Datum eines Meilensteins oder das ursprüngliche Datum eines Jahrestags im Format JJJJ-MM-TT."
+        },
+        "start_date_entity": {
+          "name": "Entität für Startdatum",
+          "description": "Entität, die das Startdatum liefert. Benötigt die Geräteklasse date oder timestamp."
+        },
+        "end_date_entity": {
+          "name": "Entität für Enddatum",
+          "description": "Entität, die das Enddatum liefert. Benötigt die Geräteklasse date oder timestamp."
+        },
+        "target_date_entity": {
+          "name": "Entität für Datum",
+          "description": "Entität, die das Datum liefert. Benötigt die Geräteklasse date oder timestamp."
+        },
+        "special_type": {
+          "name": "Feiertag",
+          "description": "Feiertag, den das besondere Ereignis verfolgt."
+        },
+        "dst_region": {
+          "name": "Region",
+          "description": "Region, deren Zeitumstellungen verfolgt werden."
+        },
+        "dst_type": {
+          "name": "Wechsel",
+          "description": "Welche Zeitumstellung verfolgt wird."
+        },
+        "cp_freq": {
+          "name": "Muster: Häufigkeit",
+          "description": "Nur Wiederholungsmuster, Pflicht: wie oft sich das Muster wiederholt."
+        },
+        "cp_interval": {
+          "name": "Muster: Intervall",
+          "description": "Nur Wiederholungsmuster: alle N Zeiträume wiederholen, zum Beispiel 2 für jede zweite Woche. Standard 1."
+        },
+        "cp_dtstart": {
+          "name": "Muster: Ankerdatum",
+          "description": "Nur Wiederholungsmuster, Pflicht: frühestes Datum im Format JJJJ-MM-TT. Ab hier werden die Vorkommen gezählt."
+        },
+        "cp_day_rule": {
+          "name": "Muster: Tagesregel",
+          "description": "Jährliche und monatliche Muster, Pflicht: auf welchen Tag des Monats das Muster fällt."
+        },
+        "cp_bymonth": {
+          "name": "Muster: Monat",
+          "description": "Jährliche Muster, Pflicht: Monat des Jahres (1-12)."
+        },
+        "cp_byday_pos": {
+          "name": "Muster: Vorkommen",
+          "description": "Tagesregel nth_weekday, Pflicht: 1. bis 4. Wochentag des Monats."
+        },
+        "cp_byday_weekday": {
+          "name": "Muster: Wochentag",
+          "description": "Tagesregeln nth_weekday und last_weekday, Pflicht: 0 = Montag ... 6 = Sonntag oder ein englischer Name wie thu."
+        },
+        "cp_bymonthday": {
+          "name": "Muster: Tag des Monats",
+          "description": "Tagesregel fixed_day, Pflicht: Tag des Monats (1-31)."
+        },
+        "cp_byday_list": {
+          "name": "Muster: Wochentage",
+          "description": "Wöchentliche Muster, Pflicht: ein oder mehrere Wochentage, als Liste oder mit Komma getrennt (zum Beispiel mon, wed)."
+        },
+        "cp_end_type": {
+          "name": "Muster: Ende",
+          "description": "Nur Wiederholungsmuster: none (endlos, Standard), until (bis zu einem Datum) oder count (nach einer Anzahl Vorkommen)."
+        },
+        "cp_until": {
+          "name": "Muster: letztes Datum",
+          "description": "Ende until, Pflicht: spätestes Datum im Format JJJJ-MM-TT, nicht vor dem Ankerdatum."
+        },
+        "cp_count": {
+          "name": "Muster: Anzahl Vorkommen",
+          "description": "Ende count, Pflicht: Gesamtzahl der Vorkommen (mindestens 1)."
+        },
+        "image_path": {
+          "name": "Bildpfad",
+          "description": "Pfad oder URL eines Bildes für dieses Ereignis."
+        },
+        "url": {
+          "name": "URL",
+          "description": "Link, den der URL-Sensor anzeigt."
+        },
+        "memo": {
+          "name": "Notiz",
+          "description": "Markdown-Text, den der Notiz-Sensor anzeigt."
+        },
+        "notify_on_expiry": {
+          "name": "Bei Ablauf benachrichtigen",
+          "description": "Meldet ein abgelaufenes Ereignis über Reparaturen. Nur für Reisen, Meilensteine und Wiederholungsmuster mit Ende."
+        }
+      }
+    },
+    "update_event": {
+      "name": "Ereignis ändern",
+      "description": "Ändert Felder eines bestehenden WhenHub-Ereignisses und lädt es neu. Es werden nur die übergebenen Felder geändert.",
+      "fields": {
+        "device_id": {
+          "name": "Ereignis",
+          "description": "Das zu ändernde Ereignis. Jedes WhenHub-Ereignis ist ein Gerät."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Neuer Name des Ereignisses. Die Entitäts-IDs bleiben unverändert."
+        },
+        "replace_date_source": {
+          "name": "Entitätsquelle ersetzen",
+          "description": "Erlaubt es, ein Datum, das aus einer Entität kommt, durch einen festen Wert zu ersetzen."
+        },
+        "start_date": {
+          "name": "Startdatum",
+          "description": "Neues Startdatum einer Reise im Format JJJJ-MM-TT."
+        },
+        "end_date": {
+          "name": "Enddatum",
+          "description": "Neues Enddatum einer Reise im Format JJJJ-MM-TT."
+        },
+        "target_date": {
+          "name": "Datum",
+          "description": "Neues Datum eines Meilensteins oder Jahrestags im Format JJJJ-MM-TT."
+        },
+        "start_date_entity": {
+          "name": "Entität für Startdatum",
+          "description": "Stellt das Startdatum auf diese Entität um. Benötigt die Geräteklasse date oder timestamp."
+        },
+        "end_date_entity": {
+          "name": "Entität für Enddatum",
+          "description": "Stellt das Enddatum auf diese Entität um. Benötigt die Geräteklasse date oder timestamp."
+        },
+        "target_date_entity": {
+          "name": "Entität für Datum",
+          "description": "Stellt das Datum auf diese Entität um. Benötigt die Geräteklasse date oder timestamp."
+        },
+        "special_type": {
+          "name": "Feiertag",
+          "description": "Neuer Feiertag für ein besonderes Ereignis."
+        },
+        "dst_region": {
+          "name": "Region",
+          "description": "Neue Region für ein Zeitumstellungs-Ereignis."
+        },
+        "dst_type": {
+          "name": "Wechsel",
+          "description": "Neuer Wechsel, den das Zeitumstellungs-Ereignis verfolgt."
+        },
+        "cp_freq": {
+          "name": "Muster: Häufigkeit",
+          "description": "Neue Häufigkeit eines Wiederholungsmusters. Felder der bisherigen Häufigkeit, die nicht mehr passen, entfallen."
+        },
+        "cp_interval": {
+          "name": "Muster: Intervall",
+          "description": "Neues Intervall eines Wiederholungsmusters: alle N Zeiträume wiederholen."
+        },
+        "cp_dtstart": {
+          "name": "Muster: Ankerdatum",
+          "description": "Neues Ankerdatum eines Wiederholungsmusters im Format JJJJ-MM-TT."
+        },
+        "cp_day_rule": {
+          "name": "Muster: Tagesregel",
+          "description": "Neue Tagesregel eines jährlichen oder monatlichen Musters. Felder der bisherigen Regel entfallen."
+        },
+        "cp_bymonth": {
+          "name": "Muster: Monat",
+          "description": "Neuer Monat eines jährlichen Musters (1-12)."
+        },
+        "cp_byday_pos": {
+          "name": "Muster: Vorkommen",
+          "description": "Neues Vorkommen für die Tagesregel nth_weekday (1. bis 4.)."
+        },
+        "cp_byday_weekday": {
+          "name": "Muster: Wochentag",
+          "description": "Neuer Wochentag für die Tagesregeln nth_weekday und last_weekday: 0 = Montag ... 6 = Sonntag oder ein englischer Name wie thu."
+        },
+        "cp_bymonthday": {
+          "name": "Muster: Tag des Monats",
+          "description": "Neuer Tag des Monats für die Tagesregel fixed_day (1-31)."
+        },
+        "cp_byday_list": {
+          "name": "Muster: Wochentage",
+          "description": "Neue Wochentage eines wöchentlichen Musters, als Liste oder mit Komma getrennt (zum Beispiel mon, wed)."
+        },
+        "cp_end_type": {
+          "name": "Muster: Ende",
+          "description": "Neue Endbedingung eines Wiederholungsmusters: none, until oder count."
+        },
+        "cp_until": {
+          "name": "Muster: letztes Datum",
+          "description": "Neues letztes Datum für das Ende until, im Format JJJJ-MM-TT."
+        },
+        "cp_count": {
+          "name": "Muster: Anzahl Vorkommen",
+          "description": "Neue Anzahl Vorkommen für das Ende count."
+        },
+        "image_path": {
+          "name": "Bildpfad",
+          "description": "Neuer Bildpfad. Ein leerer Wert entfernt den bisherigen."
+        },
+        "url": {
+          "name": "URL",
+          "description": "Neuer Link. Ein leerer Wert entfernt den URL-Sensor."
+        },
+        "memo": {
+          "name": "Notiz",
+          "description": "Neuer Notiztext. Ein leerer Wert entfernt den Notiz-Sensor."
+        },
+        "notify_on_expiry": {
+          "name": "Bei Ablauf benachrichtigen",
+          "description": "Meldet ein abgelaufenes Ereignis über Reparaturen. Nur für Reisen, Meilensteine und Wiederholungsmuster mit Ende."
+        }
+      }
+    },
+    "delete_event": {
+      "name": "Ereignis löschen",
+      "description": "Entfernt ein WhenHub-Ereignis samt Gerät und allen Entitäten. Ohne Rückfrage, nicht umkehrbar.",
+      "fields": {
+        "device_id": {
+          "name": "Ereignis",
+          "description": "Das zu entfernende Ereignis. Jedes WhenHub-Ereignis ist ein Gerät."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "device_not_found": {
+      "message": "Es gibt kein Gerät mit der ID {device_id}."
+    },
+    "device_not_whenhub": {
+      "message": "Das Gerät {device_id} gehört nicht zu WhenHub."
+    },
+    "calendar_not_supported": {
+      "message": "Das Gerät {device_id} ist ein WhenHub-Kalender. Die Ereignis-Dienste arbeiten nur mit Ereignissen."
+    },
+    "name_exists": {
+      "message": "Es gibt bereits ein Ereignis mit dem Namen {name}. Setze auto_rename auf true oder wähle einen anderen Namen."
+    },
+    "invalid_dates": {
+      "message": "Das Enddatum muss nach dem Startdatum liegen."
+    },
+    "invalid_date_format": {
+      "message": "{value} ist kein gültiges Datum für {field}. Verwende das Format JJJJ-MM-TT."
+    },
+    "missing_field": {
+      "message": "Das Feld {field} wird für den Ereignistyp {event_type} benötigt."
+    },
+    "field_not_allowed": {
+      "message": "Das Feld {field} kann beim Ereignistyp {event_type} nicht verwendet werden."
+    },
+    "date_and_entity": {
+      "message": "Übergib entweder {field} oder {entity_field}, nicht beides."
+    },
+    "entity_not_found": {
+      "message": "Die Entität {entity_id} existiert nicht."
+    },
+    "entity_wrong_device_class": {
+      "message": "Die Entität {entity_id} benötigt die Geräteklasse 'date' oder 'timestamp', um als Datumsquelle zu dienen."
+    },
+    "date_source_active": {
+      "message": "Das Feld {field} kommt derzeit aus der Entität {entity_id}. Setze replace_date_source auf true, um stattdessen ein festes Datum zu speichern."
+    },
+    "notify_not_supported": {
+      "message": "notify_on_expiry gibt es für den Ereignistyp {event_type} nicht. Nur Reisen, Meilensteine und Wiederholungsmuster mit Ende können ablaufen."
+    },
+    "cp_invalid_freq": {
+      "message": "{value} ist keine gültige Häufigkeit für cp_freq. Verwende yearly, monthly, weekly oder daily."
+    },
+    "cp_invalid_interval": {
+      "message": "{value} ist kein gültiges Intervall für cp_interval. Verwende eine ganze Zahl ab 1."
+    },
+    "cp_invalid_dtstart": {
+      "message": "{value} ist kein gültiges Ankerdatum für cp_dtstart. Das Feld ist Pflicht; verwende das Format JJJJ-MM-TT."
+    },
+    "cp_invalid_month": {
+      "message": "{value} ist kein gültiger Monat für cp_bymonth. Ein jährliches Muster braucht einen Monat von 1 bis 12."
+    },
+    "cp_invalid_day_rule": {
+      "message": "{value} ist keine gültige Tagesregel für cp_day_rule. Jährliche und monatliche Muster brauchen nth_weekday, last_weekday oder fixed_day."
+    },
+    "cp_invalid_byday_pos": {
+      "message": "{value} ist kein gültiges Vorkommen für cp_byday_pos. Die Tagesregel nth_weekday braucht eine Zahl von 1 bis 4."
+    },
+    "cp_invalid_weekday": {
+      "message": "{value} ist kein gültiger Wochentag für cp_byday_weekday. Verwende 0 (Montag) bis 6 (Sonntag) oder einen englischen Namen wie mon."
+    },
+    "cp_invalid_monthday": {
+      "message": "{value} ist kein gültiger Tag des Monats für cp_bymonthday. Die Tagesregel fixed_day braucht eine Zahl von 1 bis 31."
+    },
+    "cp_invalid_byday_list": {
+      "message": "{value} ist keine gültige Liste von Wochentagen für cp_byday_list. Ein wöchentliches Muster braucht mindestens einen Wochentag, 0 (Montag) bis 6 (Sonntag) oder einen englischen Namen wie mon."
+    },
+    "cp_field_not_applicable": {
+      "message": "Das Feld {field} passt nicht zu einem Muster mit {freq}. Lass es weg."
+    },
+    "cp_invalid_end_type": {
+      "message": "{value} ist keine gültige Endbedingung für cp_end_type. Verwende none, until oder count."
+    },
+    "cp_invalid_until": {
+      "message": "{value} ist kein gültiges letztes Datum für cp_until. Die Endbedingung until braucht ein Datum im Format JJJJ-MM-TT, das nicht vor cp_dtstart liegt."
+    },
+    "cp_invalid_count": {
+      "message": "{value} ist keine gültige Anzahl Vorkommen für cp_count. Die Endbedingung count braucht eine ganze Zahl ab 1."
+    },
+    "cp_no_occurrences": {
+      "message": "Dieses Muster tritt nie ein. Prüfe Ankerdatum, Tagesregel und Endbedingung."
     }
   }
 }

@@ -1,7 +1,8 @@
 """Common test fixtures for WhenHub integration tests."""
-import pytest
-import sys
 import os
+import sys
+
+import pytest
 
 # Add project root to Python path so custom_components can be found
 project_root = os.path.dirname(os.path.dirname(__file__))
@@ -25,25 +26,32 @@ def get_date_from_state(state_value: str) -> str:
         return state_value.split("T")[0]
     return state_value
 
-# Use pytest-homeassistant-custom-component plugin
-pytest_plugins = "pytest_homeassistant_custom_component"
+# The pytest-homeassistant plugin loads itself, so it is not listed here.
 
-# This fixture is required for custom components (versions >=2021.6.0b0)
-@pytest.fixture(autouse=True)  
+
+@pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations):
-    """Enable loading of custom integrations in Home Assistant."""
+    """Load the integration from this project's custom_components.
+
+    The plugin ships its own ``custom_components`` package (testing_config),
+    which gets cached as the top-level ``custom_components`` module. Drop that
+    cache so Home Assistant re-resolves it as a namespace package that also
+    includes this project's ``custom_components`` directory.
+    """
+    sys.modules.pop("custom_components", None)
     return enable_custom_integrations
+
 
 @pytest.fixture
 def trip_config_entry():
     """Create a mock config entry for a trip event."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
-    
+    from pytest_homeassistant.common import MockConfigEntry
+
     return MockConfigEntry(
         domain="whenhub",
         data={
             "event_name": "Dänemark 2026",
-            "event_type": "trip", 
+            "event_type": "trip",
             "start_date": "2026-07-12",
             "end_date": "2026-07-26",
             "image_path": "",
@@ -59,8 +67,8 @@ def trip_config_entry():
 @pytest.fixture
 def milestone_config_entry():
     """Create a mock config entry for a milestone event."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
-    
+    from pytest_homeassistant.common import MockConfigEntry
+
     return MockConfigEntry(
         domain="whenhub",
         data={
@@ -80,8 +88,8 @@ def milestone_config_entry():
 @pytest.fixture
 def anniversary_config_entry():
     """Create a mock config entry for an anniversary event."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
-    
+    from pytest_homeassistant.common import MockConfigEntry
+
     return MockConfigEntry(
         domain="whenhub",
         data={
@@ -101,7 +109,7 @@ def anniversary_config_entry():
 @pytest.fixture
 def special_config_entry():
     """Create a mock config entry for a special event."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -128,7 +136,7 @@ def special_config_entry():
 @pytest.fixture
 def single_day_trip_config_entry():
     """Create a mock config entry for a single-day trip (start = end)."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -151,7 +159,7 @@ def single_day_trip_config_entry():
 @pytest.fixture
 def past_trip_config_entry():
     """Create a mock config entry for a trip in the past."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -174,7 +182,7 @@ def past_trip_config_entry():
 @pytest.fixture
 def past_milestone_config_entry():
     """Create a mock config entry for a milestone in the past."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -196,7 +204,7 @@ def past_milestone_config_entry():
 @pytest.fixture
 def long_trip_config_entry():
     """Create a mock config entry for a very long trip (> 365 days)."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -219,7 +227,7 @@ def long_trip_config_entry():
 @pytest.fixture
 def leap_year_anniversary_config_entry():
     """Create a mock config entry for anniversary on Feb 29."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -241,7 +249,7 @@ def leap_year_anniversary_config_entry():
 @pytest.fixture
 def easter_config_entry():
     """Create a mock config entry for Easter."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -264,7 +272,7 @@ def easter_config_entry():
 @pytest.fixture
 def advent_config_entry():
     """Create a mock config entry for 1st Advent."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -291,7 +299,7 @@ def advent_config_entry():
 @pytest.fixture
 def dst_eu_config_entry():
     """Create a mock config entry for EU DST event."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -316,7 +324,7 @@ def dst_eu_config_entry():
 @pytest.fixture
 def dst_usa_config_entry():
     """Create a mock config entry for USA DST event."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -341,7 +349,7 @@ def dst_usa_config_entry():
 @pytest.fixture
 def dst_australia_config_entry():
     """Create a mock config entry for Australia DST event."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -366,7 +374,7 @@ def dst_australia_config_entry():
 @pytest.fixture
 def dst_nz_config_entry():
     """Create a mock config entry for New Zealand DST event."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -391,7 +399,7 @@ def dst_nz_config_entry():
 @pytest.fixture
 def dst_eu_summer_config_entry():
     """Create a mock config entry for EU DST summer event."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -416,7 +424,7 @@ def dst_eu_summer_config_entry():
 @pytest.fixture
 def dst_eu_winter_config_entry():
     """Create a mock config entry for EU DST winter event."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -445,7 +453,7 @@ def dst_eu_winter_config_entry():
 @pytest.fixture
 def umlaut_milestone_config_entry():
     """Create a mock config entry with German umlauts in name."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -465,7 +473,7 @@ def umlaut_milestone_config_entry():
 @pytest.fixture
 def sharp_s_milestone_config_entry():
     """Create a mock config entry with ß (sharp s) in name."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -485,7 +493,7 @@ def sharp_s_milestone_config_entry():
 @pytest.fixture
 def ampersand_milestone_config_entry():
     """Create a mock config entry with & in name."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -505,7 +513,7 @@ def ampersand_milestone_config_entry():
 @pytest.fixture
 def emoji_trip_config_entry():
     """Create a mock config entry with emoji in name."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -526,17 +534,23 @@ def emoji_trip_config_entry():
 @pytest.fixture
 def long_name_milestone_config_entry():
     """Create a mock config entry with very long name."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
         data={
-            "event_name": "Dieser extrem lange Event-Name testet ob die Integration auch mit sehr langen Namen korrekt umgehen kann",
+            "event_name": (
+                "Dieser extrem lange Event-Name testet ob die Integration auch mit "
+                "sehr langen Namen korrekt umgehen kann"
+            ),
             "event_type": "milestone",
             "target_date": "2026-09-01",
             "image_path": "",
         },
-        title="Dieser extrem lange Event-Name testet ob die Integration auch mit sehr langen Namen korrekt umgehen kann",
+        title=(
+            "Dieser extrem lange Event-Name testet ob die Integration auch mit "
+            "sehr langen Namen korrekt umgehen kann"
+        ),
 
         unique_id="whenhub_long_name_test",
         version=1,
@@ -546,7 +560,7 @@ def long_name_milestone_config_entry():
 @pytest.fixture
 def silvester_special_config_entry():
     """Create a mock config entry for New Year's Eve."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -567,7 +581,7 @@ def silvester_special_config_entry():
 @pytest.fixture
 def neujahr_special_config_entry():
     """Create a mock config entry for New Year."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -588,7 +602,7 @@ def neujahr_special_config_entry():
 @pytest.fixture
 def parallel_trip_1_config_entry():
     """Create first parallel trip config entry."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -609,7 +623,7 @@ def parallel_trip_1_config_entry():
 @pytest.fixture
 def parallel_trip_2_config_entry():
     """Create second parallel trip config entry."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -634,7 +648,7 @@ def parallel_trip_2_config_entry():
 @pytest.fixture
 def cyrillic_milestone_config_entry():
     """Create a mock config entry with Cyrillic (Russian) characters."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -654,7 +668,7 @@ def cyrillic_milestone_config_entry():
 @pytest.fixture
 def chinese_milestone_config_entry():
     """Create a mock config entry with Chinese characters."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -674,7 +688,7 @@ def chinese_milestone_config_entry():
 @pytest.fixture
 def japanese_milestone_config_entry():
     """Create a mock config entry with Japanese characters."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -694,7 +708,7 @@ def japanese_milestone_config_entry():
 @pytest.fixture
 def arabic_milestone_config_entry():
     """Create a mock config entry with Arabic characters."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",
@@ -714,7 +728,7 @@ def arabic_milestone_config_entry():
 @pytest.fixture
 def hebrew_milestone_config_entry():
     """Create a mock config entry with Hebrew characters."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     return MockConfigEntry(
         domain="whenhub",

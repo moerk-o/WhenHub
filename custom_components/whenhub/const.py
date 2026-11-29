@@ -14,7 +14,7 @@ DOMAIN = "whenhub"
 
 # Event Types
 EVENT_TYPE_TRIP = "trip"
-EVENT_TYPE_MILESTONE = "milestone"  
+EVENT_TYPE_MILESTONE = "milestone"
 EVENT_TYPE_ANNIVERSARY = "anniversary"
 EVENT_TYPE_SPECIAL = "special"
 
@@ -57,8 +57,10 @@ CONF_DST_TYPE = "dst_type"  # For DST Events
 CONF_DST_REGION = "dst_region"  # For DST Events
 CONF_IMAGE_PATH = "image_path"
 CONF_IMAGE_UPLOAD = "image_upload"
-CONF_IMAGE_MIME = "image_mime"      # Stored MIME type of uploaded image (e.g. "image/png")
-CONF_IMAGE_DELETE = "image_delete"  # UI-only checkbox: remove existing image in OptionsFlow
+# Stored MIME type of uploaded image (e.g. "image/png")
+CONF_IMAGE_MIME = "image_mime"
+# UI-only checkbox: remove existing image in OptionsFlow
+CONF_IMAGE_DELETE = "image_delete"
 
 # FR11: URL and Memo fields
 CONF_URL = "url"
@@ -486,8 +488,10 @@ SENSOR_TYPES = TRIP_SENSOR_TYPES
 # FR09: Custom Pattern configuration keys
 CONF_CP_FREQ = "cp_freq"                   # "yearly" | "monthly" | "weekly" | "daily"
 CONF_CP_INTERVAL = "cp_interval"           # int >= 1
-CONF_CP_DTSTART = "cp_dtstart"             # ISO date string — anchor date (always required)
-CONF_CP_DAY_RULE = "cp_day_rule"           # "nth_weekday" | "last_weekday" | "fixed_day"
+# ISO date string — anchor date (always required)
+CONF_CP_DTSTART = "cp_dtstart"
+# "nth_weekday" | "last_weekday" | "fixed_day"
+CONF_CP_DAY_RULE = "cp_day_rule"
 CONF_CP_BYMONTH = "cp_bymonth"             # 1–12 (yearly only)
 CONF_CP_BYDAY_POS = "cp_byday_pos"         # 1–4 (nth weekday)
 CONF_CP_BYDAY_WEEKDAY = "cp_byday_weekday" # 0=Mo … 6=So
@@ -556,3 +560,42 @@ ENTRY_TYPE_CALENDAR = "calendar"  # Neu - Kalender-Entry
 CONF_CALENDAR_SCOPE = "calendar_scope"       # "all" | "by_type" | "specific"
 CONF_CALENDAR_TYPES = "calendar_types"       # list[str] bei scope "by_type"
 CONF_CALENDAR_EVENT_IDS = "calendar_event_ids"  # list[str] bei scope "specific"
+
+# FR15: Services
+SERVICE_CREATE_EVENT = "create_event"
+SERVICE_UPDATE_EVENT = "update_event"
+SERVICE_DELETE_EVENT = "delete_event"
+
+# Service-only event type values: internally special + special_category "dst"
+# or "custom_pattern"
+SERVICE_EVENT_TYPE_DST = "dst"
+SERVICE_EVENT_TYPE_CP = "custom_pattern"
+SERVICE_EVENT_TYPES = [
+    EVENT_TYPE_TRIP,
+    EVENT_TYPE_MILESTONE,
+    EVENT_TYPE_ANNIVERSARY,
+    EVENT_TYPE_SPECIAL,
+    SERVICE_EVENT_TYPE_DST,
+    SERVICE_EVENT_TYPE_CP,
+]
+
+# Service parameter names that have no matching CONF_ key
+ATTR_DEVICE_ID = "device_id"
+ATTR_ENTRY_ID = "entry_id"
+ATTR_NAME = "name"
+ATTR_AUTO_RENAME = "auto_rename"
+ATTR_REPLACE_DATE_SOURCE = "replace_date_source"
+ATTR_START_DATE_ENTITY = "start_date_entity"
+ATTR_END_DATE_ENTITY = "end_date_entity"
+ATTR_TARGET_DATE_ENTITY = "target_date_entity"
+ATTR_CHANGED = "changed"
+ATTR_REMOVED_ENTITIES = "removed_entities"
+
+# Device classes accepted for entities used as a date source
+DATE_SOURCE_DEVICE_CLASSES = ("date", "timestamp")
+
+# Special event categories that are not selectable via SPECIAL_EVENTS
+SPECIAL_CATEGORY_DST = "dst"
+SPECIAL_CATEGORY_CUSTOM_PATTERN = "custom_pattern"
+
+DEFAULT_DST_TYPE = "next_change"

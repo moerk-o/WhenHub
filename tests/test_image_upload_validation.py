@@ -5,22 +5,28 @@ unsupported file extensions are rejected with 'image_upload_failed'.
 """
 from __future__ import annotations
 
-import sys
 import os
-from pathlib import Path
-from unittest.mock import MagicMock, patch, mock_open
+import sys
 from contextlib import contextmanager
+from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 import pytest
+from homeassistant.core import HomeAssistant
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from custom_components.whenhub.config_flow import (
-    _process_image_upload,
     _apply_image_changes,
+    _async_apply_image_changes,
+    _async_process_image_upload,
+    _process_image_upload,
 )
-from custom_components.whenhub.const import CONF_IMAGE_UPLOAD, CONF_IMAGE_DELETE, CONF_IMAGE_MIME
-
+from custom_components.whenhub.const import (
+    CONF_IMAGE_DELETE,
+    CONF_IMAGE_MIME,
+    CONF_IMAGE_UPLOAD,
+)
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -30,7 +36,9 @@ def _fake_hass():
     return MagicMock()
 
 
-def _mock_upload(suffix: str, content: bytes = b"fake_image_data", size: int | None = None):
+def _mock_upload(
+    suffix: str, content: bytes = b"fake_image_data", size: int | None = None
+):
     """Context manager that simulates process_uploaded_file returning a path."""
     fake_path = MagicMock(spec=Path)
     fake_path.suffix = suffix
@@ -189,8 +197,8 @@ class TestProcessImageUpload:
 
     def test_file_exactly_at_limit_accepted(self):
         """File exactly at 5 MB limit is accepted."""
+
         from custom_components.whenhub.config_flow import _MAX_IMAGE_SIZE_BYTES
-        import base64
 
         content = b"x" * _MAX_IMAGE_SIZE_BYTES
         fake_path = MagicMock(spec=Path)
@@ -295,3 +303,55 @@ class TestApplyImageChanges:
                 _fake_hass(), new_data, {CONF_IMAGE_UPLOAD: "some_id"}
             )
         assert CONF_IMAGE_UPLOAD not in new_data
+
+
+# ---------------------------------------------------------------------------
+# Async wrappers: the file read runs in the executor
+# ---------------------------------------------------------------------------
+
+class TestAsyncWrappers:
+    """The flows call the blocking helpers only through executor jobs."""
+
+    @pytest.mark.asyncio
+    async def test_no_upload_skips_executor(self, hass: HomeAssistant):
+        """Without an upload id there is nothing to read and no executor job."""
+        with patch.object(hass, "async_add_executor_job") as executor_job:
+            result = await _async_process_image_upload(hass, {})
+
+        assert result == (None, None, None)
+        executor_job.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_upload_is_read_in_executor(self, hass: HomeAssistant):
+        """An upload is processed by _process_image_upload in the executor."""
+        user_input = {CONF_IMAGE_UPLOAD: "upload123"}
+        with (
+            _mock_upload(".png", b"png"),
+            patch.object(
+                hass, "async_add_executor_job", wraps=hass.async_add_executor_job
+            ) as executor_job,
+        ):
+            data, mime, error = await _async_process_image_upload(hass, user_input)
+
+        assert (mime, error) == ("image/png", None)
+        assert data is not None
+        executor_job.assert_called_once_with(_process_image_upload, hass, user_input)
+
+    @pytest.mark.asyncio
+    async def test_apply_image_changes_runs_in_executor(self, hass: HomeAssistant):
+        """The options-flow helper also runs in the executor."""
+        new_data: dict = {}
+        user_input = {CONF_IMAGE_UPLOAD: "upload123"}
+        with (
+            _mock_upload(".png", b"png"),
+            patch.object(
+                hass, "async_add_executor_job", wraps=hass.async_add_executor_job
+            ) as executor_job,
+        ):
+            error = await _async_apply_image_changes(hass, new_data, user_input)
+
+        assert error is None
+        assert new_data[CONF_IMAGE_MIME] == "image/png"
+        executor_job.assert_called_once_with(
+            _apply_image_changes, hass, new_data, user_input
+        )

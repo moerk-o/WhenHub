@@ -5,35 +5,31 @@ HA repairs functions and lightweight stubs — no HA runtime required.
 """
 from __future__ import annotations
 
-import sys
 import os
+import sys
 from datetime import date
-from unittest.mock import MagicMock, patch, call
-
-import pytest
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from custom_components.whenhub.const import (
-    DOMAIN,
-    CONF_NOTIFY_ON_EXPIRY,
-    CONF_START_DATE,
-    CONF_END_DATE,
-    CONF_TARGET_DATE,
-    CONF_CP_END_TYPE,
-    CONF_CP_UNTIL,
+    CONF_CP_BYDAY_LIST,
+    CONF_CP_DAY_RULE,
     CONF_CP_DTSTART,
+    CONF_CP_END_TYPE,
     CONF_CP_FREQ,
     CONF_CP_INTERVAL,
-    CONF_CP_DAY_RULE,
-    CONF_CP_BYDAY_LIST,
+    CONF_CP_UNTIL,
+    CONF_END_DATE,
+    CONF_NOTIFY_ON_EXPIRY,
     CONF_SPECIAL_CATEGORY,
-    EVENT_TYPE_TRIP,
-    EVENT_TYPE_MILESTONE,
+    CONF_TARGET_DATE,
+    DOMAIN,
     EVENT_TYPE_ANNIVERSARY,
+    EVENT_TYPE_MILESTONE,
     EVENT_TYPE_SPECIAL,
+    EVENT_TYPE_TRIP,
 )
-
 
 # ---------------------------------------------------------------------------
 # Stubs
@@ -110,9 +106,20 @@ class TestTripExpiry:
         assert kwargs[0][1] == DOMAIN
         assert kwargs[0][2] == f"expired_{coord.config_entry.entry_id}"
         assert kwargs[1]["is_fixable"] is True
-        assert kwargs[1]["translation_key"] == "expired_event"
-        assert kwargs[1]["data"]["expiry_date"] == "2024-12-31"
-        assert kwargs[1]["data"]["entry_id"] == coord.config_entry.entry_id
+        assert kwargs[1]["translation_key"] == "expired_trip"
+        assert kwargs[1]["translation_placeholders"] == {
+            "event_name": "Test Event",
+            "day": "31",
+            "month": "12",
+            "year": "2024",
+        }
+        assert kwargs[1]["data"] == {
+            "entry_id": coord.config_entry.entry_id,
+            "event_name": "Test Event",
+            "day": "31",
+            "month": "12",
+            "year": "2024",
+        }
 
     def test_delete_issue_when_trip_not_yet_expired(self):
         """Issue deleted when end_date is today or in the future."""
@@ -176,7 +183,15 @@ class TestMilestoneExpiry:
 
         mock_delete.assert_not_called()
         mock_create.assert_called_once()
-        assert mock_create.call_args[1]["data"]["expiry_date"] == "2023-06-15"
+        kwargs = mock_create.call_args[1]
+        assert kwargs["translation_key"] == "expired_milestone"
+        assert kwargs["translation_placeholders"] == {
+            "event_name": "Test Event",
+            "day": "15",
+            "month": "06",
+            "year": "2023",
+        }
+        assert kwargs["data"]["day"] == "15"
 
     def test_delete_issue_when_milestone_not_expired(self):
         """Issue deleted when target_date is today or future."""
@@ -234,7 +249,9 @@ class TestAnniversaryNoExpiry:
 # Custom Pattern expiry tests
 # ---------------------------------------------------------------------------
 
-def _cp_weekly_data(end_type: str, cp_until: str | None = None, cp_count: int | None = None) -> dict:
+def _cp_weekly_data(
+    end_type: str, cp_until: str | None = None, cp_count: int | None = None
+) -> dict:
     """Create minimal custom pattern event data for a weekly Monday pattern."""
     return {
         "event_type": EVENT_TYPE_SPECIAL,
@@ -276,13 +293,36 @@ class TestCustomPatternExpiry:
         data = _cp_weekly_data(end_type="until", cp_until="2024-01-01")
         coord = _make_coordinator(EVENT_TYPE_SPECIAL, data)
 
-        with patch(PATCH_CREATE) as mock_create, patch(PATCH_DELETE) as mock_delete:
+        with patch(PATCH_CREATE) as mock_create, patch(PATCH_DELETE):
             coord._check_expiry_repair(date(2026, 5, 1))
 
         mock_create.assert_called_once()
-        assert mock_create.call_args[1]["translation_key"] == "expired_event"
-        # expiry_date should be the cp_until date
-        assert mock_create.call_args[1]["data"]["expiry_date"] == "2024-01-01"
+        kwargs = mock_create.call_args[1]
+        assert kwargs["translation_key"] == "expired_custom_pattern"
+        # 2024-01-01 is a Monday, so the until date is the last occurrence
+        assert kwargs["translation_placeholders"] == {
+            "event_name": "Test Event",
+            "day": "01",
+            "month": "01",
+            "year": "2024",
+        }
+
+    def test_date_is_the_last_occurrence_not_the_until_date(self):
+        """The text names the last occurrence, which lies before a non-matching
+        until date (weekly on Monday, until Wednesday 2024-01-03).
+        """
+        data = _cp_weekly_data(end_type="until", cp_until="2024-01-03")
+        coord = _make_coordinator(EVENT_TYPE_SPECIAL, data)
+
+        with patch(PATCH_CREATE) as mock_create, patch(PATCH_DELETE):
+            coord._check_expiry_repair(date(2026, 5, 1))
+
+        placeholders = mock_create.call_args[1]["translation_placeholders"]
+        assert (placeholders["year"], placeholders["month"], placeholders["day"]) == (
+            "2024",
+            "01",
+            "01",
+        )
 
     def test_create_issue_when_count_exhausted(self):
         """Issue created when all occurrences are consumed."""
@@ -291,7 +331,7 @@ class TestCustomPatternExpiry:
         data = _cp_weekly_data(end_type="count", cp_count=3)
         coord = _make_coordinator(EVENT_TYPE_SPECIAL, data)
 
-        with patch(PATCH_CREATE) as mock_create, patch(PATCH_DELETE) as mock_delete:
+        with patch(PATCH_CREATE) as mock_create, patch(PATCH_DELETE):
             coord._check_expiry_repair(date(2026, 5, 1))
 
         mock_create.assert_called_once()

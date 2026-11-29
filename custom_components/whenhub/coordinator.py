@@ -10,68 +10,97 @@ import logging
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.helpers.issue_registry import IssueSeverity, async_create_issue, async_delete_issue
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.issue_registry import (
+    IssueSeverity,
+    async_create_issue,
+    async_delete_issue,
+)
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .const import (
-    DOMAIN,
-    CONF_EVENT_TYPE,
-    CONF_EVENT_NAME,
-    CONF_START_DATE,
-    CONF_END_DATE,
-    CONF_TARGET_DATE,
-    CONF_SPECIAL_TYPE,
-    CONF_SPECIAL_CATEGORY,
-    CONF_DST_TYPE,
-    CONF_DST_REGION,
-    CONF_NOTIFY_ON_EXPIRY,
-    CONF_CP_END_TYPE,
-    CONF_CP_UNTIL,
-    CONF_EVENT_DATE_USE_ENTITY,
-    CONF_EVENT_DATE_ENTITY_ID,
-    CONF_START_DATE_USE_ENTITY,
-    CONF_START_DATE_ENTITY_ID,
-    CONF_END_DATE_USE_ENTITY,
-    CONF_END_DATE_ENTITY_ID,
-    EVENT_TYPE_TRIP,
-    EVENT_TYPE_MILESTONE,
-    EVENT_TYPE_ANNIVERSARY,
-    EVENT_TYPE_SPECIAL,
-    SPECIAL_EVENTS,
-    DST_REGIONS,
-)
 from .calculations import (
-    parse_date,
-    days_until,
+    anniversary_count,
+    countdown_breakdown,
     days_between,
+    days_until,
+    format_countdown_text,
+    is_date_today,
+    is_dst_active,
+    is_trip_active,
+    last_anniversary,
+    last_custom_pattern,
+    last_dst_event,
+    last_special_event,
+    next_anniversary,
+    next_custom_pattern,
+    next_dst_event,
+    next_special_event,
+    occurrence_count_custom_pattern,
+    parse_date,
     trip_left_days,
     trip_left_percent,
-    is_trip_active,
-    is_date_today,
-    countdown_breakdown,
-    format_countdown_text,
-    next_anniversary,
-    last_anniversary,
-    anniversary_count,
-    next_special_event,
-    last_special_event,
-    next_dst_event,
-    last_dst_event,
-    is_dst_active,
-    next_custom_pattern,
-    last_custom_pattern,
-    occurrence_count_custom_pattern,
+)
+from .const import (
+    CONF_CP_END_TYPE,
+    CONF_DST_REGION,
+    CONF_DST_TYPE,
+    CONF_END_DATE,
+    CONF_END_DATE_ENTITY_ID,
+    CONF_END_DATE_USE_ENTITY,
+    CONF_EVENT_DATE_ENTITY_ID,
+    CONF_EVENT_DATE_USE_ENTITY,
+    CONF_EVENT_NAME,
+    CONF_EVENT_TYPE,
+    CONF_NOTIFY_ON_EXPIRY,
+    CONF_SPECIAL_CATEGORY,
+    CONF_SPECIAL_TYPE,
+    CONF_START_DATE,
+    CONF_START_DATE_ENTITY_ID,
+    CONF_START_DATE_USE_ENTITY,
+    CONF_TARGET_DATE,
+    DOMAIN,
+    DST_REGIONS,
+    EVENT_TYPE_ANNIVERSARY,
+    EVENT_TYPE_MILESTONE,
+    EVENT_TYPE_SPECIAL,
+    EVENT_TYPE_TRIP,
+    SPECIAL_EVENTS,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
-# Update interval - once per hour is sufficient for date-based calculations
-# Sensors will still show correct values since calculations use date.today()
+# The day changes at local midnight, and async_setup_entry registers a refresh
+# for exactly that moment (async_track_time_change at 00:00:00 in the Home
+# Assistant time zone). Between refreshes the sensors keep the values of the
+# last run; nothing recomputes "today" on its own. The hourly interval is only
+# a safety net: it retries after a failed update (e.g. a date source entity
+# that was briefly unavailable) and catches a change of the configured time
+# zone, which the midnight listener does not follow until the next midnight.
 UPDATE_INTERVAL = timedelta(hours=1)
+
+
+def repair_date_placeholders(d: date | None, prefix: str = "") -> dict[str, str]:
+    """Split a date into the day/month/year placeholders of a Repairs text.
+
+    The date is not formatted here: the server cannot know the language of the
+    user reading the issue. Each translation composes its own format from the
+    parts instead (de: {day}.{month}.{year}, en: {year}-{month}-{day}).
+
+    Args:
+        d: Date to split, or None when no date is known
+        prefix: Placeholder prefix, e.g. "start_" for "start_day"
+
+    Returns:
+        Two-digit day and month, four-digit year; empty strings for None
+    """
+    return {
+        f"{prefix}day": f"{d.day:02d}" if d else "",
+        f"{prefix}month": f"{d.month:02d}" if d else "",
+        f"{prefix}year": f"{d.year:04d}" if d else "",
+    }
 
 
 def _date_to_datetime(d: date | None) -> datetime | None:
@@ -101,6 +130,8 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     - Efficient Home Assistant integration with automatic refresh
     """
 
+    config_entry: ConfigEntry
+
     def __init__(
         self,
         hass: HomeAssistant,
@@ -114,28 +145,31 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             config_entry: Config entry for this WhenHub integration instance
             event_data: Dictionary containing event configuration
         """
-        self.config_entry = config_entry
-        self.event_data = event_data
-        self.event_type = event_data.get(CONF_EVENT_TYPE, EVENT_TYPE_TRIP)
-        self.event_name = event_data.get(CONF_EVENT_NAME, "Unknown Event")
-
         super().__init__(
             hass,
             _LOGGER,
             name=f"{DOMAIN}_{config_entry.entry_id}",
+            config_entry=config_entry,
             update_interval=UPDATE_INTERVAL,
         )
+        self.event_data = event_data
+        self.event_type = event_data.get(CONF_EVENT_TYPE, EVENT_TYPE_TRIP)
+        self.event_name = event_data.get(CONF_EVENT_NAME, "Unknown Event")
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch and calculate all event data.
 
-        This method is called by the coordinator at the configured interval.
+        This method runs at local midnight, at the hourly interval and whenever
+        a date source entity changes.
         It calculates all values needed by sensors for this event type.
 
         Returns:
             Dictionary with all calculated values for the event
         """
-        today = date.today()
+        # "Today" is the date in the Home Assistant time zone, not the process
+        # time zone: a container running in UTC would otherwise switch days
+        # hours before or after local midnight (#37).
+        today = dt_util.now().date()
         data: dict[str, Any] = {
             "today": today.isoformat(),
             "event_type": self.event_type,
@@ -189,7 +223,8 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             entity_id = self.event_data.get(entity_id_key)
             if not entity_id:
                 raise UpdateFailed(
-                    f"Entity date source enabled for '{date_key}' but no entity configured"
+                    f"Entity date source enabled for '{date_key}' "
+                    "but no entity configured"
                 )
             state = self.hass.states.get(entity_id)
             if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
@@ -199,7 +234,8 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             resolved = self._parse_entity_date(state)
             if resolved is None:
                 raise UpdateFailed(
-                    f"Cannot parse date from entity '{entity_id}' (state: {state.state!r})"
+                    f"Cannot parse date from entity '{entity_id}' "
+                    f"(state: {state.state!r})"
                 )
             return resolved
         raw = self.event_data.get(date_key)
@@ -239,8 +275,8 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     translation_key="date_order_invalid",
                     translation_placeholders={
                         "event_name": self.config_entry.title,
-                        "start_date": start_date.isoformat(),
-                        "end_date": end_date.isoformat(),
+                        **repair_date_placeholders(start_date, "start_"),
+                        **repair_date_placeholders(end_date, "end_"),
                     },
                 )
                 raise UpdateFailed(
@@ -257,7 +293,11 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "end_date": _date_to_datetime(end_date),
             "days_until": days_to_start,
             "days_until_end": days_until(end_date, today),
-            "countdown_text": format_countdown_text(start_date, today) if today <= start_date else "0 Tage",
+            "countdown_text": (
+                format_countdown_text(start_date, today)
+                if today <= start_date
+                else "0 Tage"
+            ),
             "countdown_breakdown": countdown,
             "trip_left_days": trip_left_days(start_date, end_date, today),
             "trip_left_percent": trip_left_percent(start_date, end_date, today),
@@ -278,16 +318,24 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             Dictionary with milestone sensor values
         """
         target_date = self._resolve_date(
-            CONF_TARGET_DATE, CONF_EVENT_DATE_USE_ENTITY, CONF_EVENT_DATE_ENTITY_ID
+            CONF_TARGET_DATE,
+            CONF_EVENT_DATE_USE_ENTITY,
+            CONF_EVENT_DATE_ENTITY_ID,
         )
 
-        countdown = countdown_breakdown(target_date, today) if today < target_date else {}
+        countdown = (
+            countdown_breakdown(target_date, today) if today < target_date else {}
+        )
 
         return {
             # Datetime object for sensors with device_class: timestamp
             "target_date": _date_to_datetime(target_date),
             "days_until": days_until(target_date, today),
-            "countdown_text": format_countdown_text(target_date, today) if today < target_date else "0 Tage",
+            "countdown_text": (
+                format_countdown_text(target_date, today)
+                if today < target_date
+                else "0 Tage"
+            ),
             "countdown_breakdown": countdown,
             # Binary sensor values
             "is_today": is_date_today(target_date, today),
@@ -303,7 +351,9 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             Dictionary with anniversary sensor values
         """
         original_date = self._resolve_date(
-            CONF_TARGET_DATE, CONF_EVENT_DATE_USE_ENTITY, CONF_EVENT_DATE_ENTITY_ID
+            CONF_TARGET_DATE,
+            CONF_EVENT_DATE_USE_ENTITY,
+            CONF_EVENT_DATE_ENTITY_ID,
         )
         next_ann = next_anniversary(original_date, today)
         last_ann = last_anniversary(original_date, today)
@@ -318,7 +368,11 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "last_anniversary": _date_to_datetime(last_ann),
             "days_until_next": days_to_next,
             "days_since_last": (today - last_ann).days if last_ann else None,
-            "countdown_text": format_countdown_text(next_ann, today) if days_to_next > 0 else "0 Tage",
+            "countdown_text": (
+                format_countdown_text(next_ann, today)
+                if days_to_next > 0
+                else "0 Tage"
+            ),
             "countdown_breakdown": countdown,
             "occurrences_count": anniversary_count(original_date, today),
             "years_on_next": next_ann.year - original_date.year,
@@ -349,7 +403,11 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         last_event = last_special_event(special_info, today)
 
         days_to_next = days_until(next_event, today) if next_event else 0
-        countdown = countdown_breakdown(next_event, today) if next_event and days_to_next > 0 else {}
+        countdown = (
+            countdown_breakdown(next_event, today)
+            if next_event and days_to_next > 0
+            else {}
+        )
 
         return {
             "special_type": special_type,
@@ -359,7 +417,11 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "last_date": _date_to_datetime(last_event),
             "days_until": days_to_next,
             "days_since_last": (today - last_event).days if last_event else None,
-            "countdown_text": format_countdown_text(next_event, today) if next_event and days_to_next > 0 else "0 Tage",
+            "countdown_text": (
+                format_countdown_text(next_event, today)
+                if next_event and days_to_next > 0
+                else "0 Tage"
+            ),
             "countdown_breakdown": countdown,
             # Binary sensor values
             "is_today": is_date_today(next_event, today) if next_event else False,
@@ -382,7 +444,11 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         last_event = last_dst_event(region_info, dst_type, today)
 
         days_to_next = days_until(next_event, today) if next_event else 0
-        countdown = countdown_breakdown(next_event, today) if next_event and days_to_next > 0 else {}
+        countdown = (
+            countdown_breakdown(next_event, today)
+            if next_event and days_to_next > 0
+            else {}
+        )
 
         return {
             "dst_type": dst_type,
@@ -393,7 +459,11 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "last_date": _date_to_datetime(last_event),
             "days_until": days_to_next,
             "days_since_last": (today - last_event).days if last_event else None,
-            "countdown_text": format_countdown_text(next_event, today) if next_event and days_to_next > 0 else "0 Tage",
+            "countdown_text": (
+                format_countdown_text(next_event, today)
+                if next_event and days_to_next > 0
+                else "0 Tage"
+            ),
             "countdown_breakdown": countdown,
             # Binary sensor values
             "is_today": is_date_today(next_event, today) if next_event else False,
@@ -415,15 +485,22 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         is_today_val = (next_event == today) if next_event else False
 
-        # For display, show the next *future* occurrence (not today even when today is an
+        # For display, show the next *future* occurrence (not today even when today
+        # is an
         # occurrence). This avoids next_date == last_date == today on occurrence days.
         if is_today_val:
-            next_display = next_custom_pattern(self.event_data, today + timedelta(days=1))
+            next_display = next_custom_pattern(
+                self.event_data, today + timedelta(days=1)
+            )
         else:
             next_display = next_event
 
         days_to_next = days_until(next_display, today) if next_display else 0
-        countdown = countdown_breakdown(next_display, today) if next_display and days_to_next > 0 else {}
+        countdown = (
+            countdown_breakdown(next_display, today)
+            if next_display and days_to_next > 0
+            else {}
+        )
 
         return {
             # Datetime objects for sensors with device_class: timestamp
@@ -431,7 +508,11 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "last_date": _date_to_datetime(last_event),
             "days_until": days_to_next,
             "days_since_last": (today - last_event).days if last_event else None,
-            "countdown_text": format_countdown_text(next_display, today) if next_display and days_to_next > 0 else "0 Tage",
+            "countdown_text": (
+                format_countdown_text(next_display, today)
+                if next_display and days_to_next > 0
+                else "0 Tage"
+            ),
             "countdown_breakdown": countdown,
             "occurrence_count": occ_count,
             # Binary sensor values
@@ -453,9 +534,11 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return
 
         is_expired = False
-        expiry_date = ""
+        expiry_date: date | None = None
+        translation_key = ""
 
         if self.event_type == EVENT_TYPE_TRIP:
+            translation_key = "expired_trip"
             try:
                 end_date = self._resolve_date(
                     CONF_END_DATE, CONF_END_DATE_USE_ENTITY, CONF_END_DATE_ENTITY_ID
@@ -464,51 +547,49 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 return  # Entity unavailable — skip expiry check
             if end_date is not None and end_date < today:
                 is_expired = True
-                expiry_date = end_date.isoformat()
+                expiry_date = end_date
 
         elif self.event_type == EVENT_TYPE_MILESTONE:
+            translation_key = "expired_milestone"
             try:
                 target_date = self._resolve_date(
-                    CONF_TARGET_DATE, CONF_EVENT_DATE_USE_ENTITY, CONF_EVENT_DATE_ENTITY_ID
+                    CONF_TARGET_DATE,
+                    CONF_EVENT_DATE_USE_ENTITY,
+                    CONF_EVENT_DATE_ENTITY_ID,
                 )
             except UpdateFailed:
                 return  # Entity unavailable — skip expiry check
             if target_date is not None and target_date < today:
                 is_expired = True
-                expiry_date = target_date.isoformat()
+                expiry_date = target_date
 
         elif self.event_type == EVENT_TYPE_SPECIAL:
             special_category = self.event_data.get(CONF_SPECIAL_CATEGORY)
             if special_category == "custom_pattern":
+                translation_key = "expired_custom_pattern"
                 cp_end_type = self.event_data.get(CONF_CP_END_TYPE, "none")
                 if cp_end_type != "none":
                     next_occurrence = next_custom_pattern(self.event_data, today)
                     if next_occurrence is None:
                         is_expired = True
-                        until = self.event_data.get(CONF_CP_UNTIL)
-                        if until:
-                            expiry_date = until
-                        else:
-                            last = last_custom_pattern(self.event_data, today)
-                            expiry_date = last.isoformat() if last else ""
+                        # The text names the last occurrence ("had its last
+                        # date on ..."), which can lie before an until date.
+                        expiry_date = last_custom_pattern(self.event_data, today)
 
         if is_expired:
+            placeholders = {
+                "event_name": self.config_entry.title,
+                **repair_date_placeholders(expiry_date),
+            }
             async_create_issue(
                 self.hass,
                 DOMAIN,
                 issue_id,
                 is_fixable=True,
                 severity=IssueSeverity.WARNING,
-                translation_key="expired_event",
-                translation_placeholders={
-                    "event_name": self.config_entry.title,
-                    "expiry_date": expiry_date,
-                },
-                data={
-                    "entry_id": self.config_entry.entry_id,
-                    "event_name": self.config_entry.title,
-                    "expiry_date": expiry_date,
-                },
+                translation_key=translation_key,
+                translation_placeholders=placeholders,
+                data={"entry_id": self.config_entry.entry_id, **placeholders},
             )
         else:
             async_delete_issue(self.hass, DOMAIN, issue_id)

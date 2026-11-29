@@ -3,41 +3,42 @@
 These tests verify the calculation logic in isolation, without Home Assistant
 dependencies. Uses freezegun to control the current date for deterministic tests.
 """
-import pytest
-from datetime import date
-import sys
 import os
+import sys
+from datetime import date
+
+import pytest
 
 # Add parent directory to path to import our modules
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from custom_components.whenhub.calculations import (
-    parse_date,
-    days_until,
-    days_between,
-    trip_left_days,
-    trip_left_percent,
-    is_trip_active,
-    is_date_today,
-    countdown_breakdown,
-    format_countdown_text,
-    anniversary_for_year,
-    next_anniversary,
-    last_anniversary,
     anniversary_count,
+    anniversary_for_year,
+    calculate_advent,
+    calculate_dst_date,
     calculate_easter,
     calculate_pentecost,
-    calculate_advent,
     calculate_special_event_date,
-    next_special_event,
+    countdown_breakdown,
+    days_between,
+    days_until,
+    format_countdown_text,
+    is_date_today,
+    is_dst_active,
+    is_trip_active,
+    last_anniversary,
+    last_dst_event,
     last_special_event,
+    last_weekday_of_month,
+    next_anniversary,
+    next_dst_event,
+    next_special_event,
     # DST functions
     nth_weekday_of_month,
-    last_weekday_of_month,
-    calculate_dst_date,
-    next_dst_event,
-    last_dst_event,
-    is_dst_active,
+    parse_date,
+    trip_left_days,
+    trip_left_percent,
 )
 
 
@@ -453,6 +454,27 @@ class TestAdventCalculation:
         """Test 1st Advent 2025."""
         result = calculate_advent(2025, 1)
         assert result == date(2025, 11, 30)
+
+    @pytest.mark.parametrize("year", [2023, 2028])
+    def test_advent_when_christmas_eve_is_sunday(self, year):
+        """4th Advent falls on Christmas Eve when Dec 24 is a Sunday (#45)."""
+        expected = [
+            date(year, 12, 3),
+            date(year, 12, 10),
+            date(year, 12, 17),
+            date(year, 12, 24),
+        ]
+        assert [calculate_advent(year, n) for n in (1, 2, 3, 4)] == expected
+
+    def test_advent_normal_year_2026(self):
+        """All four Advent Sundays of 2026 (Dec 24 is a Thursday)."""
+        expected = [
+            date(2026, 11, 29),
+            date(2026, 12, 6),
+            date(2026, 12, 13),
+            date(2026, 12, 20),
+        ]
+        assert [calculate_advent(2026, n) for n in (1, 2, 3, 4)] == expected
 
     def test_invalid_advent_number(self):
         """Test invalid Advent number returns None."""

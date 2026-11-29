@@ -6,6 +6,9 @@
         "description": "Select the type of event you want to create",
         "data": {
           "event_type": "Event type"
+        },
+        "data_description": {
+          "event_type": "Each event becomes its own device with countdown sensors; WhenHub Calendar instead shows your existing WhenHub events in the HA calendar"
         }
       },
       "trip": {
@@ -121,6 +124,9 @@
         "description": "Select a category for your special event",
         "data": {
           "special_category": "Event category"
+        },
+        "data_description": {
+          "special_category": "Holidays have fixed or computed dates, Daylight Saving Time tracks the clock change, Custom Pattern lets you define your own repeating rule"
         }
       },
       "special_event": {
@@ -166,6 +172,9 @@
         "description": "Choose which events should appear in the HA calendar view.",
         "data": {
           "calendar_scope": "Scope"
+        },
+        "data_description": {
+          "calendar_scope": "All events includes every WhenHub event; filter by type or select specific events in the next step"
         }
       },
       "calendar_by_type": {
@@ -173,6 +182,9 @@
         "description": "Select which event types should appear in the calendar.",
         "data": {
           "calendar_types": "Event types"
+        },
+        "data_description": {
+          "calendar_types": "Only events of the selected types appear, including events added later"
         }
       },
       "calendar_specific": {
@@ -180,6 +192,9 @@
         "description": "Select the specific events to include in the calendar.",
         "data": {
           "calendar_event_ids": "Events"
+        },
+        "data_description": {
+          "calendar_event_ids": "Only the selected events appear — events added later have to be added here"
         }
       },
       "cp_freq": {
@@ -191,6 +206,7 @@
           "cp_interval": "Repeat every N times"
         },
         "data_description": {
+          "cp_freq": "Basic unit of the repetition — combined with the interval below, e.g. Monthly and 3 means every quarter",
           "cp_dtstart": "First occurrence is calculated from this date",
           "cp_interval": "1 = every year/month/week/day; 2 = every other; etc."
         }
@@ -200,12 +216,19 @@
         "data": {
           "cp_bymonth": "Month",
           "cp_day_rule": "Day rule"
+        },
+        "data_description": {
+          "cp_bymonth": "The month in which the event takes place each year",
+          "cp_day_rule": "How the day within the month is chosen — the next step asks for the details"
         }
       },
       "cp_monthly": {
         "title": "Monthly pattern — day rule",
         "data": {
           "cp_day_rule": "Day rule"
+        },
+        "data_description": {
+          "cp_day_rule": "How the day within the month is chosen — the next step asks for the details"
         }
       },
       "cp_weekday_nth": {
@@ -213,42 +236,64 @@
         "data": {
           "cp_byday_pos": "Occurrence",
           "cp_byday_weekday": "Weekday"
+        },
+        "data_description": {
+          "cp_byday_pos": "Which occurrence of the weekday within the month, e.g. 2nd for the second Sunday",
+          "cp_byday_weekday": "The weekday to count, e.g. Sunday"
         }
       },
       "cp_weekday_last": {
         "title": "Last weekday of period",
         "data": {
           "cp_byday_weekday": "Weekday"
+        },
+        "data_description": {
+          "cp_byday_weekday": "The event falls on the last such weekday of the month"
         }
       },
       "cp_fixed_day": {
         "title": "Fixed day of month",
         "data": {
           "cp_bymonthday": "Day of month"
+        },
+        "data_description": {
+          "cp_bymonthday": "Day number 1–31 — months without this day (e.g. the 31st in April) are skipped"
         }
       },
       "cp_weekly": {
         "title": "Weekly pattern — weekdays",
         "data": {
           "cp_byday_list": "Days of the week"
+        },
+        "data_description": {
+          "cp_byday_list": "The event takes place on every selected weekday — select one or more"
         }
       },
       "cp_end": {
         "title": "End condition",
         "data": {
           "cp_end_type": "When does the pattern end?"
+        },
+        "data_description": {
+          "cp_end_type": "Without an end the pattern repeats forever; otherwise the next step asks for the last date or the number of occurrences"
         }
       },
       "cp_end_until": {
         "title": "Repeat until date",
         "data": {
           "cp_until": "Last date"
+        },
+        "data_description": {
+          "cp_until": "No occurrences after this date — an occurrence on this date itself still counts"
         }
       },
       "cp_end_count": {
         "title": "Number of occurrences",
         "data": {
           "cp_count": "Total occurrences"
+        },
+        "data_description": {
+          "cp_count": "Total number of occurrences, counted from the anchor date including past ones"
         }
       },
       "cp_image": {
@@ -273,6 +318,10 @@
       "invalid_date_format": "Invalid date format. Use YYYY-MM-DD",
       "image_upload_failed": "Unsupported file type. Please upload a JPEG, PNG, WebP or GIF file.",
       "image_too_large": "File is too large. Maximum allowed size is 5 MB."
+    },
+    "abort": {
+      "name_exists": "An event with this name already exists",
+      "invalid_dates": "End date must be after start date"
     }
   },
   "options": {
@@ -299,6 +348,7 @@
           "end_date_use_entity": "Use a date or timestamp entity instead of the date field",
           "image_upload": "Drag & drop or click to select a JPEG, PNG, WebP or GIF file",
           "image_path": "Path to an image, e.g. /local/images/trip.jpg — upload above takes priority",
+          "image_delete": "Removes the uploaded image and clears the image path — takes priority over a new upload",
           "url": "Link to a website, booking page or any related URL",
           "memo": "Free-text notes about this event — supports Markdown",
           "notify_on_expiry": "Create a notification in HA Repairs when this event expires"
@@ -340,6 +390,7 @@
           "event_date_use_entity": "Use a date or timestamp entity instead of the date field",
           "image_upload": "Drag & drop or click to select a JPEG, PNG, WebP or GIF file",
           "image_path": "Path to an image, e.g. /local/images/milestone.jpg — upload above takes priority",
+          "image_delete": "Removes the uploaded image and clears the image path — takes priority over a new upload",
           "url": "Link to a website or any related URL",
           "memo": "Free-text notes about this event — supports Markdown",
           "notify_on_expiry": "Create a notification in HA Repairs when this event expires"
@@ -370,6 +421,7 @@
           "event_date_use_entity": "Use a date or timestamp entity instead of the date field",
           "image_upload": "Drag & drop or click to select a JPEG, PNG, WebP or GIF file",
           "image_path": "Path to an image, e.g. /local/images/anniversary.jpg — upload above takes priority",
+          "image_delete": "Removes the uploaded image and clears the image path — takes priority over a new upload",
           "url": "Link to a website or any related URL",
           "memo": "Free-text notes about this event — supports Markdown"
         }
@@ -397,6 +449,7 @@
         "data_description": {
           "image_upload": "Drag & drop or click to select a JPEG, PNG, WebP or GIF file",
           "image_path": "Path to an image, e.g. /local/images/special.jpg — upload above takes priority",
+          "image_delete": "Removes the uploaded image and clears the image path — takes priority over a new upload",
           "url": "Link to a website or any related URL",
           "memo": "Free-text notes about this event — supports Markdown"
         }
@@ -414,6 +467,7 @@
         "data_description": {
           "image_upload": "Drag & drop or click to select a JPEG, PNG, WebP or GIF file",
           "image_path": "Path to an image, e.g. /local/images/dst.jpg — upload above takes priority",
+          "image_delete": "Removes the uploaded image and clears the image path — takes priority over a new upload",
           "url": "Link to a website or any related URL",
           "memo": "Free-text notes about this event — supports Markdown"
         }
@@ -423,6 +477,9 @@
         "description": "Edit the scope of the WhenHub Calendar",
         "data": {
           "calendar_scope": "Scope"
+        },
+        "data_description": {
+          "calendar_scope": "All events includes every WhenHub event; filter by type or select specific events in the next step"
         }
       },
       "calendar_by_type_options": {
@@ -430,6 +487,9 @@
         "description": "Select which event types should appear in the calendar.",
         "data": {
           "calendar_types": "Event types"
+        },
+        "data_description": {
+          "calendar_types": "Only events of the selected types appear, including events added later"
         }
       },
       "calendar_specific_options": {
@@ -437,6 +497,9 @@
         "description": "Select the specific events to include in the calendar.",
         "data": {
           "calendar_event_ids": "Events"
+        },
+        "data_description": {
+          "calendar_event_ids": "Only the selected events appear — events added later have to be added here"
         }
       },
       "cp_freq": {
@@ -448,6 +511,7 @@
           "cp_interval": "Repeat every N times"
         },
         "data_description": {
+          "cp_freq": "Basic unit of the repetition — combined with the interval below, e.g. Monthly and 3 means every quarter",
           "cp_dtstart": "First occurrence is calculated from this date",
           "cp_interval": "1 = every year/month/week/day; 2 = every other; etc."
         }
@@ -457,12 +521,19 @@
         "data": {
           "cp_bymonth": "Month",
           "cp_day_rule": "Day rule"
+        },
+        "data_description": {
+          "cp_bymonth": "The month in which the event takes place each year",
+          "cp_day_rule": "How the day within the month is chosen — the next step asks for the details"
         }
       },
       "cp_monthly": {
         "title": "Monthly pattern — day rule",
         "data": {
           "cp_day_rule": "Day rule"
+        },
+        "data_description": {
+          "cp_day_rule": "How the day within the month is chosen — the next step asks for the details"
         }
       },
       "cp_weekday_nth": {
@@ -470,42 +541,64 @@
         "data": {
           "cp_byday_pos": "Occurrence",
           "cp_byday_weekday": "Weekday"
+        },
+        "data_description": {
+          "cp_byday_pos": "Which occurrence of the weekday within the month, e.g. 2nd for the second Sunday",
+          "cp_byday_weekday": "The weekday to count, e.g. Sunday"
         }
       },
       "cp_weekday_last": {
         "title": "Last weekday of period",
         "data": {
           "cp_byday_weekday": "Weekday"
+        },
+        "data_description": {
+          "cp_byday_weekday": "The event falls on the last such weekday of the month"
         }
       },
       "cp_fixed_day": {
         "title": "Fixed day of month",
         "data": {
           "cp_bymonthday": "Day of month"
+        },
+        "data_description": {
+          "cp_bymonthday": "Day number 1–31 — months without this day (e.g. the 31st in April) are skipped"
         }
       },
       "cp_weekly": {
         "title": "Weekly pattern — weekdays",
         "data": {
           "cp_byday_list": "Days of the week"
+        },
+        "data_description": {
+          "cp_byday_list": "The event takes place on every selected weekday — select one or more"
         }
       },
       "cp_end": {
         "title": "End condition",
         "data": {
           "cp_end_type": "When does the pattern end?"
+        },
+        "data_description": {
+          "cp_end_type": "Without an end the pattern repeats forever; otherwise the next step asks for the last date or the number of occurrences"
         }
       },
       "cp_end_until": {
         "title": "Repeat until date",
         "data": {
           "cp_until": "Last date"
+        },
+        "data_description": {
+          "cp_until": "No occurrences after this date — an occurrence on this date itself still counts"
         }
       },
       "cp_end_count": {
         "title": "Number of occurrences",
         "data": {
           "cp_count": "Total occurrences"
+        },
+        "data_description": {
+          "cp_count": "Total number of occurrences, counted from the anchor date including past ones"
         }
       },
       "cp_image": {
@@ -522,6 +615,7 @@
         "data_description": {
           "image_upload": "Drag & drop or click to select a JPEG, PNG, WebP or GIF file",
           "image_path": "Path to an image, e.g. /local/images/event.jpg — upload above takes priority",
+          "image_delete": "Removes the uploaded image and clears the image path — takes priority over a new upload",
           "url": "Link to a website or any related URL",
           "memo": "Free-text notes about this event — supports Markdown",
           "notify_on_expiry": "Create a notification in HA Repairs when this repeating event has no more future occurrences"
@@ -543,6 +637,16 @@
         "anniversary": "Anniversary - Recurring yearly event",
         "special": "Special Event - Special holidays and calendar events",
         "calendar": "WhenHub Calendar - Show WhenHub events in HA calendar view"
+      }
+    },
+    "service_event_type": {
+      "options": {
+        "trip": "Trip",
+        "milestone": "Milestone",
+        "anniversary": "Anniversary",
+        "special": "Special event",
+        "dst": "Daylight saving time change",
+        "custom_pattern": "Custom pattern"
       }
     },
     "calendar_scope": {
@@ -716,24 +820,385 @@
     }
   },
   "issues": {
-    "expired_event": {
-      "title": "WhenHub event expired: {event_name}",
+    "expired_trip": {
+      "title": "Trip \"{event_name}\" expired",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Remove expired event",
-            "description": "**{event_name}** expired on **{expiry_date}**.\n\nBefore confirming: check if any dashboards, automations or scripts reference this event's entities — they will stop working after removal.\n\nPress Submit to permanently remove this event and all its entities."
+            "title": "Delete trip \"{event_name}\" now?",
+            "description": "The trip \"{event_name}\" ended on {year}-{month}-{day}.\n\nOK permanently removes the event, its device and all its entities. Dashboards, automations and scripts that use them will stop working.\n\nTo keep the event, close this dialog. You can ignore the notification from the menu in the list."
+          }
+        }
+      }
+    },
+    "expired_milestone": {
+      "title": "Milestone \"{event_name}\" expired",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Delete milestone \"{event_name}\" now?",
+            "description": "The milestone \"{event_name}\" was on {year}-{month}-{day}.\n\nOK permanently removes the event, its device and all its entities. Dashboards, automations and scripts that use them will stop working.\n\nTo keep the event, close this dialog. You can ignore the notification from the menu in the list."
+          }
+        }
+      }
+    },
+    "expired_custom_pattern": {
+      "title": "Pattern \"{event_name}\" expired",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Delete pattern \"{event_name}\" now?",
+            "description": "The pattern \"{event_name}\" had its last date on {year}-{month}-{day}.\n\nOK permanently removes the event, its device and all its entities. Dashboards, automations and scripts that use them will stop working.\n\nTo keep the event, close this dialog. You can ignore the notification from the menu in the list."
           }
         }
       }
     },
     "date_order_invalid": {
-      "title": "Trip date order invalid: {event_name}",
-      "description": "The entity-sourced end date (**{end_date}**) is before the start date (**{start_date}**) for **{event_name}**.\n\nAll sensors for this trip are currently unavailable. Update the source entities so that the end date is after the start date to resolve this issue automatically."
+      "title": "Trip \"{event_name}\": end date is before the start date",
+      "description": "The end date from the entity ({end_year}-{end_month}-{end_day}) is before the start date ({start_year}-{start_month}-{start_day}). All sensors of the trip are unavailable until then.\n\nAs soon as the source entities deliver an end date after the start date again, this notification disappears by itself."
     },
-    "entity_source_deleted": {
-      "title": "Date source entity removed: {name}",
-      "description": "The entity **{entity_id}** used as a date source for **{name}** has been removed from Home Assistant.\n\nAll sensors for this event are currently unavailable. To resolve this issue, open the event's settings and either choose a different entity, enter a fixed date, or delete the event."
+    "entity_source_deleted_trip": {
+      "title": "Trip \"{name}\": date source removed",
+      "description": "The entity {entity_id} that provides the date for the trip \"{name}\" was removed from Home Assistant. All sensors of the event are unavailable until then.\n\nOpen the event's settings and choose another entity or a fixed date, or delete the event."
+    },
+    "entity_source_deleted_milestone": {
+      "title": "Milestone \"{name}\": date source removed",
+      "description": "The entity {entity_id} that provides the date for the milestone \"{name}\" was removed from Home Assistant. All sensors of the event are unavailable until then.\n\nOpen the event's settings and choose another entity or a fixed date, or delete the event."
+    },
+    "entity_source_deleted_anniversary": {
+      "title": "Anniversary \"{name}\": date source removed",
+      "description": "The entity {entity_id} that provides the date for the anniversary \"{name}\" was removed from Home Assistant. All sensors of the event are unavailable until then.\n\nOpen the event's settings and choose another entity or a fixed date, or delete the event."
+    }
+  },
+  "services": {
+    "create_event": {
+      "name": "Create event",
+      "description": "Creates a WhenHub event, including custom patterns.",
+      "fields": {
+        "event_type": {
+          "name": "Event type",
+          "description": "Kind of event to create."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name of the event. Becomes the device name."
+        },
+        "auto_rename": {
+          "name": "Rename on conflict",
+          "description": "Appends a number when the name is already taken instead of failing."
+        },
+        "start_date": {
+          "name": "Start date",
+          "description": "Start date of a trip in the format YYYY-MM-DD. Cannot be combined with a start date entity."
+        },
+        "end_date": {
+          "name": "End date",
+          "description": "End date of a trip in the format YYYY-MM-DD. Cannot be combined with an end date entity."
+        },
+        "target_date": {
+          "name": "Date",
+          "description": "Date of a milestone, or the original date of an anniversary, in the format YYYY-MM-DD."
+        },
+        "start_date_entity": {
+          "name": "Start date entity",
+          "description": "Entity that provides the start date. Needs device class date or timestamp."
+        },
+        "end_date_entity": {
+          "name": "End date entity",
+          "description": "Entity that provides the end date. Needs device class date or timestamp."
+        },
+        "target_date_entity": {
+          "name": "Date entity",
+          "description": "Entity that provides the date. Needs device class date or timestamp."
+        },
+        "special_type": {
+          "name": "Holiday",
+          "description": "Holiday tracked by a special event."
+        },
+        "dst_region": {
+          "name": "Region",
+          "description": "Region whose daylight saving time changes are tracked."
+        },
+        "dst_type": {
+          "name": "Change",
+          "description": "Which daylight saving time change to track."
+        },
+        "cp_freq": {
+          "name": "Pattern: frequency",
+          "description": "Custom pattern only, required: how often the pattern repeats."
+        },
+        "cp_interval": {
+          "name": "Pattern: interval",
+          "description": "Custom pattern only: repeat every N periods, for example 2 for every other week. Default 1."
+        },
+        "cp_dtstart": {
+          "name": "Pattern: anchor date",
+          "description": "Custom pattern only, required: first possible date in the format YYYY-MM-DD. Occurrences are counted from here."
+        },
+        "cp_day_rule": {
+          "name": "Pattern: day rule",
+          "description": "Yearly and monthly patterns, required: which day of the month the pattern falls on."
+        },
+        "cp_bymonth": {
+          "name": "Pattern: month",
+          "description": "Yearly patterns, required: month of the year (1-12)."
+        },
+        "cp_byday_pos": {
+          "name": "Pattern: occurrence",
+          "description": "Day rule nth_weekday, required: 1st to 4th weekday of the month."
+        },
+        "cp_byday_weekday": {
+          "name": "Pattern: weekday",
+          "description": "Day rules nth_weekday and last_weekday, required: 0 = Monday ... 6 = Sunday, or a name such as thu."
+        },
+        "cp_bymonthday": {
+          "name": "Pattern: day of month",
+          "description": "Day rule fixed_day, required: day of the month (1-31)."
+        },
+        "cp_byday_list": {
+          "name": "Pattern: days of the week",
+          "description": "Weekly patterns, required: one or more weekdays, as a list or comma-separated (for example mon, wed)."
+        },
+        "cp_end_type": {
+          "name": "Pattern: end",
+          "description": "Custom pattern only: none (repeats forever, default), until a date or after a number of occurrences."
+        },
+        "cp_until": {
+          "name": "Pattern: last date",
+          "description": "End until, required: last possible date in the format YYYY-MM-DD, not before the anchor date."
+        },
+        "cp_count": {
+          "name": "Pattern: number of occurrences",
+          "description": "End count, required: total number of occurrences (at least 1)."
+        },
+        "image_path": {
+          "name": "Image path",
+          "description": "Path or URL of an image for this event."
+        },
+        "url": {
+          "name": "URL",
+          "description": "Link shown by the URL sensor."
+        },
+        "memo": {
+          "name": "Memo",
+          "description": "Markdown text shown by the memo sensor."
+        },
+        "notify_on_expiry": {
+          "name": "Notify when expired",
+          "description": "Reports an expired event via Repairs. Only for trips, milestones and custom patterns with an end condition."
+        }
+      }
+    },
+    "update_event": {
+      "name": "Update event",
+      "description": "Changes fields of an existing WhenHub event and reloads it. Only the fields you pass are changed.",
+      "fields": {
+        "device_id": {
+          "name": "Event",
+          "description": "The event to change. Every WhenHub event is a device."
+        },
+        "name": {
+          "name": "Name",
+          "description": "New name of the event. Entity IDs stay unchanged."
+        },
+        "replace_date_source": {
+          "name": "Replace entity source",
+          "description": "Allows a fixed date to replace a date that currently comes from an entity."
+        },
+        "start_date": {
+          "name": "Start date",
+          "description": "New start date of a trip in the format YYYY-MM-DD."
+        },
+        "end_date": {
+          "name": "End date",
+          "description": "New end date of a trip in the format YYYY-MM-DD."
+        },
+        "target_date": {
+          "name": "Date",
+          "description": "New date of a milestone or anniversary in the format YYYY-MM-DD."
+        },
+        "start_date_entity": {
+          "name": "Start date entity",
+          "description": "Switches the start date to this entity. Needs device class date or timestamp."
+        },
+        "end_date_entity": {
+          "name": "End date entity",
+          "description": "Switches the end date to this entity. Needs device class date or timestamp."
+        },
+        "target_date_entity": {
+          "name": "Date entity",
+          "description": "Switches the date to this entity. Needs device class date or timestamp."
+        },
+        "special_type": {
+          "name": "Holiday",
+          "description": "New holiday for a special event."
+        },
+        "dst_region": {
+          "name": "Region",
+          "description": "New region for a daylight saving time event."
+        },
+        "dst_type": {
+          "name": "Change",
+          "description": "New change tracked by a daylight saving time event."
+        },
+        "cp_freq": {
+          "name": "Pattern: frequency",
+          "description": "New frequency of a custom pattern. Fields of the previous frequency that do not apply any more are dropped."
+        },
+        "cp_interval": {
+          "name": "Pattern: interval",
+          "description": "New interval of a custom pattern: repeat every N periods."
+        },
+        "cp_dtstart": {
+          "name": "Pattern: anchor date",
+          "description": "New anchor date of a custom pattern in the format YYYY-MM-DD."
+        },
+        "cp_day_rule": {
+          "name": "Pattern: day rule",
+          "description": "New day rule of a yearly or monthly pattern. Fields of the previous rule are dropped."
+        },
+        "cp_bymonth": {
+          "name": "Pattern: month",
+          "description": "New month of a yearly pattern (1-12)."
+        },
+        "cp_byday_pos": {
+          "name": "Pattern: occurrence",
+          "description": "New occurrence for day rule nth_weekday (1st to 4th)."
+        },
+        "cp_byday_weekday": {
+          "name": "Pattern: weekday",
+          "description": "New weekday for day rules nth_weekday and last_weekday: 0 = Monday ... 6 = Sunday, or a name such as thu."
+        },
+        "cp_bymonthday": {
+          "name": "Pattern: day of month",
+          "description": "New day of the month for day rule fixed_day (1-31)."
+        },
+        "cp_byday_list": {
+          "name": "Pattern: days of the week",
+          "description": "New weekdays of a weekly pattern, as a list or comma-separated (for example mon, wed)."
+        },
+        "cp_end_type": {
+          "name": "Pattern: end",
+          "description": "New end condition of a custom pattern: none, until or count."
+        },
+        "cp_until": {
+          "name": "Pattern: last date",
+          "description": "New last date for end until, in the format YYYY-MM-DD."
+        },
+        "cp_count": {
+          "name": "Pattern: number of occurrences",
+          "description": "New number of occurrences for end count."
+        },
+        "image_path": {
+          "name": "Image path",
+          "description": "New image path. An empty value removes the current one."
+        },
+        "url": {
+          "name": "URL",
+          "description": "New link. An empty value removes the URL sensor."
+        },
+        "memo": {
+          "name": "Memo",
+          "description": "New memo text. An empty value removes the memo sensor."
+        },
+        "notify_on_expiry": {
+          "name": "Notify when expired",
+          "description": "Reports an expired event via Repairs. Only for trips, milestones and custom patterns with an end condition."
+        }
+      }
+    },
+    "delete_event": {
+      "name": "Delete event",
+      "description": "Removes a WhenHub event including its device and all its entities. There is no confirmation and no undo.",
+      "fields": {
+        "device_id": {
+          "name": "Event",
+          "description": "The event to remove. Every WhenHub event is a device."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "device_not_found": {
+      "message": "No device with ID {device_id} exists."
+    },
+    "device_not_whenhub": {
+      "message": "Device {device_id} does not belong to WhenHub."
+    },
+    "calendar_not_supported": {
+      "message": "Device {device_id} is a WhenHub calendar. The event services only work on events."
+    },
+    "name_exists": {
+      "message": "An event named {name} already exists. Set auto_rename to true or choose another name."
+    },
+    "invalid_dates": {
+      "message": "The end date must be after the start date."
+    },
+    "invalid_date_format": {
+      "message": "{value} is not a valid date for {field}. Use the format YYYY-MM-DD."
+    },
+    "missing_field": {
+      "message": "The field {field} is required for event type {event_type}."
+    },
+    "field_not_allowed": {
+      "message": "The field {field} cannot be used with event type {event_type}."
+    },
+    "date_and_entity": {
+      "message": "Pass either {field} or {entity_field}, not both."
+    },
+    "entity_not_found": {
+      "message": "Entity {entity_id} does not exist."
+    },
+    "entity_wrong_device_class": {
+      "message": "Entity {entity_id} needs device class 'date' or 'timestamp' to be used as a date source."
+    },
+    "date_source_active": {
+      "message": "The field {field} currently comes from entity {entity_id}. Set replace_date_source to true to store a fixed date instead."
+    },
+    "notify_not_supported": {
+      "message": "notify_on_expiry is not available for event type {event_type}. Only trips, milestones and custom patterns with an end condition can expire."
+    },
+    "cp_invalid_freq": {
+      "message": "{value} is not a valid frequency for cp_freq. Use yearly, monthly, weekly or daily."
+    },
+    "cp_invalid_interval": {
+      "message": "{value} is not a valid interval for cp_interval. Use a whole number of at least 1."
+    },
+    "cp_invalid_dtstart": {
+      "message": "{value} is not a valid anchor date for cp_dtstart. The field is required; use the format YYYY-MM-DD."
+    },
+    "cp_invalid_month": {
+      "message": "{value} is not a valid month for cp_bymonth. A yearly pattern needs a month from 1 to 12."
+    },
+    "cp_invalid_day_rule": {
+      "message": "{value} is not a valid day rule for cp_day_rule. Yearly and monthly patterns need nth_weekday, last_weekday or fixed_day."
+    },
+    "cp_invalid_byday_pos": {
+      "message": "{value} is not a valid occurrence for cp_byday_pos. The day rule nth_weekday needs a number from 1 to 4."
+    },
+    "cp_invalid_weekday": {
+      "message": "{value} is not a valid weekday for cp_byday_weekday. Use 0 (Monday) to 6 (Sunday) or a name such as mon."
+    },
+    "cp_invalid_monthday": {
+      "message": "{value} is not a valid day of the month for cp_bymonthday. The day rule fixed_day needs a number from 1 to 31."
+    },
+    "cp_invalid_byday_list": {
+      "message": "{value} is not a valid list of weekdays for cp_byday_list. A weekly pattern needs at least one weekday, 0 (Monday) to 6 (Sunday) or a name such as mon."
+    },
+    "cp_field_not_applicable": {
+      "message": "The field {field} does not apply to a {freq} pattern. Leave it out."
+    },
+    "cp_invalid_end_type": {
+      "message": "{value} is not a valid end condition for cp_end_type. Use none, until or count."
+    },
+    "cp_invalid_until": {
+      "message": "{value} is not a valid last date for cp_until. The end condition until needs a date in the format YYYY-MM-DD that is not before cp_dtstart."
+    },
+    "cp_invalid_count": {
+      "message": "{value} is not a valid number of occurrences for cp_count. The end condition count needs a whole number of at least 1."
+    },
+    "cp_no_occurrences": {
+      "message": "This pattern never occurs. Check the anchor date, the day rule and the end condition."
     }
   }
 }

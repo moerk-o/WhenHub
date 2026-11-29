@@ -1,13 +1,29 @@
 [tool.pytest.ini_options]
-addopts = "-q --maxfail=1 --disable-warnings"
 testpaths = ["tests"]
+pythonpath = ["."]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+# Let Home Assistant install its httpx alias before respx is imported
+# (setting recommended by the pytest-homeassistant package).
+addopts = "-p no:respx"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
 
 [tool.ruff]
-line-length = 120
-target-version = "py312"
-select = ["E", "F", "W"]
-ignore = ["E501"]
+target-version = "py314"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 
 [tool.coverage.run]
 source = ["custom_components/whenhub"]
+
+[tool.coverage.report]
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 
@@ -35,7 +35,7 @@ class CustomPatternSensor(BaseCountdownSensor):
 
     def __init__(
         self,
-        coordinator: "WhenHubCoordinator",
+        coordinator: WhenHubCoordinator,
         config_entry: ConfigEntry,
         event_data: dict,
         sensor_type: str,
@@ -49,7 +49,11 @@ class CustomPatternSensor(BaseCountdownSensor):
             sensor_type: Type of sensor to create (from CUSTOM_PATTERN_SENSOR_TYPES)
         """
         super().__init__(
-            coordinator, config_entry, event_data, sensor_type, CUSTOM_PATTERN_SENSOR_TYPES
+            coordinator,
+            config_entry,
+            event_data,
+            sensor_type,
+            CUSTOM_PATTERN_SENSOR_TYPES,
         )
 
     @property

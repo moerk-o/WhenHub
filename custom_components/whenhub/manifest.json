@@ -1,6 +1,7 @@
 {
   "domain": "whenhub",
   "name": "WhenHub",
+  "categories": ["productivity_information.calendars_todos", "helpers.calculate_value"],
   "codeowners": ["@moerk-o"],
   "config_flow": true,
   "dependencies": ["file_upload"],
@@ -9,5 +10,5 @@
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/moerk-o/WhenHub/issues",
   "requirements": [],
-  "version": "3.0.0"
+  "version": "3.1.0"
 }

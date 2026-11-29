@@ -6,28 +6,35 @@ import pytest
 from freezegun import freeze_time
 from homeassistant.core import HomeAssistant
 
-
 # =============================================================================
 # Unicode Event Names Tests
 # =============================================================================
 
 @pytest.mark.asyncio
-async def test_event_name_with_umlauts(hass: HomeAssistant, umlaut_milestone_config_entry):
+async def test_event_name_with_umlauts(
+    hass: HomeAssistant, umlaut_milestone_config_entry
+):
     """Test that event names with German umlauts work correctly."""
     umlaut_milestone_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(umlaut_milestone_config_entry.entry_id)
     await hass.async_block_till_done()
 
     # Entity ID should be created (umlauts converted)
-    states = [s for s in hass.states.async_all() if "fruhjahrsputz" in s.entity_id.lower()]
+    states = [
+        s for s in hass.states.async_all() if "fruhjahrsputz" in s.entity_id.lower()
+    ]
     assert len(states) > 0, "No entities found for umlaut event name"
 
 
 @pytest.mark.asyncio
-async def test_event_name_with_sharp_s(hass: HomeAssistant, sharp_s_milestone_config_entry):
+async def test_event_name_with_sharp_s(
+    hass: HomeAssistant, sharp_s_milestone_config_entry
+):
     """Test that event names with ß (sharp s) work correctly."""
     sharp_s_milestone_config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(sharp_s_milestone_config_entry.entry_id)
+    assert await hass.config_entries.async_setup(
+        sharp_s_milestone_config_entry.entry_id
+    )
     await hass.async_block_till_done()
 
     # Check that entities were created
@@ -40,10 +47,14 @@ async def test_event_name_with_sharp_s(hass: HomeAssistant, sharp_s_milestone_co
 # =============================================================================
 
 @pytest.mark.asyncio
-async def test_event_name_with_ampersand(hass: HomeAssistant, ampersand_milestone_config_entry):
+async def test_event_name_with_ampersand(
+    hass: HomeAssistant, ampersand_milestone_config_entry
+):
     """Test that event names with & work correctly."""
     ampersand_milestone_config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(ampersand_milestone_config_entry.entry_id)
+    assert await hass.config_entries.async_setup(
+        ampersand_milestone_config_entry.entry_id
+    )
     await hass.async_block_till_done()
 
     # Check that entities were created
@@ -68,14 +79,22 @@ async def test_event_name_with_emoji(hass: HomeAssistant, emoji_trip_config_entr
 # =============================================================================
 
 @pytest.mark.asyncio
-async def test_very_long_event_name(hass: HomeAssistant, long_name_milestone_config_entry):
+async def test_very_long_event_name(
+    hass: HomeAssistant, long_name_milestone_config_entry
+):
     """Test that very long event names (100+ chars) work correctly."""
     long_name_milestone_config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(long_name_milestone_config_entry.entry_id)
+    assert await hass.config_entries.async_setup(
+        long_name_milestone_config_entry.entry_id
+    )
     await hass.async_block_till_done()
 
     # Check that entities were created
-    states = [s for s in hass.states.async_all() if "dieser" in s.entity_id.lower() or "extrem" in s.entity_id.lower()]
+    states = [
+        s
+        for s in hass.states.async_all()
+        if "dieser" in s.entity_id.lower() or "extrem" in s.entity_id.lower()
+    ]
     assert len(states) > 0, "No entities found for long event name"
 
 
@@ -84,12 +103,16 @@ async def test_very_long_event_name(hass: HomeAssistant, long_name_milestone_con
 # =============================================================================
 
 @pytest.mark.asyncio
-async def test_new_years_eve_countdown(hass: HomeAssistant, silvester_special_config_entry):
+async def test_new_years_eve_countdown(
+    hass: HomeAssistant, silvester_special_config_entry
+):
     """Test countdown to New Year's Eve on December 30."""
     silvester_special_config_entry.add_to_hass(hass)
 
     with freeze_time("2026-12-30 12:00:00+00:00"):
-        assert await hass.config_entries.async_setup(silvester_special_config_entry.entry_id)
+        assert await hass.config_entries.async_setup(
+            silvester_special_config_entry.entry_id
+        )
         await hass.async_block_till_done()
 
         # Should be 1 day until Dec 31
@@ -99,12 +122,16 @@ async def test_new_years_eve_countdown(hass: HomeAssistant, silvester_special_co
 
 
 @pytest.mark.asyncio
-async def test_new_year_countdown_from_previous_year(hass: HomeAssistant, neujahr_special_config_entry):
+async def test_new_year_countdown_from_previous_year(
+    hass: HomeAssistant, neujahr_special_config_entry
+):
     """Test countdown to New Year from December 31."""
     neujahr_special_config_entry.add_to_hass(hass)
 
     with freeze_time("2025-12-31 12:00:00+00:00"):
-        assert await hass.config_entries.async_setup(neujahr_special_config_entry.entry_id)
+        assert await hass.config_entries.async_setup(
+            neujahr_special_config_entry.entry_id
+        )
         await hass.async_block_till_done()
 
         # Should be 1 day until Jan 1
@@ -118,7 +145,9 @@ async def test_new_year_countdown_from_previous_year(hass: HomeAssistant, neujah
 # =============================================================================
 
 @pytest.mark.asyncio
-async def test_multiple_trips_same_time(hass: HomeAssistant, parallel_trip_1_config_entry, parallel_trip_2_config_entry):
+async def test_multiple_trips_same_time(
+    hass: HomeAssistant, parallel_trip_1_config_entry, parallel_trip_2_config_entry
+):
     """Test that multiple trip events can coexist."""
     # Setup each entry immediately after adding to avoid auto-load issues
     parallel_trip_1_config_entry.add_to_hass(hass)
@@ -138,7 +167,12 @@ async def test_multiple_trips_same_time(hass: HomeAssistant, parallel_trip_1_con
 
 
 @pytest.mark.asyncio
-async def test_mixed_event_types(hass: HomeAssistant, trip_config_entry, milestone_config_entry, anniversary_config_entry):
+async def test_mixed_event_types(
+    hass: HomeAssistant,
+    trip_config_entry,
+    milestone_config_entry,
+    anniversary_config_entry,
+):
     """Test that different event types can coexist."""
     # Setup each entry immediately after adding to avoid auto-load issues
     trip_config_entry.add_to_hass(hass)
@@ -164,46 +198,66 @@ async def test_mixed_event_types(hass: HomeAssistant, trip_config_entry, milesto
 # =============================================================================
 
 @pytest.mark.asyncio
-async def test_event_name_with_cyrillic(hass: HomeAssistant, cyrillic_milestone_config_entry):
+async def test_event_name_with_cyrillic(
+    hass: HomeAssistant, cyrillic_milestone_config_entry
+):
     """Test that event names with Cyrillic (Russian) characters work correctly."""
     cyrillic_milestone_config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(cyrillic_milestone_config_entry.entry_id)
+    assert await hass.config_entries.async_setup(
+        cyrillic_milestone_config_entry.entry_id
+    )
     await hass.async_block_till_done()
 
     # Check that entities were created (Cyrillic likely converted/removed in entity_id)
     states = hass.states.async_all()
-    whenhub_states = [s for s in states if "whenhub" in s.entity_id or "sensor." in s.entity_id]
+    whenhub_states = [
+        s for s in states if "whenhub" in s.entity_id or "sensor." in s.entity_id
+    ]
     assert len(whenhub_states) > 0, "No entities found for Cyrillic event name"
 
 
 @pytest.mark.asyncio
-async def test_event_name_with_chinese(hass: HomeAssistant, chinese_milestone_config_entry):
+async def test_event_name_with_chinese(
+    hass: HomeAssistant, chinese_milestone_config_entry
+):
     """Test that event names with Chinese characters work correctly."""
     chinese_milestone_config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(chinese_milestone_config_entry.entry_id)
+    assert await hass.config_entries.async_setup(
+        chinese_milestone_config_entry.entry_id
+    )
     await hass.async_block_till_done()
 
     # Check that entities were created
     states = hass.states.async_all()
-    whenhub_states = [s for s in states if "whenhub" in s.entity_id or "sensor." in s.entity_id]
+    whenhub_states = [
+        s for s in states if "whenhub" in s.entity_id or "sensor." in s.entity_id
+    ]
     assert len(whenhub_states) > 0, "No entities found for Chinese event name"
 
 
 @pytest.mark.asyncio
-async def test_event_name_with_japanese(hass: HomeAssistant, japanese_milestone_config_entry):
+async def test_event_name_with_japanese(
+    hass: HomeAssistant, japanese_milestone_config_entry
+):
     """Test that event names with Japanese characters work correctly."""
     japanese_milestone_config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(japanese_milestone_config_entry.entry_id)
+    assert await hass.config_entries.async_setup(
+        japanese_milestone_config_entry.entry_id
+    )
     await hass.async_block_till_done()
 
     # Check that entities were created
     states = hass.states.async_all()
-    whenhub_states = [s for s in states if "whenhub" in s.entity_id or "sensor." in s.entity_id]
+    whenhub_states = [
+        s for s in states if "whenhub" in s.entity_id or "sensor." in s.entity_id
+    ]
     assert len(whenhub_states) > 0, "No entities found for Japanese event name"
 
 
 @pytest.mark.asyncio
-async def test_event_name_with_arabic(hass: HomeAssistant, arabic_milestone_config_entry):
+async def test_event_name_with_arabic(
+    hass: HomeAssistant, arabic_milestone_config_entry
+):
     """Test that event names with Arabic characters work correctly."""
     arabic_milestone_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(arabic_milestone_config_entry.entry_id)
@@ -211,12 +265,16 @@ async def test_event_name_with_arabic(hass: HomeAssistant, arabic_milestone_conf
 
     # Check that entities were created
     states = hass.states.async_all()
-    whenhub_states = [s for s in states if "whenhub" in s.entity_id or "sensor." in s.entity_id]
+    whenhub_states = [
+        s for s in states if "whenhub" in s.entity_id or "sensor." in s.entity_id
+    ]
     assert len(whenhub_states) > 0, "No entities found for Arabic event name"
 
 
 @pytest.mark.asyncio
-async def test_event_name_with_hebrew(hass: HomeAssistant, hebrew_milestone_config_entry):
+async def test_event_name_with_hebrew(
+    hass: HomeAssistant, hebrew_milestone_config_entry
+):
     """Test that event names with Hebrew characters work correctly."""
     hebrew_milestone_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(hebrew_milestone_config_entry.entry_id)
@@ -224,5 +282,7 @@ async def test_event_name_with_hebrew(hass: HomeAssistant, hebrew_milestone_conf
 
     # Check that entities were created
     states = hass.states.async_all()
-    whenhub_states = [s for s in states if "whenhub" in s.entity_id or "sensor." in s.entity_id]
+    whenhub_states = [
+        s for s in states if "whenhub" in s.entity_id or "sensor." in s.entity_id
+    ]
     assert len(whenhub_states) > 0, "No entities found for Hebrew event name"

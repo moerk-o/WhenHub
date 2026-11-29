@@ -10,50 +10,72 @@ from typing import Any
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_track_time_change
+from homeassistant.util import dt as dt_util
 
+from . import WhenHubConfigEntry
 from .calculations import (
-    parse_date,
     anniversary_for_year,
-    next_special_event,
-    next_dst_event,
-    is_date_today,
-    is_trip_active,
     custom_pattern_occurrences,
+    next_dst_event,
+    next_special_event,
 )
 from .const import (
-    DOMAIN,
-    CONF_ENTRY_TYPE,
-    ENTRY_TYPE_CALENDAR,
+    CONF_CALENDAR_EVENT_IDS,
     CONF_CALENDAR_SCOPE,
     CONF_CALENDAR_TYPES,
-    CONF_CALENDAR_EVENT_IDS,
-    CONF_EVENT_TYPE,
-    CONF_START_DATE,
-    CONF_END_DATE,
-    CONF_TARGET_DATE,
-    CONF_SPECIAL_TYPE,
-    CONF_SPECIAL_CATEGORY,
-    CONF_DST_TYPE,
     CONF_DST_REGION,
-    EVENT_TYPE_TRIP,
-    EVENT_TYPE_MILESTONE,
-    EVENT_TYPE_ANNIVERSARY,
-    EVENT_TYPE_SPECIAL,
-    SPECIAL_EVENTS,
+    CONF_DST_TYPE,
+    CONF_ENTRY_TYPE,
+    CONF_EVENT_TYPE,
+    CONF_SPECIAL_CATEGORY,
+    CONF_SPECIAL_TYPE,
+    DOMAIN,
     DST_REGIONS,
+    ENTRY_TYPE_CALENDAR,
+    EVENT_TYPE_ANNIVERSARY,
+    EVENT_TYPE_MILESTONE,
+    EVENT_TYPE_SPECIAL,
+    EVENT_TYPE_TRIP,
+    SPECIAL_EVENTS,
 )
+
+# The calendar computes its state from the coordinators of the event entries
+# without any I/O of its own, so there is nothing to throttle.
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: WhenHubConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up WhenHub Calendar entity."""
     async_add_entities([WhenHubCalendar(hass, entry)])
+
+
+def _resolved_data(entry: WhenHubConfigEntry) -> dict[str, Any] | None:
+    """Return the coordinator's resolved data for an event entry.
+
+    The calendar must not read the fixed date keys of the config entry: when a
+    date comes from an entity, those keys only hold the placeholder written at
+    creation time (#27). The coordinator resolves the entity state instead, and
+    all sensors already read from it.
+
+    Returns None when there is no usable data — no coordinator, no successful
+    update yet, or the last update failed because a date source entity is
+    unavailable. The caller then skips the event entirely rather than showing a
+    stale or placeholder date.
+    """
+    # Callers only pass loaded entries, which always carry runtime_data; the
+    # getattr guards against an entry caught between unload and setup.
+    coordinator = getattr(entry, "runtime_data", None)
+    if coordinator is None or not coordinator.last_update_success:
+        return None
+    return coordinator.data
 
 
 class WhenHubCalendar(CalendarEntity):
@@ -70,7 +92,8 @@ class WhenHubCalendar(CalendarEntity):
         self._hass = hass
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_calendar"
-        self._attr_name = None  # Entity is the main feature of the device; name = device name
+        # Entity is the main feature of the device; name = device name
+        self._attr_name = None
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -96,10 +119,32 @@ class WhenHubCalendar(CalendarEntity):
             model=model,
         )
 
+    async def async_added_to_hass(self) -> None:
+        """Re-evaluate the state at local midnight.
+
+        The state is computed on demand from "today", so it changes at local
+        midnight without any data update. CalendarEntity only schedules a
+        state write for the start and end of the current event; when no event
+        is active, the next one would otherwise only show up with the
+        60-second entity poll.
+        """
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_track_time_change(
+                self.hass, self._handle_midnight, hour=0, minute=0, second=0
+            )
+        )
+
+    @callback
+    def _handle_midnight(self, _now: datetime) -> None:
+        """Write the state for the new day."""
+        self.async_write_ha_state()
+
     @property
     def event(self) -> CalendarEvent | None:
         """Return the current active event (determines STATE_ON/OFF)."""
-        today = date.today()
+        # Same "today" as the coordinators: the Home Assistant time zone (#37).
+        today = dt_util.now().date()
         for entry in self._hass.config_entries.async_entries(DOMAIN):
             if entry.state != ConfigEntryState.LOADED:
                 continue
@@ -107,7 +152,10 @@ class WhenHubCalendar(CalendarEntity):
                 continue
             if not self._entry_in_scope(entry):
                 continue
-            current = _get_current_event(entry.data, today, entry.title)
+            resolved = _resolved_data(entry)
+            if resolved is None:
+                continue
+            current = _get_current_event(entry.data, today, entry.title, resolved)
             if current is not None:
                 return current
         return None
@@ -130,7 +178,12 @@ class WhenHubCalendar(CalendarEntity):
                 continue
             if not self._entry_in_scope(entry):
                 continue
-            events.extend(_get_calendar_events(entry.data, start, end, entry.title))
+            resolved = _resolved_data(entry)
+            if resolved is None:
+                continue
+            events.extend(
+                _get_calendar_events(entry.data, start, end, entry.title, resolved)
+            )
 
         return events
 
@@ -152,15 +205,39 @@ class WhenHubCalendar(CalendarEntity):
 # Event calculation helpers (module-level, no HA dependencies)
 # =============================================================================
 
-def _get_calendar_events(event_data: dict, start: date, end: date, name: str) -> list[CalendarEvent]:
-    """Route event calculation to the correct type handler."""
+def _resolved_date(resolved: dict[str, Any], key: str) -> date | None:
+    """Return one resolved date from the coordinator data as a plain date.
+
+    The coordinator stores dates as timezone-aware datetimes at local midnight,
+    so `.date()` returns exactly the date it resolved. Returns None when the key
+    is absent, which makes the caller skip the event.
+    """
+    value = resolved.get(key)
+    return value.date() if value is not None else None
+
+
+def _get_calendar_events(
+    event_data: dict,
+    start: date,
+    end: date,
+    name: str,
+    resolved: dict[str, Any] | None = None,
+) -> list[CalendarEvent]:
+    """Route event calculation to the correct type handler.
+
+    `resolved` holds the coordinator data of the entry. Trip, Milestone and
+    Anniversary take their dates from it so that entity date sources are
+    honoured; Special and Custom Pattern derive their dates from the pattern
+    itself and ignore it.
+    """
+    resolved = resolved or {}
     event_type = event_data.get(CONF_EVENT_TYPE)
     if event_type == EVENT_TYPE_TRIP:
-        return _trip_events(event_data, start, end, name)
+        return _trip_events(resolved, start, end, name)
     if event_type == EVENT_TYPE_MILESTONE:
-        return _milestone_events(event_data, start, end, name)
+        return _milestone_events(resolved, start, end, name)
     if event_type == EVENT_TYPE_ANNIVERSARY:
-        return _anniversary_events(event_data, start, end, name)
+        return _anniversary_events(resolved, start, end, name)
     if event_type == EVENT_TYPE_SPECIAL:
         special_category = event_data.get(CONF_SPECIAL_CATEGORY)
         if special_category == "custom_pattern":
@@ -169,23 +246,38 @@ def _get_calendar_events(event_data: dict, start: date, end: date, name: str) ->
     return []
 
 
-def _get_current_event(event_data: dict, today: date, name: str) -> CalendarEvent | None:
-    """Return a CalendarEvent if this event is active today (used for STATE_ON)."""
+def _get_current_event(
+    event_data: dict,
+    today: date,
+    name: str,
+    resolved: dict[str, Any] | None = None,
+) -> CalendarEvent | None:
+    """Return a CalendarEvent if this event is active today (used for STATE_ON).
+
+    `resolved` holds the coordinator data of the entry — see
+    `_get_calendar_events` for how it is used per event type.
+    """
+    resolved = resolved or {}
     event_type = event_data.get(CONF_EVENT_TYPE)
 
     if event_type == EVENT_TYPE_TRIP:
-        trip_start = parse_date(event_data[CONF_START_DATE])
-        trip_end = parse_date(event_data[CONF_END_DATE])
+        trip_start = _resolved_date(resolved, "start_date")
+        trip_end = _resolved_date(resolved, "end_date")
+        if trip_start is None or trip_end is None:
+            return None
         if trip_start <= today <= trip_end:
             return CalendarEvent(
                 summary=name,
                 start=trip_start,
-                end=trip_end,
+                # All-day event ends are exclusive in HA: the day after the trip
+                end=trip_end + timedelta(days=1),
                 description="Trip",
             )
 
     elif event_type == EVENT_TYPE_MILESTONE:
-        target = parse_date(event_data[CONF_TARGET_DATE])
+        target = _resolved_date(resolved, "target_date")
+        if target is None:
+            return None
         if target == today:
             return CalendarEvent(
                 summary=name,
@@ -195,7 +287,9 @@ def _get_current_event(event_data: dict, today: date, name: str) -> CalendarEven
             )
 
     elif event_type == EVENT_TYPE_ANNIVERSARY:
-        original = parse_date(event_data[CONF_TARGET_DATE])
+        original = _resolved_date(resolved, "original_date")
+        if original is None:
+            return None
         occ = anniversary_for_year(original, today.year)
         if occ == today:
             year_number = today.year - original.year
@@ -230,7 +324,9 @@ def _get_current_event(event_data: dict, today: date, name: str) -> CalendarEven
                 )
         else:
             special_type = event_data.get(CONF_SPECIAL_TYPE, "christmas_eve")
-            special_info = SPECIAL_EVENTS.get(special_type, SPECIAL_EVENTS["christmas_eve"])
+            special_info = SPECIAL_EVENTS.get(
+                special_type, SPECIAL_EVENTS["christmas_eve"]
+            )
             occ = next_special_event(special_info, today)
             if occ and occ == today:
                 return CalendarEvent(
@@ -243,23 +339,31 @@ def _get_current_event(event_data: dict, today: date, name: str) -> CalendarEven
     return None
 
 
-def _trip_events(data: dict, start: date, end: date, name: str) -> list[CalendarEvent]:
+def _trip_events(
+    resolved: dict, start: date, end: date, name: str
+) -> list[CalendarEvent]:
     """Return trip event if it overlaps with [start, end]."""
-    trip_start = parse_date(data[CONF_START_DATE])
-    trip_end = parse_date(data[CONF_END_DATE])
+    trip_start = _resolved_date(resolved, "start_date")
+    trip_end = _resolved_date(resolved, "end_date")
+    if trip_start is None or trip_end is None:
+        return []
     if trip_start <= end and trip_end >= start:
         return [CalendarEvent(
             summary=name,
             start=trip_start,
-            end=trip_end,
+            end=trip_end + timedelta(days=1),
             description="Trip",
         )]
     return []
 
 
-def _milestone_events(data: dict, start: date, end: date, name: str) -> list[CalendarEvent]:
+def _milestone_events(
+    resolved: dict, start: date, end: date, name: str
+) -> list[CalendarEvent]:
     """Return milestone event if its date falls within [start, end]."""
-    target = parse_date(data[CONF_TARGET_DATE])
+    target = _resolved_date(resolved, "target_date")
+    if target is None:
+        return []
     if start <= target <= end:
         return [CalendarEvent(
             summary=name,
@@ -270,13 +374,17 @@ def _milestone_events(data: dict, start: date, end: date, name: str) -> list[Cal
     return []
 
 
-def _anniversary_events(data: dict, start: date, end: date, name: str) -> list[CalendarEvent]:
+def _anniversary_events(
+    resolved: dict, start: date, end: date, name: str
+) -> list[CalendarEvent]:
     """Return all anniversary occurrences within [start, end].
 
     Uses anniversary_for_year() for leap-year-safe date calculation.
     Title format: "Name (N.)" where N is the number of years since the original date.
     """
-    original = parse_date(data[CONF_TARGET_DATE])
+    original = _resolved_date(resolved, "original_date")
+    if original is None:
+        return []
     events = []
 
     for year in range(max(original.year, start.year), end.year + 1):
@@ -292,7 +400,9 @@ def _anniversary_events(data: dict, start: date, end: date, name: str) -> list[C
     return events
 
 
-def _custom_pattern_events(data: dict, start: date, end: date, name: str) -> list[CalendarEvent]:
+def _custom_pattern_events(
+    data: dict, start: date, end: date, name: str
+) -> list[CalendarEvent]:
     """Return all custom pattern occurrences within [start, end]."""
     return [
         CalendarEvent(
@@ -305,7 +415,9 @@ def _custom_pattern_events(data: dict, start: date, end: date, name: str) -> lis
     ]
 
 
-def _special_events(data: dict, start: date, end: date, name: str) -> list[CalendarEvent]:
+def _special_events(
+    data: dict, start: date, end: date, name: str
+) -> list[CalendarEvent]:
     """Return all special event occurrences within [start, end].
 
     Iterates over each year in the range and calls the appropriate calculation
@@ -331,7 +443,9 @@ def _special_events(data: dict, start: date, end: date, name: str) -> list[Calen
                 ))
     else:
         special_type = data.get(CONF_SPECIAL_TYPE, "christmas_eve")
-        special_info = SPECIAL_EVENTS.get(special_type, SPECIAL_EVENTS["christmas_eve"])
+        special_info = SPECIAL_EVENTS.get(
+            special_type, SPECIAL_EVENTS["christmas_eve"]
+        )
 
         for year in range(start.year, end.year + 1):
             occ = next_special_event(special_info, date(year, 1, 1))
