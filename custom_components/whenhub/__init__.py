@@ -36,10 +36,14 @@ from .const import (
     CONF_ENTRY_TYPE,
     CONF_EVENT_DATE_ENTITY_ID,
     CONF_EVENT_DATE_USE_ENTITY,
+    CONF_EVENT_TYPE,
     CONF_START_DATE_ENTITY_ID,
     CONF_START_DATE_USE_ENTITY,
     DOMAIN,
     ENTRY_TYPE_CALENDAR,
+    EVENT_TYPE_ANNIVERSARY,
+    EVENT_TYPE_MILESTONE,
+    EVENT_TYPE_TRIP,
 )
 from .coordinator import WhenHubCoordinator
 from .services import async_setup_services
@@ -270,6 +274,42 @@ def _get_source_entity_map(data: dict) -> dict[str, str]:
     return result
 
 
+# Event types whose dates can come from an entity
+_ENTITY_SOURCE_EVENT_TYPES = (
+    EVENT_TYPE_TRIP,
+    EVENT_TYPE_MILESTONE,
+    EVENT_TYPE_ANNIVERSARY,
+)
+
+
+def _create_entity_source_issue(
+    hass: HomeAssistant, entry: WhenHubConfigEntry, entity_id: str
+) -> None:
+    """Create the Repairs issue for a deleted date source entity.
+
+    Each event type has its own translation key, so the title can name the
+    type (Milestone "…": date source removed). The issue id does not depend
+    on the type. Entries without a known type (only possible for hand-made
+    data) fall back to the type their source keys imply.
+    """
+    event_type = entry.data.get(CONF_EVENT_TYPE)
+    if event_type not in _ENTITY_SOURCE_EVENT_TYPES:
+        uses_event_date = CONF_EVENT_DATE_ENTITY_ID in _get_source_entity_map(
+            entry.data
+        )
+        event_type = EVENT_TYPE_MILESTONE if uses_event_date else EVENT_TYPE_TRIP
+
+    async_create_issue(
+        hass,
+        DOMAIN,
+        f"entity_deleted_{entry.entry_id}",
+        is_fixable=False,
+        severity=IssueSeverity.WARNING,
+        translation_key=f"entity_source_deleted_{event_type}",
+        translation_placeholders={"name": entry.title, "entity_id": entity_id},
+    )
+
+
 def _setup_entity_registry_listener(
     hass: HomeAssistant, entry: WhenHubConfigEntry
 ) -> None:
@@ -313,18 +353,7 @@ def _setup_entity_registry_listener(
             if deleted_entity_id not in source_map.values():
                 return
 
-            async_create_issue(
-                hass,
-                DOMAIN,
-                f"entity_deleted_{entry.entry_id}",
-                is_fixable=False,
-                severity=IssueSeverity.WARNING,
-                translation_key="entity_source_deleted",
-                translation_placeholders={
-                    "name": entry.title,
-                    "entity_id": deleted_entity_id,
-                },
-            )
+            _create_entity_source_issue(hass, entry, deleted_entity_id)
 
         elif action == "create":
             new_entity_id = event.data["entity_id"]
@@ -368,18 +397,7 @@ def _check_entity_source_availability(hass: HomeAssistant, entry: ConfigEntry) -
     missing = [eid for eid in source_map.values() if entity_reg.async_get(eid) is None]
 
     if missing:
-        async_create_issue(
-            hass,
-            DOMAIN,
-            f"entity_deleted_{entry.entry_id}",
-            is_fixable=False,
-            severity=IssueSeverity.WARNING,
-            translation_key="entity_source_deleted",
-            translation_placeholders={
-                "name": entry.title,
-                "entity_id": missing[0],
-            },
-        )
+        _create_entity_source_issue(hass, entry, missing[0])
 
         missing_set = set(missing)
 

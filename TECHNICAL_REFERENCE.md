@@ -1,6 +1,6 @@
 # Technical Reference: Home Assistant Integration `whenhub`
 
-**Version:** 3.8.0
+**Version:** 3.9.0
 **Date:** November 2026
 **Target Platform:** Home Assistant Custom Integration
 **Development Language:** English (code, comments, variables)
@@ -653,15 +653,21 @@ When `notify_on_expiry` is enabled and an event expires, WhenHub creates a fixab
 
 The issue is created idempotently in every coordinator update cycle. It is deleted automatically when the event is no longer expired (e.g. after updating the dates via Options Flow).
 
-**Fix flow (`repairs.py` / `WhenHubRepairsFlow`):**
-1. User clicks "Fix" in HA Repairs
-2. Confirmation form shown with `event_name` + `expiry_date`
-3. Warning: check dashboards, automations, scripts before confirming
-4. On confirm: `hass.config_entries.async_remove(entry_id)` — removes the entry
+The date in the texts is the end date (trip), the target date (milestone) or the last
+occurrence (custom pattern; it can lie before `cp_until` when the until date is not an
+occurrence itself).
 
-**Translations:**
-- Issue title: `translations/{lang}.json` → `issues.expired_event.title`
-- Fix flow form: `issues.expired_event.fix_flow.step.confirm`
+**Fix flow (`repairs.py` / `WhenHubRepairsFlow`):**
+1. User clicks the issue in HA Repairs
+2. Confirmation dialog: title as a question (`Delete milestone "…" now?`), then the
+   per-type sentence with the date, then what OK removes (event, device, entities; dashboards,
+   automations and scripts stop working), then how to keep the event (close the dialog,
+   ignore the issue from the menu)
+3. On OK: `hass.config_entries.async_remove(entry_id)` — removes the entry
+
+**Translations:** one key per event type — `expired_trip`, `expired_milestone`,
+`expired_custom_pattern` (title in `issues.<key>.title`, dialog in
+`issues.<key>.fix_flow.step.confirm`). Placeholders and the reasoning are in 6.9.
 
 ---
 
@@ -1095,7 +1101,7 @@ WhenHub/
 │       ├── coordinator.py       # DataUpdateCoordinator (local midnight + hourly)
 │       ├── calculations.py      # Pure calculation functions (no HA dependencies)
 │       ├── cp_validation.py     # #25: Custom Pattern field validation for the services
-│       ├── repairs.py           # FR13: Expiry fix flow (WhenHubRepairsFlow)
+│       ├── repairs.py           # FR13: Expiry fix flow (WhenHubRepairsFlow, #49)
 │       ├── services.py          # FR15: create_event / update_event / delete_event
 │       ├── services.yaml        # FR15: Service parameters for the UI
 │       ├── sensor.py            # Sensor platform setup
@@ -1262,7 +1268,44 @@ the midnight trigger with `async_fire_time_changed`.
 
 WhenHub registers a repair fix flow via `repairs.py`. HA auto-discovers this file — no explicit registration in `__init__.py` needed.
 
-The fix flow is triggered when the user clicks "Fix" on a WhenHub issue in the HA Repairs panel. Only expiry issues (`translation_key="expired_event"`) are currently implemented.
+The fix flow is triggered when the user opens a fixable WhenHub issue in the HA Repairs panel. Only the expiry issue is fixable.
+
+#### The three issues
+
+| Issue ID | Raised by | Fixable | Translation keys | Placeholders |
+|---|---|---|---|---|
+| `expired_<entry_id>` | `coordinator._check_expiry_repair()` | yes (OK removes the entry) | `expired_trip`, `expired_milestone`, `expired_custom_pattern` | `event_name`, `day`, `month`, `year` |
+| `date_order_<entry_id>` | `coordinator._calculate_trip_data()` (trip with an entity date source, end before start) | no, resolves itself | `date_order_invalid` | `event_name`, `start_day`, `start_month`, `start_year`, `end_day`, `end_month`, `end_year` |
+| `entity_deleted_<entry_id>` | `__init__._create_entity_source_issue()` (see 6.12) | no | `entity_source_deleted_trip`, `entity_source_deleted_milestone`, `entity_source_deleted_anniversary` | `name`, `entity_id` |
+
+All texts follow one pattern: event type and name in the title, the consequence first.
+
+**One translation key per event type.** The title names the type (`Milestone "…" expired`). The type word sits in the translation itself, so each type has its own key;
+the code picks it from `event_type` / `special_category`. The alternative, a translated
+type name passed as a placeholder, would need `async_get_translations` on the server in the
+server language, which need not be the language of the user reading the issue. The issue
+ID does not depend on the type, so creation, auto-resolve, cleanup and the fix flow are
+unchanged.
+
+**Fix flow and per-type keys.** `WhenHubRepairsFlow` has a single step `confirm`. The
+frontend looks the step texts up under the translation key of the issue
+(`issues.<translation_key>.fix_flow.step.confirm`), so every expiry key carries its own
+`confirm` step and the flow needs no per-type logic. It passes `event_name`, `day`, `month`,
+`year` from the issue data as description placeholders.
+
+**Dates in parts.** Every date is passed as three placeholders, two-digit day and month and
+four-digit year (`coordinator.repair_date_placeholders()`; with a prefix for the trip
+dates: `start_day`, `end_month`, …). The translation composes the format: German
+`{day}.{month}.{year}`, English `{year}-{month}-{day}`. Why: the issue is created once on
+the server, but read in the language of each user; Home Assistant does not localize
+placeholders, and a date formatted on the server would show the server's format to every
+user. No placeholder carries a formatted date.
+
+`tests/test_repairs_texts.py` drives every code path that creates an issue and checks that
+the key exists in both languages (with the `confirm` step for the fixable one), that no
+stale key is left, and that both languages use exactly the placeholders the code passes;
+it also runs the fix flow through the repairs flow manager for a milestone and a custom
+pattern.
 
 **Issue lifecycle:**
 1. Coordinator update: `_check_expiry_repair(today)` called each cycle
@@ -1332,16 +1375,16 @@ WhenHub monitors the HA entity registry for changes to entities configured as da
 
 **`_check_entity_source_availability(hass, entry)`** — called synchronously in `async_setup_entry` *before* `async_config_entry_first_refresh`. Runs on every setup attempt, including HA restarts and retry cycles.
 
-- If all source entities exist in the registry: deletes any lingering `entity_source_deleted` Repairs issue.
-- If any source entity is missing: creates the `entity_source_deleted` Repairs issue and registers a one-shot restore listener (see below).
+- If all source entities exist in the registry: deletes any lingering `entity_deleted_<entry_id>` Repairs issue.
+- If any source entity is missing: creates the `entity_deleted_<entry_id>` Repairs issue and registers a one-shot restore listener (see below).
 
 **`_setup_entity_registry_listener(hass, entry)`** — registered via `hass.bus.async_listen` after a successful setup. Only active while the entry is fully loaded.
 
 | Registry action | `event.data["action"]` | Behaviour |
 |---|---|---|
 | Entity renamed | `update` (with `changes["entity_id"]`) | Updates the affected config key(s) in `entry.data` with the new entity ID via `async_update_entry` — silent auto-migration, no user interaction needed |
-| Entity deleted | `remove` | Creates a `entity_source_deleted` Repairs issue (non-fixable, severity WARNING) |
-| Entity created | `create` | Deletes any `entity_source_deleted` issue and triggers an immediate coordinator refresh |
+| Entity deleted | `remove` | Creates the `entity_deleted_<entry_id>` Repairs issue (non-fixable, severity WARNING) |
+| Entity created | `create` | Deletes any `entity_deleted_<entry_id>` issue and triggers an immediate coordinator refresh |
 
 #### Restore listener (retry mode)
 
@@ -1361,8 +1404,8 @@ The listener is replaced atomically on each retry (old listener cancelled before
 | Issue ID | `entity_deleted_{entry_id}` |
 | `is_fixable` | `false` — user must reconfigure via Options Flow |
 | Severity | `WARNING` |
-| `translation_key` | `entity_source_deleted` |
-| Placeholders | `name` (event title), `entity_id` (first missing entity) |
+| `translation_key` | `entity_source_deleted_<event_type>` (`trip`, `milestone`, `anniversary`); both creation paths go through `_create_entity_source_issue()` |
+| Placeholders | `name` (event title), `entity_id` (the deleted entity; on setup the first missing one) |
 
 The issue is **not** deleted on entry unload so it persists across HA restarts. On the next `async_setup_entry`, `_check_entity_source_availability` compares the current entity registry state and decides whether to keep or remove the issue. It *is* deleted when the config entry is removed for good — see `async_remove_entry` in 6.9.
 
@@ -1523,6 +1566,7 @@ gh release create vX.Y.Z --title "vX.Y.Z" --notes-file RELEASENOTES.md
 | 3.6.0 | 2026-11 | 6.2: minimum Home Assistant version 2024.12 in `hacs.json`; 6.5: coordinator in `entry.runtime_data` with the ADR "Per-entry state in `entry.runtime_data`"; 6.13: ADR "Registry entries survive reloads" (#36); 6.9: unload does not run on shutdown; 6.1: executor usage and `PARALLEL_UPDATES`; 5.2: device resolved via its identifier; 3.5, 3.6, 5.5, 6.6 corrected accordingly |
 | 3.7.0 | 2026-11 | 6.5: "today" from the Home Assistant time zone, refresh at local midnight plus the hourly safety net; 6.8 rewritten (local-time date source, midnight trigger, test time zone); 3.6: calendar midnight listener; 6.3 updated (#37) |
 | 3.8.0 | 2026-11 | 5.3: Custom Pattern support in `create_event` / `update_event` — fields, validation order and error keys, stored data, update merge semantics, `notify_on_expiry` evaluated on the resulting data; 5.7: the pattern dates use the text selector like the other date fields, translation consistency tests; 6.3: `cp_validation.py` (#25) |
+| 3.9.0 | 2026-11 | 6.9: the three Repairs issues, one translation key per event type, dates passed as day/month/year placeholders and why, fix flow step lookup under the issue's key; 4.5: dialog structure and date of the expiry issue; 6.12: per-type key of the entity source issue, issue ID wording corrected (#49) |
 
 For detailed release notes with descriptions and issue links, see [`RELEASENOTES.md`](RELEASENOTES.md).
 

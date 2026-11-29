@@ -2,6 +2,12 @@
 
 When an event expires and the user has opted in via CONF_NOTIFY_ON_EXPIRY,
 a Repairs issue is created. The fix flow offers to remove the config entry.
+
+The issue carries one translation key per event type (expired_trip,
+expired_milestone, expired_custom_pattern). All of them use the same step id
+"confirm": the frontend looks the step texts up under the translation key of
+the issue (issues.<translation_key>.fix_flow.step.confirm), so this flow needs
+no per-type logic and only passes the placeholders on.
 """
 from __future__ import annotations
 
@@ -14,6 +20,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 
 _LOGGER = logging.getLogger(__name__)
+
+# Placeholders of the confirm step, taken from the issue data. The date is
+# passed in parts; each translation composes its own format.
+_CONFIRM_PLACEHOLDERS = ("event_name", "day", "month", "year")
 
 
 async def async_create_fix_flow(
@@ -70,7 +80,7 @@ class WhenHubRepairsFlow(RepairsFlow):
             step_id="confirm",
             data_schema=vol.Schema({}),
             description_placeholders={
-                "event_name": self._data.get("event_name", ""),
-                "expiry_date": self._data.get("expiry_date", ""),
+                key: str(self._data.get(key) or "")
+                for key in _CONFIRM_PLACEHOLDERS
             },
         )

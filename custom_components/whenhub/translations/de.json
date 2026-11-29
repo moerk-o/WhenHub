@@ -820,24 +820,54 @@
     }
   },
   "issues": {
-    "expired_event": {
-      "title": "WhenHub Event abgelaufen: {event_name}",
+    "expired_trip": {
+      "title": "Trip „{event_name}“ abgelaufen",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Abgelaufenes Event entfernen",
-            "description": "**{event_name}** ist am **{expiry_date}** abgelaufen.\n\nVor der Bestätigung: Prüfe ob Dashboards, Automationen oder Skripte auf Entitäten dieses Events zugreifen — sie werden nach der Entfernung nicht mehr funktionieren.\n\nAuf Absenden klicken, um das Event und alle seine Entitäten dauerhaft zu entfernen."
+            "title": "Trip „{event_name}“ jetzt löschen?",
+            "description": "Der Trip „{event_name}“ endete am {day}.{month}.{year}.\n\nMit OK werden das Event, sein Gerät und alle Entities dauerhaft entfernt. Dashboards, Automationen und Skripte, die darauf zugreifen, funktionieren danach nicht mehr.\n\nWenn du das Event behalten willst, schließe diesen Dialog. Die Meldung kannst du in der Liste über das Menü ignorieren."
+          }
+        }
+      }
+    },
+    "expired_milestone": {
+      "title": "Milestone „{event_name}“ abgelaufen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Milestone „{event_name}“ jetzt löschen?",
+            "description": "Der Milestone „{event_name}“ war am {day}.{month}.{year}.\n\nMit OK werden das Event, sein Gerät und alle Entities dauerhaft entfernt. Dashboards, Automationen und Skripte, die darauf zugreifen, funktionieren danach nicht mehr.\n\nWenn du das Event behalten willst, schließe diesen Dialog. Die Meldung kannst du in der Liste über das Menü ignorieren."
+          }
+        }
+      }
+    },
+    "expired_custom_pattern": {
+      "title": "Muster „{event_name}“ abgelaufen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Muster „{event_name}“ jetzt löschen?",
+            "description": "Das Muster „{event_name}“ hatte seinen letzten Termin am {day}.{month}.{year}.\n\nMit OK werden das Event, sein Gerät und alle Entities dauerhaft entfernt. Dashboards, Automationen und Skripte, die darauf zugreifen, funktionieren danach nicht mehr.\n\nWenn du das Event behalten willst, schließe diesen Dialog. Die Meldung kannst du in der Liste über das Menü ignorieren."
           }
         }
       }
     },
     "date_order_invalid": {
-      "title": "Trip-Datumsreihenfolge ungültig: {event_name}",
-      "description": "Das entity-basierte Enddatum (**{end_date}**) liegt vor dem Startdatum (**{start_date}**) für **{event_name}**.\n\nAlle Sensoren dieses Trips sind derzeit nicht verfügbar. Passe die Quell-Entities so an, dass das Enddatum nach dem Startdatum liegt — das Problem wird dann automatisch behoben."
+      "title": "Trip „{event_name}“: Enddatum liegt vor dem Startdatum",
+      "description": "Das Enddatum aus der Entity ({end_day}.{end_month}.{end_year}) liegt vor dem Startdatum ({start_day}.{start_month}.{start_year}). Alle Sensoren des Trips sind bis dahin nicht verfügbar.\n\nSobald die Quell-Entities wieder ein Enddatum nach dem Startdatum liefern, verschwindet diese Meldung von selbst."
     },
-    "entity_source_deleted": {
-      "title": "Datumsquellen-Entity entfernt: {name}",
-      "description": "Die Entity **{entity_id}**, die als Datumsquelle für **{name}** konfiguriert ist, wurde aus Home Assistant entfernt.\n\nAlle Sensoren für dieses Ereignis sind derzeit nicht verfügbar. Um das Problem zu beheben öffne die Einstellungen des Ereignisses und wähle eine andere Entity, gib ein festes Datum ein oder lösche das Ereignis."
+    "entity_source_deleted_trip": {
+      "title": "Trip „{name}“: Datumsquelle entfernt",
+      "description": "Die Entity {entity_id}, die das Datum für den Trip „{name}“ liefert, wurde aus Home Assistant entfernt. Alle Sensoren des Events sind bis dahin nicht verfügbar.\n\nÖffne die Einstellungen des Events und wähle eine andere Entity oder ein festes Datum, oder lösche das Event."
+    },
+    "entity_source_deleted_milestone": {
+      "title": "Milestone „{name}“: Datumsquelle entfernt",
+      "description": "Die Entity {entity_id}, die das Datum für den Milestone „{name}“ liefert, wurde aus Home Assistant entfernt. Alle Sensoren des Events sind bis dahin nicht verfügbar.\n\nÖffne die Einstellungen des Events und wähle eine andere Entity oder ein festes Datum, oder lösche das Event."
+    },
+    "entity_source_deleted_anniversary": {
+      "title": "Anniversary „{name}“: Datumsquelle entfernt",
+      "description": "Die Entity {entity_id}, die das Datum für den Anniversary „{name}“ liefert, wurde aus Home Assistant entfernt. Alle Sensoren des Events sind bis dahin nicht verfügbar.\n\nÖffne die Einstellungen des Events und wähle eine andere Entity oder ein festes Datum, oder lösche das Event."
     }
   },
   "services": {

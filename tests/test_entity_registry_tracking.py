@@ -16,6 +16,8 @@ import os
 import sys
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from custom_components.whenhub import (
@@ -290,10 +292,72 @@ class TestEntityDelete:
 
         mock_create.assert_called_once()
         kwargs = mock_create.call_args[1]
-        assert kwargs["translation_key"] == "entity_source_deleted"
+        # No event_type in the stub data: the event date source implies milestone
+        assert kwargs["translation_key"] == "entity_source_deleted_milestone"
         assert kwargs["is_fixable"] is False
         assert kwargs["translation_placeholders"]["name"] == "My Birthday"
         assert kwargs["translation_placeholders"]["entity_id"] == "sensor.bday"
+
+    @pytest.mark.parametrize(
+        ("event_type", "data"),
+        [
+            (
+                "trip",
+                {
+                    CONF_START_DATE_USE_ENTITY: True,
+                    CONF_START_DATE_ENTITY_ID: "sensor.dep",
+                },
+            ),
+            (
+                "milestone",
+                {
+                    CONF_EVENT_DATE_USE_ENTITY: True,
+                    CONF_EVENT_DATE_ENTITY_ID: "sensor.dep",
+                },
+            ),
+            (
+                "anniversary",
+                {
+                    CONF_EVENT_DATE_USE_ENTITY: True,
+                    CONF_EVENT_DATE_ENTITY_ID: "sensor.dep",
+                },
+            ),
+        ],
+    )
+    def test_translation_key_names_the_event_type(self, event_type, data):
+        """The title names the type, so each type has its own translation key."""
+        entry = _FakeEntry(
+            entry_id="abc123", title="My Event",
+            data={"event_type": event_type, **data},
+        )
+        hass = _FakeHass(entry.entry_id)
+        cb = _setup_and_get_callback(hass, entry)
+
+        with patch(PATCH_CREATE) as mock_create:
+            cb(_make_event("remove", "sensor.dep"))
+
+        kwargs = mock_create.call_args[1]
+        assert kwargs["translation_key"] == f"entity_source_deleted_{event_type}"
+        assert mock_create.call_args[0][2] == "entity_deleted_abc123"
+        assert kwargs["translation_placeholders"] == {
+            "name": "My Event",
+            "entity_id": "sensor.dep",
+        }
+
+    def test_trip_sources_without_event_type_fall_back_to_trip(self):
+        """Start/end sources imply a trip when the data names no event type."""
+        entry = _FakeEntry(
+            data={CONF_END_DATE_USE_ENTITY: True, CONF_END_DATE_ENTITY_ID: "sensor.ret"}
+        )
+        hass = _FakeHass(entry.entry_id)
+        cb = _setup_and_get_callback(hass, entry)
+
+        with patch(PATCH_CREATE) as mock_create:
+            cb(_make_event("remove", "sensor.ret"))
+
+        assert mock_create.call_args[1]["translation_key"] == (
+            "entity_source_deleted_trip"
+        )
 
     def test_delete_uses_correct_issue_id(self):
         entry = _FakeEntry(
@@ -484,7 +548,7 @@ class TestCheckEntitySourceAvailability:
 
         mock_create.assert_called_once()
         kwargs = mock_create.call_args[1]
-        assert kwargs["translation_key"] == "entity_source_deleted"
+        assert kwargs["translation_key"] == "entity_source_deleted_milestone"
         assert kwargs["translation_placeholders"]["entity_id"] == "sensor.bday"
 
     def test_present_entity_deletes_issue_on_setup(self):

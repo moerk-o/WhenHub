@@ -45,7 +45,6 @@ from .calculations import (
 )
 from .const import (
     CONF_CP_END_TYPE,
-    CONF_CP_UNTIL,
     CONF_DST_REGION,
     CONF_DST_TYPE,
     CONF_END_DATE,
@@ -81,6 +80,27 @@ _LOGGER = logging.getLogger(__name__)
 # that was briefly unavailable) and catches a change of the configured time
 # zone, which the midnight listener does not follow until the next midnight.
 UPDATE_INTERVAL = timedelta(hours=1)
+
+
+def repair_date_placeholders(d: date | None, prefix: str = "") -> dict[str, str]:
+    """Split a date into the day/month/year placeholders of a Repairs text.
+
+    The date is not formatted here: the server cannot know the language of the
+    user reading the issue. Each translation composes its own format from the
+    parts instead (de: {day}.{month}.{year}, en: {year}-{month}-{day}).
+
+    Args:
+        d: Date to split, or None when no date is known
+        prefix: Placeholder prefix, e.g. "start_" for "start_day"
+
+    Returns:
+        Two-digit day and month, four-digit year; empty strings for None
+    """
+    return {
+        f"{prefix}day": f"{d.day:02d}" if d else "",
+        f"{prefix}month": f"{d.month:02d}" if d else "",
+        f"{prefix}year": f"{d.year:04d}" if d else "",
+    }
 
 
 def _date_to_datetime(d: date | None) -> datetime | None:
@@ -255,8 +275,8 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     translation_key="date_order_invalid",
                     translation_placeholders={
                         "event_name": self.config_entry.title,
-                        "start_date": start_date.isoformat(),
-                        "end_date": end_date.isoformat(),
+                        **repair_date_placeholders(start_date, "start_"),
+                        **repair_date_placeholders(end_date, "end_"),
                     },
                 )
                 raise UpdateFailed(
@@ -514,9 +534,11 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return
 
         is_expired = False
-        expiry_date = ""
+        expiry_date: date | None = None
+        translation_key = ""
 
         if self.event_type == EVENT_TYPE_TRIP:
+            translation_key = "expired_trip"
             try:
                 end_date = self._resolve_date(
                     CONF_END_DATE, CONF_END_DATE_USE_ENTITY, CONF_END_DATE_ENTITY_ID
@@ -525,9 +547,10 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 return  # Entity unavailable — skip expiry check
             if end_date is not None and end_date < today:
                 is_expired = True
-                expiry_date = end_date.isoformat()
+                expiry_date = end_date
 
         elif self.event_type == EVENT_TYPE_MILESTONE:
+            translation_key = "expired_milestone"
             try:
                 target_date = self._resolve_date(
                     CONF_TARGET_DATE,
@@ -538,40 +561,35 @@ class WhenHubCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 return  # Entity unavailable — skip expiry check
             if target_date is not None and target_date < today:
                 is_expired = True
-                expiry_date = target_date.isoformat()
+                expiry_date = target_date
 
         elif self.event_type == EVENT_TYPE_SPECIAL:
             special_category = self.event_data.get(CONF_SPECIAL_CATEGORY)
             if special_category == "custom_pattern":
+                translation_key = "expired_custom_pattern"
                 cp_end_type = self.event_data.get(CONF_CP_END_TYPE, "none")
                 if cp_end_type != "none":
                     next_occurrence = next_custom_pattern(self.event_data, today)
                     if next_occurrence is None:
                         is_expired = True
-                        until = self.event_data.get(CONF_CP_UNTIL)
-                        if until:
-                            expiry_date = until
-                        else:
-                            last = last_custom_pattern(self.event_data, today)
-                            expiry_date = last.isoformat() if last else ""
+                        # The text names the last occurrence ("had its last
+                        # date on ..."), which can lie before an until date.
+                        expiry_date = last_custom_pattern(self.event_data, today)
 
         if is_expired:
+            placeholders = {
+                "event_name": self.config_entry.title,
+                **repair_date_placeholders(expiry_date),
+            }
             async_create_issue(
                 self.hass,
                 DOMAIN,
                 issue_id,
                 is_fixable=True,
                 severity=IssueSeverity.WARNING,
-                translation_key="expired_event",
-                translation_placeholders={
-                    "event_name": self.config_entry.title,
-                    "expiry_date": expiry_date,
-                },
-                data={
-                    "entry_id": self.config_entry.entry_id,
-                    "event_name": self.config_entry.title,
-                    "expiry_date": expiry_date,
-                },
+                translation_key=translation_key,
+                translation_placeholders=placeholders,
+                data={"entry_id": self.config_entry.entry_id, **placeholders},
             )
         else:
             async_delete_issue(self.hass, DOMAIN, issue_id)
