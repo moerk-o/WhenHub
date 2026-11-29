@@ -271,14 +271,23 @@ def _resolve_entry(hass: HomeAssistant, device_id: str) -> ConfigEntry:
     if device is None:
         raise _error("device_not_found", device_id=device_id)
 
-    for entry_id in device.config_entries:
-        entry = hass.config_entries.async_get_entry(entry_id)
-        if entry is not None and entry.domain == DOMAIN:
-            if entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_CALENDAR:
-                raise _error("calendar_not_supported", device_id=device_id)
-            return entry
-
-    raise _error("device_not_whenhub", device_id=device_id)
+    # A WhenHub device is identified by (DOMAIN, entry_id), which names its
+    # config entry directly. DeviceEntry.config_entries and
+    # primary_config_entry are deprecated, and their successor config_entry_id
+    # only exists from HA 2026.8 on; the identifiers work in every version.
+    entry = next(
+        (
+            hass.config_entries.async_get_entry(identifier[1])
+            for identifier in device.identifiers
+            if identifier[0] == DOMAIN
+        ),
+        None,
+    )
+    if entry is None or entry.domain != DOMAIN:
+        raise _error("device_not_whenhub", device_id=device_id)
+    if entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_CALENDAR:
+        raise _error("calendar_not_supported", device_id=device_id)
+    return entry
 
 
 def _check_type_fields(data: dict[str, Any], event_type: str) -> None:

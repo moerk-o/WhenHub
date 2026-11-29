@@ -940,6 +940,23 @@ class TestUpdateEventErrors:
 
         assert err.value.translation_key == "device_not_whenhub"
 
+    async def test_device_resolved_via_its_identifier(
+        self, hass: HomeAssistant, whenhub, caplog
+    ):
+        """The target device is resolved via its (DOMAIN, entry_id) identifier.
+
+        Reading DeviceEntry.config_entries or primary_config_entry logs a
+        warning in Home Assistant 2026.11 and stops working in 2027.10.
+        """
+        created = await _create(
+            hass, event_type="milestone", name="Deadline", target_date="2026-06-01"
+        )
+
+        response = await _update(hass, created["device_id"], memo="x")
+
+        assert response["changed"]["memo"]["new"] == "x"
+        assert "DeviceEntry." not in caplog.text
+
     async def test_calendar_device(self, hass: HomeAssistant, whenhub):
         """A WhenHub calendar is not an event and cannot be updated."""
         entry = await _add_entry(
