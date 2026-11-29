@@ -10,9 +10,11 @@ from typing import Any
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_track_time_change
+from homeassistant.util import dt as dt_util
 
 from . import WhenHubConfigEntry
 from .calculations import (
@@ -117,10 +119,32 @@ class WhenHubCalendar(CalendarEntity):
             model=model,
         )
 
+    async def async_added_to_hass(self) -> None:
+        """Re-evaluate the state at local midnight.
+
+        The state is computed on demand from "today", so it changes at local
+        midnight without any data update. CalendarEntity only schedules a
+        state write for the start and end of the current event; when no event
+        is active, the next one would otherwise only show up with the
+        60-second entity poll.
+        """
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_track_time_change(
+                self.hass, self._handle_midnight, hour=0, minute=0, second=0
+            )
+        )
+
+    @callback
+    def _handle_midnight(self, _now: datetime) -> None:
+        """Write the state for the new day."""
+        self.async_write_ha_state()
+
     @property
     def event(self) -> CalendarEvent | None:
         """Return the current active event (determines STATE_ON/OFF)."""
-        today = date.today()
+        # Same "today" as the coordinators: the Home Assistant time zone (#37).
+        today = dt_util.now().date()
         for entry in self._hass.config_entries.async_entries(DOMAIN):
             if entry.state != ConfigEntryState.LOADED:
                 continue

@@ -424,11 +424,16 @@ class TestOptionsFlowCustomPattern:
 # Coordinator & Sensor Tests
 # =============================================================================
 
+# The coordinator takes "today" from the Home Assistant time zone, which the
+# test harness sets to US/Pacific. Noon UTC is the same calendar date there and
+# in UTC, so the frozen instants below name the day the assertions expect.
+
+
 class TestCustomPatternSensors:
     """Test coordinator data and sensor values for Custom Pattern."""
 
     @pytest.mark.asyncio
-    @freeze_time("2026-04-06 00:00:00+00:00")  # Monday
+    @freeze_time("2026-04-06 12:00:00+00:00")  # Monday
     async def test_daily_sensors_loaded(self, hass: HomeAssistant):
         """Daily pattern creates all expected sensor entities."""
         entry = MockConfigEntry(
@@ -448,7 +453,7 @@ class TestCustomPatternSensors:
         assert state.state == "1"
 
     @pytest.mark.asyncio
-    @freeze_time("2026-04-06 00:00:00+00:00")  # Monday
+    @freeze_time("2026-04-06 12:00:00+00:00")  # Monday
     async def test_weekly_days_until_next_wednesday(self, hass: HomeAssistant):
         """Weekly Mon+Wed pattern: on Monday, days_until == 2 (next is Wednesday)."""
         entry = MockConfigEntry(
@@ -466,7 +471,7 @@ class TestCustomPatternSensors:
         assert state.state == "2"
 
     @pytest.mark.asyncio
-    @freeze_time("2026-04-06 00:00:00+00:00")  # Monday
+    @freeze_time("2026-04-06 12:00:00+00:00")  # Monday
     async def test_occurrence_count_sensor_exists(self, hass: HomeAssistant):
         """occurrence_count sensor is created for custom pattern."""
         entry = MockConfigEntry(
@@ -485,7 +490,7 @@ class TestCustomPatternSensors:
         assert count > 700
 
     @pytest.mark.asyncio
-    @freeze_time("2026-04-06 00:00:00+00:00")  # Monday
+    @freeze_time("2026-04-06 12:00:00+00:00")  # Monday
     async def test_next_date_sensor_daily(self, hass: HomeAssistant):
         """next_date sensor for daily pattern shows tomorrow when today is
         occurrence."""
@@ -505,7 +510,7 @@ class TestCustomPatternSensors:
 
     @pytest.mark.asyncio
     # 4th Thursday of November 2026 = Thanksgiving
-    @freeze_time("2026-11-26 00:00:00+00:00")
+    @freeze_time("2026-11-26 12:00:00+00:00")
     async def test_yearly_thanksgiving_is_today(self, hass: HomeAssistant):
         """On Thanksgiving day, is_today binary sensor is on; days_until points to
         next year."""
@@ -528,7 +533,7 @@ class TestCustomPatternSensors:
         assert state.state == "364"
 
     @pytest.mark.asyncio
-    @freeze_time("2026-04-06 00:00:00+00:00")  # Monday, not Thanksgiving
+    @freeze_time("2026-04-06 12:00:00+00:00")  # Monday, not Thanksgiving
     async def test_yearly_thanksgiving_not_today(self, hass: HomeAssistant):
         """On a non-Thanksgiving day, days_until > 0."""
         entry = MockConfigEntry(
@@ -553,7 +558,7 @@ class TestCustomPatternBinarySensor:
     """Test is_today binary sensor for Custom Pattern."""
 
     @pytest.mark.asyncio
-    @freeze_time("2026-04-06 00:00:00+00:00")  # Monday
+    @freeze_time("2026-04-06 12:00:00+00:00")  # Monday
     async def test_is_today_on_daily_pattern(self, hass: HomeAssistant):
         """Binary sensor is_today is ON for daily pattern (every day)."""
         entry = MockConfigEntry(
@@ -570,7 +575,7 @@ class TestCustomPatternBinarySensor:
         assert state.state == "on"
 
     @pytest.mark.asyncio
-    @freeze_time("2026-04-07 00:00:00+00:00")  # Tuesday — not in Mon+Wed list
+    @freeze_time("2026-04-07 12:00:00+00:00")  # Tuesday — not in Mon+Wed list
     async def test_is_today_off_for_weekly_on_tuesday(self, hass: HomeAssistant):
         """Binary sensor is_today is OFF for Mon+Wed pattern on Tuesday."""
         entry = MockConfigEntry(
@@ -587,7 +592,7 @@ class TestCustomPatternBinarySensor:
         assert state.state == "off"
 
     @pytest.mark.asyncio
-    @freeze_time("2026-04-06 00:00:00+00:00")  # Monday — in Mon+Wed list
+    @freeze_time("2026-04-06 12:00:00+00:00")  # Monday — in Mon+Wed list
     async def test_is_today_on_for_weekly_on_monday(self, hass: HomeAssistant):
         """Binary sensor is_today is ON for Mon+Wed pattern on Monday."""
         entry = MockConfigEntry(
@@ -612,7 +617,7 @@ class TestCalendarCustomPattern:
     """Test calendar entity with custom pattern events."""
 
     @pytest.mark.asyncio
-    @freeze_time("2026-04-06 00:00:00+00:00")
+    @freeze_time("2026-04-06 12:00:00+00:00")
     async def test_daily_events_in_range(self, hass: HomeAssistant):
         """Daily pattern produces events for every day in the query range."""
         from custom_components.whenhub.calendar import _custom_pattern_events

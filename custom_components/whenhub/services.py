@@ -35,6 +35,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from .config_flow import existing_event_names, validate_trip_date_order
 from .const import (
@@ -339,7 +340,7 @@ def _new_date_source(
         # the value: the calendar entity reads the key directly, and the options
         # flow pre-fills it when the entity source is switched off again.
         return {
-            field.date_key: date.today().isoformat(),
+            field.date_key: dt_util.now().date().isoformat(),
             field.use_entity_key: True,
             field.entity_id_key: entity_id,
         }
