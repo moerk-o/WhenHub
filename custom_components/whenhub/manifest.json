@@ -1,6 +1,7 @@
 {
   "domain": "whenhub",
   "name": "WhenHub",
+  "categories": ["productivity_information.calendars_todos", "helpers.calculate_value"],
   "codeowners": ["@moerk-o"],
   "config_flow": true,
   "dependencies": ["file_upload"],
