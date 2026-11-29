@@ -13,7 +13,6 @@ from homeassistant import config_entries
 from homeassistant.components.file_upload import process_uploaded_file
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult
-import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.selector import (
     BooleanSelector,
     DateSelector,
@@ -1099,33 +1098,30 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 step_id="cp_image",
                 data_schema=_schema_cp_image(self._cp_data),
             )
-        if user_input.get(CONF_IMAGE_UPLOAD):
-            _, _, img_error = _process_image_upload(self.hass, user_input)
-            if img_error:
-                return self.async_show_form(
-                    step_id="cp_image",
-                    data_schema=_schema_cp_image(self._cp_data),
-                    errors={"base": img_error},
-                )
+        # An upload id is single-use (process_uploaded_file removes the file),
+        # so read it exactly once here and keep the result, not the id.
+        image_data, image_mime, img_error = _process_image_upload(self.hass, user_input)
+        if img_error:
+            return self.async_show_form(
+                step_id="cp_image",
+                data_schema=_schema_cp_image(self._cp_data),
+                errors={"base": img_error},
+            )
         self._cp_data[CONF_IMAGE_PATH] = user_input.get(CONF_IMAGE_PATH, "")
-        if user_input.get(CONF_IMAGE_UPLOAD):
-            self._cp_data[CONF_IMAGE_UPLOAD] = user_input[CONF_IMAGE_UPLOAD]
+        if image_data:
+            self._cp_data["image_data"] = image_data
+            self._cp_data[CONF_IMAGE_MIME] = image_mime
         self._cp_data[CONF_URL] = user_input.get(CONF_URL, "")
         self._cp_data[CONF_MEMO] = user_input.get(CONF_MEMO, "")
         return self._cp_create_entry()
 
     def _cp_create_entry(self) -> FlowResult:
         """Assemble entry data and create the config entry."""
-        image_data, image_mime, _ = _process_image_upload(self.hass, self._cp_data)
         data = {
             CONF_EVENT_TYPE: self._event_type,
             CONF_SPECIAL_CATEGORY: "custom_pattern",
         }
         data.update(self._cp_data)
-        if image_data:
-            data["image_data"] = image_data
-            data[CONF_IMAGE_MIME] = image_mime
-        data.pop(CONF_IMAGE_UPLOAD, None)
         freq = self._cp_data.get(CONF_CP_FREQ, "monthly")
         base_name = f"{freq.capitalize()} Pattern"
         return self.async_create_entry(
@@ -1726,24 +1722,23 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                 step_id="cp_image",
                 data_schema=data_schema,
             )
-        if user_input.get(CONF_IMAGE_UPLOAD):
-            _, _, img_error = _process_image_upload(self.hass, user_input)
-            if img_error:
-                data_schema = _schema_cp_image(merged, show_delete=has_image) if not has_end else vol.Schema({
-                    **_schema_image(merged, show_delete=has_image),
-                    **_schema_url_memo(merged),
-                    **_schema_notify_on_expiry(merged),
-                })
-                return self.async_show_form(
-                    step_id="cp_image",
-                    data_schema=data_schema,
-                    errors={"base": img_error},
-                )
-        self._cp_data[CONF_IMAGE_PATH] = user_input.get(CONF_IMAGE_PATH, "")
-        if user_input.get(CONF_IMAGE_UPLOAD):
-            self._cp_data[CONF_IMAGE_UPLOAD] = user_input[CONF_IMAGE_UPLOAD]
-        if user_input.get(CONF_IMAGE_DELETE):
-            self._cp_data[CONF_IMAGE_DELETE] = True
+        # An upload id is single-use (process_uploaded_file removes the file),
+        # so apply the image choices exactly once here. A checked delete box
+        # wins over an upload submitted at the same time (_apply_image_changes).
+        image_changes = {CONF_IMAGE_PATH: user_input.get(CONF_IMAGE_PATH, "")}
+        img_error = _apply_image_changes(self.hass, image_changes, user_input)
+        if img_error:
+            data_schema = _schema_cp_image(merged, show_delete=has_image) if not has_end else vol.Schema({
+                **_schema_image(merged, show_delete=has_image),
+                **_schema_url_memo(merged),
+                **_schema_notify_on_expiry(merged),
+            })
+            return self.async_show_form(
+                step_id="cp_image",
+                data_schema=data_schema,
+                errors={"base": img_error},
+            )
+        self._cp_data.update(image_changes)
         self._cp_data[CONF_URL] = user_input.get(CONF_URL, "")
         self._cp_data[CONF_MEMO] = user_input.get(CONF_MEMO, "")
         if has_end:
@@ -1759,7 +1754,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         # Ensure fixed keys are always present
         new_data[CONF_EVENT_TYPE] = self.config_entry.data[CONF_EVENT_TYPE]
         new_data[CONF_SPECIAL_CATEGORY] = "custom_pattern"
-        _apply_image_changes(self.hass, new_data, self._cp_data)  # upload already validated in async_step_cp_image
+        # UI-only keys must never be persisted in the entry data.
+        new_data.pop(CONF_IMAGE_UPLOAD, None)
+        new_data.pop(CONF_IMAGE_DELETE, None)
 
         self.hass.config_entries.async_update_entry(
             self.config_entry,
