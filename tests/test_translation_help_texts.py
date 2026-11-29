@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+
 from custom_components.whenhub.cp_validation import CP_FIELDS
 
 INTEGRATION_DIR = Path(__file__).resolve().parents[1] / "custom_components" / "whenhub"
