@@ -466,7 +466,10 @@ async def _async_create_event(call: ServiceCall) -> ServiceResponse:
         raise _error(result["reason"], name=data[ATTR_NAME])
 
     entry: ConfigEntry = result["result"]
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    # Every WhenHub entry creates exactly one device; look it up by entry,
+    # since the identifiers-based lookup is deprecated (removal in HA 2027.8).
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    device = devices[0] if devices else None
 
     _LOGGER.info("WhenHub event created via service: %s (%s)", entry.title, event_type)
 
