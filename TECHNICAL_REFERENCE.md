@@ -488,7 +488,7 @@ The calendar iterates all loaded Event-type config entries whose `entry_id` matc
 
 | WhenHub Type | Calendar Event | Date source |
 |---|---|---|
-| Trip | Multi-day event (`start_date` .. `end_date`) | `coordinator.data` |
+| Trip | Multi-day event (`start_date` .. `end_date`, both inclusive; `CalendarEvent.end` is `end_date` + 1 day because HA treats all-day ends as exclusive) | `coordinator.data` |
 | Milestone | Single-day event on `target_date` | `coordinator.data` |
 | Anniversary | Annual single-day event (incl. ordinal) | `coordinator.data["original_date"]` |
 | Special Event | Annual single-day event | Calculated from the holiday/DST rule |

@@ -948,6 +948,23 @@ class TestCalendarEntityBasics:
         assert state.state == "off"
 
     @pytest.mark.asyncio
+    @freeze_time("2026-07-26 12:00:00+00:00")
+    async def test_state_on_on_last_trip_day(
+        self, hass: HomeAssistant, calendar_entry_all, trip_2026
+    ):
+        """State is 'on' on the last day of a trip (#46)."""
+        trip_2026.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(trip_2026.entry_id)
+        await hass.async_block_till_done()
+        calendar_entry_all.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(calendar_entry_all.entry_id)
+        await hass.async_block_till_done()
+
+        # Trip ends July 26, we're July 26
+        state = hass.states.get(CALENDAR_ENTITY_ID)
+        assert state.state == "on"
+
+    @pytest.mark.asyncio
     @freeze_time("2026-07-27 12:00:00+00:00")
     async def test_state_off_after_trip_ends(
         self, hass: HomeAssistant, calendar_entry_all, trip_2026
@@ -997,7 +1014,11 @@ class TestCalendarEventsTrip:
     async def test_trip_start_end_dates_correct(
         self, hass: HomeAssistant, calendar_entry_all, trip_2026
     ):
-        """Trip event start/end dates match configured trip dates."""
+        """Trip event starts on the first day and ends the day after the last.
+
+        HA treats the end of an all-day event as exclusive, so a trip from
+        July 12 to July 26 must carry end == July 27 (#46).
+        """
         trip_2026.add_to_hass(hass)
         assert await hass.config_entries.async_setup(trip_2026.entry_id)
         await hass.async_block_till_done()
@@ -1022,7 +1043,28 @@ class TestCalendarEventsTrip:
             else date.fromisoformat(str(event["end"]))
         )
         assert start == date(2026, 7, 12)
-        assert end == date(2026, 7, 26)
+        assert end == date(2026, 7, 27)
+
+    @pytest.mark.asyncio
+    @freeze_time("2026-07-15 12:00:00+00:00")
+    async def test_trip_current_event_ends_day_after_trip(
+        self, hass: HomeAssistant, calendar_entry_all, trip_2026
+    ):
+        """The `event` property of an active trip uses the exclusive end (#46)."""
+        trip_2026.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(trip_2026.entry_id)
+        await hass.async_block_till_done()
+        calendar_entry_all.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(calendar_entry_all.entry_id)
+        await hass.async_block_till_done()
+
+        entity = hass.data["entity_components"]["calendar"].get_entity(
+            CALENDAR_ENTITY_ID
+        )
+        event = entity.event
+        assert event is not None
+        assert event.start == date(2026, 7, 12)
+        assert event.end == date(2026, 7, 27)
 
     @pytest.mark.asyncio
     @freeze_time("2026-06-01 12:00:00+00:00")
@@ -2106,7 +2148,7 @@ class TestCalendarEntityDateSources:
         )
         assert len(events) == 1
         assert _event_date(events[0], "start") == date(2026, 7, 12)
-        assert _event_date(events[0], "end") == date(2026, 7, 26)
+        assert _event_date(events[0], "end") == date(2026, 7, 27)  # exclusive
 
     @pytest.mark.asyncio
     @freeze_time("2026-06-01 12:00:00+00:00")
@@ -2138,7 +2180,7 @@ class TestCalendarEntityDateSources:
         )
         assert len(events) == 1
         assert _event_date(events[0], "start") == date(2026, 7, 12)
-        assert _event_date(events[0], "end") == date(2026, 7, 26)
+        assert _event_date(events[0], "end") == date(2026, 7, 27)  # exclusive
 
     @pytest.mark.asyncio
     @freeze_time("2026-06-01 12:00:00+00:00")
@@ -2172,7 +2214,7 @@ class TestCalendarEntityDateSources:
         )
         assert len(events) == 1
         assert _event_date(events[0], "start") == date(2026, 7, 12)
-        assert _event_date(events[0], "end") == date(2026, 7, 26)
+        assert _event_date(events[0], "end") == date(2026, 7, 27)  # exclusive
 
     @pytest.mark.asyncio
     @freeze_time("2026-06-01 12:00:00+00:00")
