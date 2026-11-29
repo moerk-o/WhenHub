@@ -27,14 +27,14 @@ def test_special_events_structure():
 def test_date_calculations():
     """Test basic date calculation logic."""
     # Test days until calculation
-    with freeze_time("2026-12-01"):
+    with freeze_time("2026-12-01 00:00:00+00:00"):
         today = date(2026, 12, 1)
         christmas = date(2026, 12, 24)
         days_until = (christmas - today).days
         assert days_until == 23
         
     # Test anniversary year calculation  
-    with freeze_time("2026-05-20"):
+    with freeze_time("2026-05-20 00:00:00+00:00"):
         original_date = date(2010, 5, 20)
         today = date(2026, 5, 20)
         years_passed = today.year - original_date.year
