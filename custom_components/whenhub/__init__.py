@@ -7,7 +7,7 @@ of all platforms (sensors, binary sensors, images) for event tracking.
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from typing import Any
 
@@ -16,6 +16,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.issue_registry import (
     IssueSeverity,
@@ -434,13 +435,60 @@ def _setup_entity_date_listeners(
         )
 
 
+@callback
+def remove_stale_entities(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    domain: str,
+    entities: Iterable[Entity],
+) -> None:
+    """Remove registry entries of one platform that the entry no longer provides.
+
+    A platform calls this with the full list of entities it creates for the
+    entry. Registry entries of that platform domain whose unique ID is not in
+    the list belong to entities that are gone for good — e.g. the URL or Memo
+    sensor after its field was cleared — and are removed (#36). Entries that
+    are still provided keep their customizations (entity ID, name, area,
+    disabled state), because the list is built from the created entity
+    objects, not from what Home Assistant ends up adding.
+
+    Args:
+        hass: Home Assistant instance
+        entry: Config entry whose platform is being set up
+        domain: Platform domain, e.g. "sensor"
+        entities: All entities the platform creates for this entry
+    """
+    provided = {entity.unique_id for entity in entities}
+    entity_registry = er.async_get(hass)
+    for registry_entry in er.async_entries_for_config_entry(
+        entity_registry, entry.entry_id
+    ):
+        if (
+            registry_entry.domain == domain
+            and registry_entry.unique_id not in provided
+        ):
+            _LOGGER.debug(
+                "Removing entity no longer provided by %s: %s",
+                entry.title,
+                registry_entry.entity_id,
+            )
+            entity_registry.async_remove(registry_entry.entity_id)
+
+
 async def async_unload_entry(hass: HomeAssistant, entry: WhenHubConfigEntry) -> bool:
     """Unload WhenHub integration config entry.
 
-    This function is called when the integration is being removed or reloaded.
-    It cleanly unloads all platforms, removes entities from the registry, and
-    cleans up the global listener bookkeeping. The coordinator in runtime_data
-    is dropped by Home Assistant.
+    Called on every reload (options flow, `whenhub.update_event`, entity date
+    source restored) and before an entry is removed; Home Assistant does not
+    unload entries on shutdown. It unloads all platforms and cleans up the
+    global listener bookkeeping. The coordinator in runtime_data is dropped by
+    Home Assistant.
+
+    Entity registry entries are deliberately kept (#36): a reload must not
+    reset entity IDs, names, areas or the disabled state. Home Assistant
+    removes the registry entries itself when the entry is removed for good;
+    entities that disappear while the entry lives on are removed by
+    `remove_stale_entities` during platform setup.
 
     Args:
         hass: Home Assistant instance
@@ -467,14 +515,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: WhenHubConfigEntry) -> 
         if unsub := restore_listeners.pop(entry.entry_id, None):
             unsub()
 
-        entity_registry = er.async_get(hass)
-        entities = er.async_entries_for_config_entry(entity_registry, entry.entry_id)
-
-        for entity in entities:
-            entity_registry.async_remove(entity.entity_id)
-
-        _LOGGER.info("WhenHub integration unloaded: %s (%d entities removed)",
-                    entry.title, len(entities))
+        _LOGGER.info("WhenHub integration unloaded: %s", entry.title)
     else:
         _LOGGER.error("Failed to unload WhenHub integration: %s", entry.title)
 

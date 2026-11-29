@@ -576,8 +576,8 @@ async def _async_delete_event(call: ServiceCall) -> ServiceResponse:
     entry = _resolve_entry(hass, device_id)
     entity_registry = er.async_get(hass)
 
-    # Read the entities before removing the entry — unloading clears them from
-    # the registry, so afterwards the list would always be empty.
+    # Read the entities before removing the entry — Home Assistant clears them
+    # from the registry on removal, so afterwards the list would be empty.
     response: dict[str, Any] = {
         ATTR_DEVICE_ID: device_id,
         ATTR_ENTRY_ID: entry.entry_id,

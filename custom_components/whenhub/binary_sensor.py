@@ -10,6 +10,9 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.binary_sensor import (
+    DOMAIN as BINARY_SENSOR_DOMAIN,
+)
+from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
@@ -19,7 +22,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from . import WhenHubConfigEntry
+from . import WhenHubConfigEntry, remove_stale_entities
 from .const import (
     ANNIVERSARY_BINARY_SENSOR_TYPES,
     BINARY_UNIQUE_ID_PATTERN,
@@ -148,6 +151,9 @@ async def async_setup_entry(
                             coordinator, config_entry, event_data, sensor_type
                         )
                     )
+
+        # Drops binary sensors a changed event configuration no longer has (#36)
+        remove_stale_entities(hass, config_entry, BINARY_SENSOR_DOMAIN, binary_sensors)
 
         if binary_sensors:
             _LOGGER.info(

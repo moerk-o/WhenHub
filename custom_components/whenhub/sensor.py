@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import logging
 
+from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from . import WhenHubConfigEntry
+from . import WhenHubConfigEntry, remove_stale_entities
 from .const import (
     ANNIVERSARY_SENSOR_TYPES,
     CONF_EVENT_TYPE,
@@ -103,6 +104,9 @@ async def async_setup_entry(
             sensors.extend(_create_trip_sensors(coordinator, config_entry, event_data))
 
         sensors.extend(_create_url_memo_sensors(coordinator, config_entry, event_data))
+
+        # The URL and Memo sensors exist only while their field is set (#36)
+        remove_stale_entities(hass, config_entry, SENSOR_DOMAIN, sensors)
 
         _LOGGER.info("Created %d sensors for %s (%s)",
                     len(sensors), config_entry.title, event_type)
